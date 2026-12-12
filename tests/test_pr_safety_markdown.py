@@ -22,8 +22,8 @@ from app.pr_safety.models import (
     RiskyAreaHit,
     RiskyAreasSection,
     ScopeMatchSection,
-    TestCoverageSection,
-    TestGapSignal,
+    TestCoverageSection as CoverageSection,
+    TestGapSignal as GapSignal,
 )
 
 
@@ -48,9 +48,9 @@ def _full_report() -> PrSafetyReport:
                 )
             ],
         ),
-        test_coverage=TestCoverageSection(
+        test_coverage=CoverageSection(
             status="gap",
-            gaps=[TestGapSignal(file="app/auth.py", reason="missing test")],
+            gaps=[GapSignal(file="app/auth.py", reason="missing test")],
             test_files=["tests/test_auth.py"],
         ),
         branch_freshness=BranchFreshnessSection(
@@ -117,7 +117,7 @@ def test_empty_report_fallbacks():
         title="",
         changed_files=ChangedFilesSection(total=0, groups=[]),
         risky_areas=RiskyAreasSection(status="ok", hits=[]),
-        test_coverage=TestCoverageSection(status="ok", gaps=[], test_files=[]),
+        test_coverage=CoverageSection(status="ok", gaps=[], test_files=[]),
         branch_freshness=BranchFreshnessSection(status="unknown", commits_behind=None, notes=[]),
         scope_match=ScopeMatchSection(status="ok", notes=[]),
         recommendations=[],

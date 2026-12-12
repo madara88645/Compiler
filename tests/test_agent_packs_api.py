@@ -586,3 +586,60 @@ def test_agent_pack_manifest_rejects_oversized_total_content():
                 ],
             }
         )
+
+
+@pytest.mark.parametrize("kind", ["project-pack", "subagent", "pr-reviewer", "mcp-tool-stub"])
+def test_explicit_local_pack_never_initializes_a_worker(kind):
+    with patch("api.routes.agent_packs._get_compiler") as compiler:
+        client = TestClient(app)
+        body = {**_request_payload(kind), "engine": "local"}
+        response = client.post("/agent-packs/claude", json=body)
+        assert response.status_code == 200, response.text
+        files = response.json()["files"]
+        assert any(body["goal"].rstrip(".") in file["content"] for file in files)
+        assert not any("# Error" in file["content"] for file in files)
+        assert client.post("/agent-packs/claude/download", json=body).status_code == 200
+        compiler.assert_not_called()
+
+
+def test_explicit_pack_model_is_scoped_and_reserved_once():
+    with (
+        patch("api.routes.agent_packs._get_compiler") as compiler,
+        patch("api.routes.agent_packs.reserve_model_calls") as reserve,
+    ):
+        client = TestClient(app)
+        generate = compiler.return_value.worker.generate_agent
+        generate.return_value = (
+            "# Release Auditor\n\n## Role\nCheck release notes.\n\n## Goals\n- Compare tags."
+        )
+        body = {**_request_payload("subagent"), "engine": "model", "model": "openai/gpt-oss-20b"}
+        result = client.post("/agent-packs/claude", json=body)
+        assert result.status_code == 200, result.text
+        reserve.assert_called_once()
+        assert generate.call_args.kwargs["model_override"] == body["model"]
+        assert any("Compare tags" in f["content"] for f in result.json()["files"])
+        generate.return_value = "# Error\n\nFailed to generate agent"
+        assert client.post("/agent-packs/claude", json=body).status_code == 502
+
+
+def test_explicit_pack_engine_cannot_bypass_input_or_model_gates(monkeypatch):
+    monkeypatch.delenv("PROMPTC_LAB_ENABLED", raising=False)
+    client = TestClient(app)
+    with patch("api.routes.agent_packs._get_compiler") as compiler:
+        body = {
+            **_request_payload("project-pack"),
+            "engine": "model",
+            "model": "openai/gpt-oss-20b",
+        }
+        assert client.post("/agent-packs/claude", json=body).status_code == 503
+        assert (
+            client.post("/agent-packs/claude/download", json={**body, "model": "other"}).status_code
+            == 422
+        )
+        unsafe = {
+            **_request_payload("project-pack"),
+            "engine": "local",
+            "goal": "token sk-1234567890abcdef12345678",
+        }
+        assert client.post("/agent-packs/claude", json=unsafe).status_code == 422
+        compiler.assert_not_called()

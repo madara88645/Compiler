@@ -46,9 +46,9 @@ def test_heuristic_judge_improved_longer():
     improved = "# Detailed Answer\n\n- Point one\n- Point two\n\nThis is a much more comprehensive response."
     result = _heuristic_judge(raw, improved)
 
-    # Compiled should score higher on clarity due to markdown
+    # Formatting or length alone does not establish an improvement.
     assert result["b_clarity"] >= result["a_clarity"]
-    assert result["winner"] in ("A", "B")
+    assert result["winner"] == "tie"
 
 
 def test_heuristic_judge_same_output():

@@ -8,7 +8,8 @@ from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from api.auth import rate_limit_by_ip
+from api.auth import rate_limit_by_ip, verify_api_key_if_required
+from api.live import reserve_model_calls
 from pydantic import BaseModel, Field, field_validator
 
 from api.shared import (
@@ -132,6 +133,10 @@ class OptimizeRequest(BaseModel):
     token_ratio: float = Field(default=4.0, gt=0, le=20.0)
     provider: Literal["openrouter", "local"] = DEFAULT_PROVIDER
     model: Optional[str] = Field(default=None, max_length=120)
+    include_english: bool = False
+    # Setting this separately from the planning target opts in to a metered call
+    # on a specific model. Legacy clients may still use the configured worker.
+    optimizer_model: Optional[str] = Field(default=None, max_length=120)
 
 
 class OptimizeResponse(BaseModel):
@@ -770,15 +775,31 @@ def validate_endpoint(
         raise HTTPException(status_code=500, detail="An internal error occurred.") from exc
 
 
-@router.post("/optimize", response_model=OptimizeResponse)
+@router.post(
+    "/optimize", response_model=OptimizeResponse, dependencies=[Depends(verify_api_key_if_required)]
+)
 async def optimize_endpoint(
     req: OptimizeRequest,
     _: None = Depends(rate_limit_by_ip),
 ):
-    compiler = _get_compiler()
+    if not req.text.strip():
+        raise HTTPException(422, "Enter a prompt to optimize.")
+    call_options = {}
+    if req.optimizer_model is not None:
+        from app.routers.benchmark import SUPPORTED_BENCHMARK_MODELS
+
+        if req.provider != "openrouter" or req.optimizer_model not in SUPPORTED_BENCHMARK_MODELS:
+            raise HTTPException(422, "Choose an available model for optimization.")
+        reserve_model_calls(
+            req.text, units=2 if req.include_english and detect_language(req.text) != "en" else 1
+        )
+        call_options["model_override"] = req.optimizer_model
+    compiler = _get_compiler() if req.provider != "local" else None
 
     try:
-        worker_model = getattr(compiler.worker, "model", None)
+        worker_model = req.optimizer_model or (
+            getattr(compiler.worker, "model", None) if compiler else None
+        )
         optimizer_model = (
             worker_model if isinstance(worker_model, str) and worker_model.strip() else None
         ) or DEFAULT_OPENROUTER_MODEL
@@ -803,6 +824,7 @@ async def optimize_endpoint(
                 functools.partial(
                     compiler.worker.optimize_prompt,
                     req.text,
+                    **call_options,
                     max_chars=req.max_chars,
                     max_tokens=req.max_tokens,
                 )
@@ -811,7 +833,7 @@ async def optimize_endpoint(
             # separate from ``provider`` so a local estimate cannot imply a free
             # cloud request (or vice versa).
             optimizer_provider = "openrouter"
-        result = strip_wrapper_labels(raw_result)
+        result = raw_result if optimizer_provider == "local" else strip_wrapper_labels(raw_result)
         result, fidelity_warnings = apply_fidelity_guard(req.text, result)
         source_cost = estimate_prompt_cost(
             req.text, provider=provider, model=model, token_ratio=req.token_ratio
@@ -826,7 +848,11 @@ async def optimize_endpoint(
         if optimizer_provider == "local":
             warnings.append("Offline local heuristic used; no cloud LLM call was made.")
 
-        if req.model and canonical_model_id(req.model) != canonical_model_id(optimizer_model):
+        if (
+            optimizer_provider != "local"
+            and req.model
+            and canonical_model_id(req.model) != canonical_model_id(optimizer_model)
+        ):
             warnings.append(
                 f"The estimate targets '{model}', but the configured optimizer call runs on "
                 f"'{optimizer_model}'. Select the configured model or treat this as a planning estimate."
@@ -853,7 +879,7 @@ async def optimize_endpoint(
         english_variant_cost_usd = 0.0
         english_optimizer_call_usage = None
 
-        if source_cost.source_language != "en":
+        if req.include_english and source_cost.source_language != "en":
             warnings.append("Translation can change nuance; review before using.")
             if optimizer_provider == "local":
                 warnings.append("English compact suggestion is unavailable in offline mode.")
@@ -863,6 +889,7 @@ async def optimize_endpoint(
                         functools.partial(
                             compiler.worker.optimize_prompt_english_variant,
                             req.text,
+                            **call_options,
                             max_chars=req.max_chars,
                             max_tokens=req.max_tokens,
                         )
@@ -916,7 +943,7 @@ async def optimize_endpoint(
             before_tokens=source_cost.tokens,
             after_tokens=optimized_cost.tokens,
             saved_percent=saved_percent,
-            passes=1,
+            passes=_local_stats.passes if optimizer_provider == "local" else 1,
             met_max_chars=req.max_chars is None or after_len <= req.max_chars,
             met_max_tokens=req.max_tokens is None or optimized_cost.tokens <= req.max_tokens,
             met_budget=(req.max_chars is None or after_len <= req.max_chars)
@@ -950,5 +977,9 @@ async def optimize_endpoint(
             english_optimizer_call_usage=english_optimizer_call_usage,
         )
     except Exception as exc:
+        if req.optimizer_model:
+            raise HTTPException(
+                502, "No complete optimization returned. Your original text is unchanged."
+            ) from None
         logger.exception("optimize endpoint failed")
         raise HTTPException(status_code=500, detail="An internal error occurred.") from exc

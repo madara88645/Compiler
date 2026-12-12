@@ -214,3 +214,23 @@ def test_benchmark_v2_uses_measured_change_and_handles_zero(client, raw, compile
     assert data["winner"] == winner
     assert data["judge_method"] == "llm"
     assert data["improvement_score"] == change
+
+
+def test_order_check_reserves_four_units_before_work(client, monkeypatch):
+    from api.auth import reset_benchmark_daily_state
+
+    monkeypatch.setenv("BENCHMARK_DAILY_RUN_LIMIT", "3")
+    reset_benchmark_daily_state()
+    try:
+        with patch("app.routers.benchmark._generate_llm_output") as model:
+            data = {"model": MODEL, "text": "Review.", "reverse_order_check": True}
+            assert client.post("/benchmark/lab/compare", json=data).status_code == 429
+            assert (
+                client.post(
+                    "/benchmark/lab/compare", json={**data, "reverse_order_check": "false"}
+                ).status_code
+                == 422
+            )
+            model.assert_not_called()
+    finally:
+        reset_benchmark_daily_state()

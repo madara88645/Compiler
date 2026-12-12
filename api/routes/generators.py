@@ -113,8 +113,34 @@ class GitHubRepoContextRequest(BaseModel):
     repo_url: str = Field(..., min_length=1, max_length=500)
 
 
-class AuthorRequest(BaseModel):
+class WorkflowRequest(BaseModel):
     description: str = Field(min_length=1, max_length=_MAX_DESCRIPTION_CHARS)
+    language: Literal["auto", "tr", "en"] = "auto"
+    profile: Literal[
+        "auto",
+        "code-review",
+        "debug",
+        "tests",
+        "documentation",
+        "data-analysis",
+        "research",
+        "implementation",
+        "task",
+    ] = "auto"
+
+    @field_validator("description")
+    @classmethod
+    def nonempty(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Describe a task before generating.")
+        return value
+
+
+class PreviewRequest(WorkflowRequest, extra="forbid"):
+    kind: Kind
+
+
+class AuthorRequest(WorkflowRequest):
     include_example_code: bool = False
     repo_context: GitHubRepoContextPayload | None = None
     repo_context_mode: RepoContextMode = "full"
@@ -129,23 +155,9 @@ class AuthorRequest(BaseModel):
     exclude: str = Field(default="", max_length=190)
     acceptance: str = Field(default="", max_length=480)
     allow_edits: bool = False
-    language: Literal["auto", "tr", "en"] = "auto"
-    profile: Literal[
-        "auto",
-        "code-review",
-        "debug",
-        "tests",
-        "documentation",
-        "data-analysis",
-        "research",
-        "implementation",
-        "task",
-    ] = "auto"
 
     @model_validator(mode="after")
     def validate_authoring(self):
-        if not self.description.strip():
-            raise ValueError("Describe a task before generating.")
         if self.engine == "model":
             if self.model not in SUPPORTED_BENCHMARK_MODELS:
                 raise ValueError("Select an available model.")
@@ -177,6 +189,19 @@ class SkillGenResponse(AuthorResponse):
 
 class AgentGenResponse(AuthorResponse):
     system_prompt: str
+
+
+@router.post("/authoring/preview")
+def preview_workflow(req: PreviewRequest, _: None = Depends(rate_limit_by_ip)):
+    """Explain a routing decision before including any references or reserving usage."""
+    check_input(req.description)
+    plan = make_plan(req.kind, req.description, lang=req.language, profile=req.profile)
+    return {
+        "profile": plan.practice.id,
+        "language": plan.lang,
+        "signals": plan.signals,
+        "deliverable": plan.artifact,
+    }
 
 
 @router.post("/repo-context/github", response_model=GitHubRepoContextPayload)

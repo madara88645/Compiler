@@ -44,63 +44,15 @@ def optimize_text(
     before_chars = len(src)
     before_tokens = estimate_tokens(src, token_ratio=token_ratio)
 
-    # If a token budget is provided but no explicit char budget, derive a char budget
-    # using the same convention as RAG: token_ratio ~= chars/token.
-    derived_max_chars = max_chars
-    if max_tokens is not None and derived_max_chars is None:
-        try:
-            derived_max_chars = max(0, int(max_tokens * float(token_ratio)))
-        except Exception:
-            derived_max_chars = None
-
-    has_budget = derived_max_chars is not None or max_tokens is not None
-
-    # Apply increasingly aggressive (but still safe) whitespace reductions until we meet budget.
-    level = 1
-    out = src
-    passes = 0
-    while True:
-        passes += 1
-        candidate = _optimize_once(out, level=level)
-        if candidate == out:
-            # No further progress possible at this level.
-            # Only escalate if we have a budget and still haven't met it.
-            if has_budget and not _meets_budget(
-                out,
-                max_chars=derived_max_chars,
-                max_tokens=max_tokens,
-                token_ratio=token_ratio,
-            ):
-                if level >= 3:
-                    break
-                level += 1
-                continue
-            break
-
-        out = candidate
-
-        if _meets_budget(
-            out,
-            max_chars=derived_max_chars,
-            max_tokens=max_tokens,
-            token_ratio=token_ratio,
-        ):
-            break
-
-        if level >= 3:
-            break
-        level += 1
-
-        # Safety guard against unexpected looping.
-        if passes >= 6:
-            break
-
-    out = out.strip() if out.strip() else out.strip("\n")
+    # A budget never permits deleting constraints or altering Markdown nesting.
+    out = _optimize_once(src, level=1)
+    if len(out) > len(src):
+        out = src
 
     after_chars = len(out)
     after_tokens = estimate_tokens(out, token_ratio=token_ratio)
 
-    met_chars = derived_max_chars is None or after_chars <= derived_max_chars
+    met_chars = max_chars is None or after_chars <= max_chars
     met_tokens = max_tokens is None or after_tokens <= max_tokens
 
     return (
@@ -110,7 +62,7 @@ def optimize_text(
             after_chars=after_chars,
             before_tokens=before_tokens,
             after_tokens=after_tokens,
-            passes=passes,
+            passes=1,
             met_max_chars=met_chars,
             met_max_tokens=met_tokens,
             changed=(out != src),
@@ -133,23 +85,24 @@ def _meets_budget(
 
 
 def _optimize_once(text: str, *, level: int) -> str:
-    # Keep fenced code blocks splittable even if earlier passes removed blank lines
-    # that previously separated text and fences.
-    text = _normalize_fence_boundaries(text)
-    parts = _split_fenced_code(text)
-    out_parts: List[str] = []
-    for kind, chunk in parts:
+    chunks = _split_fenced_code(text)
+    rendered = []
+    for i, (kind, chunk) in enumerate(chunks):
         if kind == "code":
-            out_parts.append(chunk)
+            rendered.append(chunk)
         else:
-            out_parts.append(_optimize_markdown_text(chunk, level=level))
-    combined = "".join(out_parts)
-    # Normalize stray whitespace around code fences.
-    combined = combined.replace("\r\n", "\n")
-    return combined
-
-
-_FENCE_LINE_RE = re.compile(r"(```+|~~~+)[^\n]*\n")
+            prose = _optimize_markdown_text(chunk, level=level)
+            if i < len(chunks) - 1 and chunk.endswith("\n") and not prose.endswith("\n"):
+                prose += "\n"
+            if i == len(chunks) - 1:
+                prose = prose.rstrip("\n")
+            rendered.append(prose)
+    output = "".join(rendered)
+    return (
+        output.replace("\n", "\r\n")
+        if "\r\n" in text and "\n" not in text.replace("\r\n", "")
+        else output
+    )
 
 
 def _normalize_fence_boundaries(text: str) -> str:
@@ -227,40 +180,38 @@ def _is_fence_close(line: str, fence_marker: str) -> bool:
 def _optimize_markdown_text(text: str, *, level: int) -> str:
     s = (text or "").replace("\r\n", "\n")
 
-    # Combined pass: deduplicate, normalize, and handle blank lines
-    # to avoid multiple list allocations and iterations.
-    compacted: List[str] = []
-    prev = None
-    prev_blank = False
-
-    for raw_ln in s.split("\n"):
-        # Trim trailing whitespace on each line.
-        ln = raw_ln.rstrip()
-
-        # Remove exact duplicate consecutive lines (excluding blanks which are handled below).
-        if prev is not None and ln == prev and ln.strip():
+    compacted: list[str] = []
+    comment = False
+    for line in s.split("\n"):
+        if comment or "<!--" in line:
+            comment = "-->" not in line
+            compacted.append(line)
             continue
-        prev = ln
-
-        # Normalize spacing for non-code, non-table lines.
-        norm_ln = _normalize_line(ln, level=level)
-
-        # Blank line handling.
-        is_blank = not norm_ln.strip()
-        if is_blank:
-            if level >= 2:
-                continue
-            if prev_blank:
-                continue
-            compacted.append("")
-            prev_blank = True
+        if not line.strip():
+            if not compacted or compacted[-1]:
+                compacted.append("")
             continue
-
-        compacted.append(norm_ln)
-        prev_blank = False
-
-    out = "\n".join(compacted)
-    return out
+        # Repeated data rows, shell arguments and constraint clauses can be meaningful.
+        if (
+            line[0].isspace()
+            or re.search(r"""[\x60"'{}<>/\\|:=\[\]0-9]""", line)
+            or line.startswith(("#", "-", "*", "+"))
+            or line.endswith("  ")
+        ):
+            compacted.append(line)
+            continue
+        normalized = _normalize_line(line, level=level)
+        if (
+            compacted
+            and compacted[-1] == normalized
+            and re.fullmatch(r"[A-Za-z ]+[.!?]?", normalized)
+            and not re.search(
+                r"\b(?:no|never|not|only|must|except|asla|sadece)\b", normalized, re.I
+            )
+        ):
+            continue
+        compacted.append(normalized)
+    return "\n".join(compacted)
 
 
 _LIST_RE = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+")

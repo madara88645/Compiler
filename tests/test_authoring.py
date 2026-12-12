@@ -244,3 +244,32 @@ def test_mixed_language_notes_cannot_override_request_language_or_workflow():
     assert plan.practice.id == "code-review"
     assert "Notes" not in plan.trigger
     assert not plan.edit
+
+
+@pytest.mark.parametrize("kind", ["agent", "skill"])
+def test_preview_is_explicit_scoped_and_never_initializes_a_worker(client, kind):
+    url = "/authoring/preview"
+    task = {"kind": kind, "description": "Review this patch for regressions."}
+    with (
+        patch("api.routes.generators._get_compiler") as compiler,
+        patch("api.routes.generators.reserve_model_calls") as reserve,
+    ):
+        plan = client.post(url, json=task)
+        assert plan.status_code == 200 and plan.json()["profile"] == "code-review"
+        assert plan.json()["signals"] and "files" not in plan.json()
+        override = client.post(url, json={**task, "language": "tr", "profile": "tests"}).json()
+        assert (
+            override["profile"] == "tests"
+            and override["language"] == "tr"
+            and not override["signals"]
+        )
+        for invalid in (
+            {"description": " "},
+            {"model": MODEL},
+            {"engine": "model"},
+            {"project_notes": "secret"},
+            {"description": "password=supersecretvalue"},
+        ):
+            assert client.post(url, json={**task, **invalid}).status_code == 422
+        compiler.assert_not_called()
+        reserve.assert_not_called()

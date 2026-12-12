@@ -13,7 +13,10 @@ import sys
 from pathlib import Path
 
 TRIAL = re.compile(r"a[0-2]\.[A-Za-z][A-Za-z0-9]{0,20}\.[1-3]")
-SKILL_PATH = re.compile(r"\.(?:agents|claude)/skills/[a-z0-9-]{1,64}/SKILL\.md")
+SKILL_PATH = re.compile(r"\.(?:agents|claude|github)/skills/[a-z0-9-]{1,64}/SKILL\.md")
+AGENT_PATH = re.compile(
+    r"(?:\.codex/agents/[a-z0-9-]{1,64}\.toml|\.claude/agents/[a-z0-9-]{1,64}\.md|\.github/agents/[a-z0-9-]{1,64}\.agent\.md)"
+)
 
 
 def read_local(path: Path, limit: int) -> str:
@@ -30,7 +33,9 @@ def verify_skills(folder: Path, files: object) -> None:
         raise ValueError(f"Unexpected skill overlay in {folder.name}.")
     for entry in files:
         name = entry.get("path") if isinstance(entry, dict) else None
-        if not isinstance(name, str) or not SKILL_PATH.fullmatch(name):
+        if not isinstance(name, str) or not (
+            SKILL_PATH.fullmatch(name) or AGENT_PATH.fullmatch(name)
+        ):
             raise ValueError("Invalid project skill path.")
         path = folder
         for part in ("overlay", *name.split("/")):
@@ -38,7 +43,7 @@ def verify_skills(folder: Path, files: object) -> None:
             if path.is_symlink():
                 raise ValueError("Skill paths must not contain symbolic links.")
         content = entry.get("content")
-        if not isinstance(content, str) or read_local(path, 100_000) != content.replace(
+        if not isinstance(content, str) or read_local(path, 160_000) != content.replace(
             "\r\n", "\n"
         ):
             raise ValueError(f"Skill changed for {folder.name}. Restore the original skill.")
@@ -52,7 +57,8 @@ def collect(directory: Path) -> dict:
         or not isinstance(plan.get("trials"), list)
     ):
         raise ValueError("Use the original compiler-trials.json from an Agent Lab kit.")
-    if not 0 < len(plan["trials"]) <= 120:
+    # 17 setups including three prefixes, plus two optional agent profiles.
+    if not 0 < len(plan["trials"]) <= 19 * 3 * 3:
         raise ValueError("Invalid number of trials.")
     seen = set()
     for row in plan["trials"]:
