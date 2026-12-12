@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Prompt Benchmark — Prompt Compiler",
   description:
-    "Send a prompt to a real model twice, raw versus compiled, and compare which answer is clearer, safer, and more concise.",
+    "Blindly review two recorded replies or compare prompts with a selected model and an independent judge. Check how answer order affects the verdict.",
 };
 
 export default function BenchmarkLayout({

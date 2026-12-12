@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Skill Generator — Prompt Compiler",
   description:
-    "Describe a capability, and generate a structured Tool/Skill definition, with input/output schemas, ready to integrate into your AI agents.",
+    "Create a reusable SKILL.md and test when it should activate. Compare outcomes with and without the skill in Agent Lab.",
 };
 
 export default function SkillsGeneratorLayout({
