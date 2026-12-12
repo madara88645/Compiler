@@ -36,7 +36,7 @@ These are [fictional replies](web/lib/lab/example.ts). To evaluate a real agent,
 
 ## How to use
 
-1. **Build a brief** in [Compiler](https://prcompiler.com). Put the request in **Prompt**, relevant facts in **Context** and reusable instructions in **Skill**. Choose **Rules**, compile and inspect the combined text, system instructions, plan and safety information.
+1. **Build a brief** in [Compiler](https://prcompiler.com). Put the request in **Prompt**, relevant facts in **Context** and reusable instructions in **Skill**. Turn on **Rules only**, compile and inspect the combined text, system instructions, plan and safety information.
 2. **Choose success checks** with **Compare in Agent Lab**. Write one per line. Use `!` for text to exclude and `?` for a decision a person must verify. Include at least one check that tests whether the answer is actually useful.
 3. **Run a fair comparison.** In **Agents**, copy each input to a fresh session of the same agent version and record its reply. Keep the repository revision, tools and permissions fixed. For installed skills, record whether the agent actually loaded the file. Leave unobserved activation unknown.
 4. **Decide what to keep.** Inspect the individual misses, token estimates, time and edits. Repeat close results. Save useful trials to **Project memory** or export the experiment before clearing browser storage.
@@ -80,7 +80,7 @@ In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. Open [AI 
 
 | Connection | How to start |
 | --- | --- |
-| No model | Choose **Rules**, the browser optimizer or recorded trials. No key required. |
+| No model | Turn on **Rules only** in Compiler, use the browser optimizer or compare recorded trials. No key required. |
 | ChatGPT plan | In the personal studio, choose **Continue with ChatGPT** and grant plan access. Eligible requests use plan allowance or credits. |
 | API key | Select one of 25 providers, enter a temporary key, choose a text model and add the connection. **Send test** is a separate, potentially billable step. |
 | Local model | Start Ollama or LM Studio on your computer, then load its model list. |
@@ -88,7 +88,7 @@ In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. Open [AI 
 
 OpenAI API billing and ChatGPT plan usage are separate. Personal sign-in is available on the loopback studio for eligible accounts. The hosted app never asks visitors for provider keys. Provider support and model access vary by account.
 
-**Before sharing a server**, set access controls and spending limits. Legacy compilation can use `OPENROUTER_API_KEY` even with shared lab calls disabled. Rules still sends the brief to the compiler API. Context uploads, browser drafts and exported trials can contain private material. [Storage, permissions and request limits](docs/connections.md)
+**Before sharing a server**, set access controls and spending limits. Legacy compilation can use `OPENROUTER_API_KEY` even with shared lab calls disabled. The **Rules only** option still sends the brief to the compiler API. Context uploads, browser drafts and exported trials can contain private material. [Storage, permissions and request limits](docs/connections.md)
 
 ### CLI and development
 

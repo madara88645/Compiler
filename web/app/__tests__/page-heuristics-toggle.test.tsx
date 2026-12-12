@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Home from "../page";
 
@@ -27,9 +27,11 @@ vi.mock("../components/OutputSkeleton", () => ({
   default: () => <div data-testid="output-skeleton" />,
 }));
 
-describe("Heuristics-only engine toggle", () => {
+describe("Rules only switch", () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ enabled: false, compiler: true })));
     runCompileMock.mockReset();
     useCompilerMock.mockReturnValue({
       loading: false,
@@ -52,29 +54,36 @@ describe("Heuristics-only engine toggle", () => {
     });
   });
 
-  it("defaults to the LLM-backed engine", () => {
+  it("flags potential credit use for the server default even when live trials are disabled", async () => {
     render(<Home />);
 
-    const toggle = screen.getByRole("switch", { name: "Heuristics-only engine OFF" });
+    const toggle = screen.getByRole("switch", { name: "Rules only" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByText("LLM-backed engine")).toBeTruthy();
+    await screen.findByText("OpenRouter · may use credits");
+    expect(toggle).toHaveAccessibleDescription("OpenRouter · may use credits");
   });
 
   it("switches to the heuristic engine", () => {
     render(<Home />);
 
-    const toggle = screen.getByRole("switch", { name: "Heuristics-only engine OFF" });
+    const toggle = screen.getByRole("switch", { name: "Rules only" });
     fireEvent.click(toggle);
 
-    expect(screen.getByRole("switch", { name: "Heuristics-only engine ON" })).toBeTruthy();
-    expect(screen.getByText("Heuristics only (no LLM)")).toBeTruthy();
-    expect(screen.queryByText("AI MODE")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(toggle).toHaveAccessibleDescription("No model call");
+  });
+
+  it("restores the saved no-model preference when cloud compilation is available", async () => {
+    localStorage.setItem("promptc_heuristics_only", "true");
+    render(<Home />);
+    await screen.findByText("No model call");
+    expect(screen.getByRole("switch", { name: "Rules only" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("disables Conservative mode once the heuristic engine is active", () => {
     render(<Home />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Heuristics-only engine OFF" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Rules only" }));
 
     const conservativeToggle = screen.getByRole("switch", { name: "Conservative mode ON" });
     expect(conservativeToggle).toBeDisabled();
@@ -83,7 +92,7 @@ describe("Heuristics-only engine toggle", () => {
   it("passes the heuristic engine choice through to the compile call", () => {
     render(<Home />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Heuristics-only engine OFF" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Rules only" }));
 
     fireEvent.change(screen.getByLabelText("Describe what you want compiled"), {
       target: { value: "Summarize this incident report." },

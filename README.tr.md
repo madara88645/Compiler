@@ -100,7 +100,9 @@ Windows PowerShell’de `source .venv/bin/activate` yerine `.venv\Scripts\Activa
 
 **Send test** bir model isteği yapar, ücret veya kota kullanımı doğurabilir. **Live models** metni seçtiğin modele gönderir. **Agents** bölümünde ise kendi çalıştırdığın ajanın yanıtlarını kaydedersin. Uygulama Codex veya Claude Code’u senin yerine başlatmaz.
 
-**Gizlilik ve maliyet.** Rules model çağırmaz, ancak web derleyicisi girdiğini Compiler API’sine gönderir. Hassas içerik için API’yi kendi bilgisayarında kullan. ChatGPT oturum bilgileri, sonraki girişler için kullanıcı dizininde ayrı bir dosyada saklanır. Paylaşılan sunucuda `OPENROUTER_API_KEY` varsa eski derleme akışı Agent Lab denemeleri kapalıyken de ücretli çağrı yapabilir. [Saklama, çıkış ve harcama sınırları](docs/connections.md)
+**Kredi harcamadan denemek için** Compiler ekranında **Rules only** anahtarını aç. Altında **No model call** yazdığını kontrol et ve **Compile Prompt** düğmesine bas.
+
+**Gizlilik ve maliyet.** Bu ayarda bile web derleyicisi metni Compiler API’sine gönderir. Hassas içerik için API’yi kendi bilgisayarında kullan. ChatGPT oturum bilgileri, sonraki girişler için kullanıcı dizininde ayrı bir dosyada saklanır. Paylaşılan sunucuda `OPENROUTER_API_KEY` varsa eski derleme akışı Agent Lab denemeleri kapalıyken de ücretli çağrı yapabilir. [Saklama, çıkış ve harcama sınırları](docs/connections.md)
 
 ## Daha fazlası
 

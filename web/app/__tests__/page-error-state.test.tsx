@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Home from "../page";
 import { VERDICT_META } from "../components/ReadinessBanner";
@@ -26,8 +26,28 @@ vi.mock("../components/OutputSkeleton", () => ({
 }));
 
 describe("Prompt Compiler home", () => {
+    afterEach(() => vi.unstubAllGlobals());
     beforeEach(() => {
+        localStorage.clear();
         retryMock.mockReset();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () =>
+                Response.json({
+                    enabled: true,
+                    compiler: true,
+                    models: [
+                        {
+                            id: "openai::sample",
+                            label: "Sample",
+                            provider: "openai",
+                            providerName: "OpenAI",
+                            source: "server",
+                        },
+                    ],
+                }),
+            ),
+        );
         useCompilerMock.mockReturnValue({
             loading: false,
             result: null,
@@ -44,8 +64,18 @@ describe("Prompt Compiler home", () => {
         });
     });
 
-    it("keeps compile failures visible in the output workspace", () => {
+    async function attemptCompile() {
         render(<Home />);
+        await screen.findByText("OpenRouter · may use credits");
+        const input = screen.getByLabelText("Describe what you want compiled");
+        fireEvent.change(input, { target: { value: "Summarize the meeting notes." } });
+        fireEvent.click(screen.getByRole("button", { name: /Compile Prompt/i }));
+        return input;
+    }
+
+    it("keeps compile failures visible in the output workspace", async () => {
+        await attemptCompile();
+        expect(screen.getByText(/may already have used credits/)).toBeTruthy();
 
         expect(screen.getByText("Compile failed")).toBeTruthy();
         expect(
@@ -60,6 +90,23 @@ describe("Prompt Compiler home", () => {
         fireEvent.click(screen.getAllByRole("button", { name: "Retry compile" })[0]);
 
         expect(retryMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["rules", "model", "mode", "text"])("hides both retries after changing %s", async (change) => {
+        const input = await attemptCompile();
+        expect(screen.getAllByRole("button", { name: "Retry compile" })).toHaveLength(2);
+        if (change === "rules") fireEvent.click(screen.getByRole("switch", { name: "Rules only" }));
+        if (change === "model")
+            fireEvent.change(screen.getByLabelText("Compiler model"), {
+                target: { value: "openai::sample" },
+            });
+        if (change === "mode") fireEvent.click(screen.getByRole("switch", { name: "Conservative mode ON" }));
+        if (change === "text") fireEvent.change(input, { target: { value: "New task" } });
+
+        expect(screen.queryByRole("button", { name: "Retry compile" })).toBeNull();
+        expect(screen.getByText(/Input or settings changed/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: /Compile Prompt/i })).toBeEnabled();
+        expect(retryMock).not.toHaveBeenCalled();
     });
 
     it("shows loading skeleton instead of stale result during recompile", () => {
