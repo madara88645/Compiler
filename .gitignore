@@ -65,6 +65,11 @@ scripts/probe_deployment.py
 /.playwright-cli/
 /origin/
 
+# Local VS Code extension installs, integration hosts and packages
+/integrations/vscode-extension/node_modules/
+/integrations/vscode-extension/.vscode-test/
+/integrations/vscode-extension/*.vsix
+
 # Database files
 *.db
 users.db

@@ -28,6 +28,8 @@ After publisher setup in [PUBLISHING.md](PUBLISHING.md) completes and a `vscode-
 
 ## Local development
 
+Use Node.js 22.12 or newer for extension development and packaging. The lockfile pins the build tools used by CI. The scoped overrides keep Mocha and VSCE on patched file-matching dependencies. The published extension bundles no npm dependencies.
+
 1. **Start the backend** from the repo root:
 
    ```bash
@@ -82,7 +84,9 @@ After publisher setup in [PUBLISHING.md](PUBLISHING.md) completes and a `vscode-
 | `promptc.autoOpenPanel` | `true` | Automatically reveal the panel after a successful compile |
 | `promptc.historySize` | `20` | Workspace-local compile history size |
 
-## API Key
+## Backend authentication
+
+Only enter a Prompt Compiler server key supplied by the operator of a trusted backend. Never enter an OpenAI or other model provider key in the extension. For personal model access, use the [local studio](../../docs/connections.md).
 
 If the backend requires authentication, the extension prompts for an API key on the first `401` or `403` response. The key is stored securely in VS Code secret storage, never in workspace settings.
 

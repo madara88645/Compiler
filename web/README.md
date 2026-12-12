@@ -1,6 +1,6 @@
 # Prompt Compiler Web
 
-The Next.js app uses npm and `package-lock.json`. Start the Python API on port 8080 from the repository root, or use `make dev` there to launch both servers.
+Use Node.js 22.12 or newer with npm and the checked-in `package-lock.json`. Start the Python API on port 8080 from the repository root, or use `make dev` there to launch both servers.
 
 ```sh
 npm ci
