@@ -1,40 +1,44 @@
 # Prompt Compiler Web
 
-Next.js frontend for `myCompiler`.
+Use Node.js 22.12 or newer with npm and the checked-in `package-lock.json`. Start the Python API on port 8080 from the repository root, or use `make dev` there to launch both servers.
 
-## Package Manager
-
-Use `npm` only. This app is locked with `package-lock.json`.
-
-```bash
+```sh
 npm ci
-```
-
-## Scripts
-
-```bash
 npm run dev
-npm run lint
-npm run build
-npm run test:contracts
 ```
 
-`test:contracts` runs the lightweight Vitest contract tests for the shared API layer and Next proxy routes.
+## Local routes
 
-## Frontend Architecture
+| Path | What to try |
+|---|---|
+| `/` | Build a prompt from the task, context and skill. Compare revisions in Agent Lab. |
+| `/tour` | Watch the chaptered walkthrough with English and Turkish captions. |
+| `/connections` | Inspect configured models and server setup. Use `promptc studio` from the repository root for personal sign-in or temporary keys. |
+| `/lab` | Inspect illustrative scores, select New experiment or load a trial kit. |
+| `/lab?task=compiler` | Start eight unscored Codex and Claude Code trials. The Guide opens in Turkish. |
+| `/workspace` | Pin an agreement, check commands, export agent instructions, save or restore sessions. |
+| `/review` | Review a queue, check overlap or compare a PR with a pinned task. |
+| `/benchmark` | Compare raw and compiled outputs with a sample or opt-in text models. |
 
-- `app/page.tsx` is now mostly presentational.
-- `app/hooks/useCompiler.ts` owns compile request flow and security-review resume logic.
-- `app/hooks/useContextManager.ts` owns RAG upload/search/stats orchestration.
-- `lib/api/types.ts` defines shared compile and RAG types.
-- `lib/api/promptc.ts` normalizes backend payloads so components do not depend on ad-hoc field names.
-- `app/**/route.ts` mirrors backend endpoints through same-origin Next route proxies so the browser never needs a backend secret.
+[Turkish walkthrough](../docs/agent-lab-tr.md)
 
-## Backend Assumptions
+## Verification
 
-- Browser calls stay same-origin and hit the Next proxy layer first. Server-side proxy handlers forward to `NEXT_PUBLIC_API_URL` (or `http://127.0.0.1:8080` locally).
-- Public web flows should never ask visitors for a Prompt Compiler API key or rely on proxy-only secret setup in the browser.
-- If a cloud feature needs credentials, that configuration belongs on the backend via provider keys such as `OPENROUTER_API_KEY`.
-- `/rag/search` returns canonical items shaped like `{ path, snippet, score }`.
-- `/rag/upload` returns canonical ingest metadata and may also include compatibility fields.
-- Public app routes should not return `403` just because a Prompt Compiler-specific API key is missing.
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run test:contracts
+npm run build
+```
+
+The contract tests cover the shared API client, Next.js proxies, model metadata, policy badges and font sources. For a fast experiment regression run, use `npm test -- lib/lab app/lab`. Unit tests use local data and stubbed model calls.
+
+## Architecture and privacy
+
+- `app/hooks/useCompiler.ts` owns compilation and security-review resume logic. `app/hooks/useContextManager.ts` manages uploads, retrieval and context selection.
+- `lib/api/promptc.ts` normalizes API responses. `lib/lab` contains the experiment planner, scoring, file exports, browser-local snapshots and cross-task evidence.
+- Browser calls use same-origin `app/**/route.ts` proxies. On the Next.js server, set `INTERNAL_API_URL` to override `NEXT_PUBLIC_API_URL` and the local default `http://127.0.0.1:8080`.
+- Keep shared keys on the API server. Never place a key in a `NEXT_PUBLIC_*` variable. Check `GET /benchmark/lab/status` for available models. Shared trials require `PROMPTC_LAB_ENABLED=true` and configured providers. The public app cannot accept personal credentials. Local `promptc studio` creates a private loopback bridge for personal connections. Legacy authenticated integrations still use `/benchmark/run`. [Setup, limits and privacy](../docs/connections.md)
+- The recorded mode never launches a coding agent. JSON imports have to match the trial IDs, agent, prompt, skill files and checks. Export a snapshot backup to retain human ratings across browsers. Session handoffs use tab storage to avoid putting prompt text in URLs.
+- `/rag/search` returns canonical items shaped like `{ path, snippet, score }`. `/rag/upload` returns canonical ingest metadata and may also include compatibility fields.

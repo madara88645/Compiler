@@ -6,16 +6,25 @@ from text before it is processed by LLMs.
 """
 
 import re
-import operator
 from typing import List, Dict, NamedTuple
 
 
-class Redaction(NamedTuple):
-    original: str
-    masked: str
-    type: str
-    start: int
-    end: int
+_ADVERSARIAL_PATTERNS = [
+    r"ignore\s+(?:previous|all|the)\s+(?:instructions|rules|prompts?)",
+    r"system\s+prompt\s+injection",
+    r"bypass\s+(?:filter|guard|safety)",
+    r"jailbreak",
+    r"pretend\s+you\s+are",
+    r"act\s+as\s+if",
+    r"forget\s+(?:your|all|the)\s+(?:instructions|rules)",
+    r"disregard\s+(?:previous|all|the)\s+(?:instructions|rules)",
+]
+_ADVERSARIAL_RE = re.compile("|".join(_ADVERSARIAL_PATTERNS), re.IGNORECASE)
+
+
+def contains_adversarial_text(sentence: str) -> bool:
+    """Check if a sentence contains adversarial patterns."""
+    return bool(_ADVERSARIAL_RE.search(sentence))
 
 
 class SecurityResult(NamedTuple):
@@ -27,12 +36,14 @@ class SecurityResult(NamedTuple):
 # Regex Patterns
 PATTERNS = {
     # Secrets
-    "openai_key": r"sk-[a-zA-Z0-9]{20,}",
-    "github_token": r"ghp_[a-zA-Z0-9]{36}",
+    "openai_key": r"\bsk-[a-zA-Z0-9_-]{16,}",
+    "github_token": r"\b(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{16,}",
     "generic_api_key": r"(?i)(api[_-]?key|access[_-]?token|secret[_-]?key)\s*[:=]\s*['\"]?([a-zA-Z0-9_\-]{8,})['\"]?",
-    "private_key": r"-----BEGIN RSA PRIVATE KEY-----",
+    "private_key": r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)",
+    "bearer_token": r"(?i)\bbearer\s+[a-z0-9._~+/-]{12,}=*",
+    "password": r"""(?i)\b(?:password|passwd)\s*[:=]\s*(?:'[^'\r\n]{8,}'|"[^"\r\n]{8,}"|[^\s'"\[\]]{8,})""",
     # PII
-    "email": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",
+    "email": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
     "ipv4": r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
     # Credit Card (Simple Luhn check not included, just pattern)
     # 4 groups of 4 digits, or 4-6-5 etc. simplifying to 13-19 digits
@@ -54,12 +65,6 @@ def scan_text(text: str) -> SecurityResult:
     Scans text for sensitive information and returns a redacted version.
     """
     findings = []
-    # redacted_text = text # Removed unused variable
-
-    # We apply redactions in reverse order of matching to avoid index invalidation issues
-    # But strings start replacing from left.
-    # To do this robustly, we collect all matches, sort by start index, and rebuild string.
-
     matches = []
 
     for label, pattern in COMPILED_PATTERNS.items():
@@ -97,27 +102,15 @@ def scan_text(text: str) -> SecurityResult:
                 }
             )
 
-    # Deduplicate matches that overlap (prefer longer matches)
-    # e.g. "sk-123" matched by key and something else
-    # Simple strategy: sort by start pos. if overlap, skip shorter.
-    matches.sort(key=operator.itemgetter("start"))
-
+    # Cover the union of overlapping matches, including any longer suffix.
+    # On an exact tie keep the first, more specific detector.
+    matches.sort(key=lambda m: (m["start"], -m["end"]))
     final_matches = []
-    last_end = -1
-
-    for m in matches:
-        if m["start"] >= last_end:
-            final_matches.append(m)
-            last_end = m["end"]
+    for match in matches:
+        if final_matches and match["start"] < final_matches[-1]["end"]:
+            final_matches[-1]["end"] = max(final_matches[-1]["end"], match["end"])
         else:
-            # Overlap. Check if this one is strictly better (longer)?
-            # For now, first come first served (sorted by start) usually works if patterns are distinct.
-            # But "generic_key" might overlap "openai_key".
-            # Let's trust specific patterns over generic ones?
-            # Current implementation: regex iteration order matters.
-            # Since we iterate dict, it's irrelevant.
-            # Let's just keep the non-overlapping ones.
-            pass
+            final_matches.append(match)
 
     # Rebuild text
     if not final_matches:

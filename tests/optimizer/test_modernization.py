@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -19,8 +21,8 @@ def test_live_reviewed_catalog_has_current_model_metadata() -> None:
 
     assert deepseek is not None
     assert deepseek.tokenizer == "DeepSeek"
-    assert deepseek.input_rate_per_million == 0.15
-    assert deepseek.output_rate_per_million == 0.60
+    assert deepseek.input_rate_per_million == 0.05
+    assert deepseek.output_rate_per_million == 0.48
     assert luna is not None
     assert luna.context_length == 1_050_000
     assert luna.input_rate_per_million == 0.20
@@ -129,3 +131,18 @@ def test_fidelity_does_not_treat_long_separator_as_a_file_path() -> None:
     source = "Review this section\n" + "-" * 100_000 + "\nKeep src/main.py intact."
     candidate = "Review this section. Keep src/main.py intact."
     assert apply_fidelity_guard(source, candidate) == (candidate, [])
+
+
+def test_web_catalog_matches_optimizer_snapshot_per_model() -> None:
+    catalog = Path(__file__).resolve().parents[2] / "web/app/benchmark/models.json"
+    entries = json.loads(catalog.read_text(encoding="utf-8"))
+    assert entries and len({entry["id"] for entry in entries}) == len(entries)
+    for entry in entries:
+        model = get_model_metadata(entry["id"])
+        assert model is not None
+        assert model.input_rate_per_million == entry["inputRatePerMillion"]
+        assert model.output_rate_per_million == entry["outputRatePerMillion"]
+        assert model.context_length == entry["contextLength"]
+        assert model.tokenizer == entry["tokenizer"]
+        assert model.verified_at == entry["verifiedAt"]
+        assert model.source_url == entry["sourceUrl"]

@@ -1,5 +1,7 @@
 # 📜 Recent Prompts Sidebar - User Guide
 
+> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Turkish Agent Lab walkthrough](agent-lab-tr.md).
+
 ## Overview
 Version 2.0.40 introduces a **Recent Prompts Sidebar** that keeps track of your prompt history and favorites for quick access.
 
@@ -132,9 +134,9 @@ Toggle the sidebar off (◀) to maximize workspace for long prompts.
 - ✅ 100 item history limit
 
 ## Related Features
-- [Template Gallery](TEMPLATE_GALLERY.md) - Pre-built prompt templates
+- [CLI templates](cli.md#template--template-management) - Manage prompt templates
 - [Drag & Drop](DRAG_DROP_GUIDE.md) - Load prompts from files
-- [UI Themes](../README.md#themes) - Light/dark mode support
+- [Web app](../web/README.md) - Choose the light or dark theme in the sidebar
 
 ---
 

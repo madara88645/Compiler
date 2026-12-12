@@ -8,7 +8,10 @@ from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from api.auth import rate_limit_by_ip
+from api.auth import rate_limit_by_ip, verify_api_key_if_required
+from api.live import reserve_model_calls
+from app.llm.connections import provider_id, supported_model
+from app.llm.inference import ModelError
 from pydantic import BaseModel, Field, field_validator
 
 from api.shared import (
@@ -65,12 +68,17 @@ _FAST_WORKER_MAX_ATTEMPTS = 2
 
 
 class ValidateRequest(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=120)
+    offline_only: bool = Field(
+        default=False, description="Use server rules without a model request"
+    )
     text: str = Field(default="", max_length=_MAX_PROMPT_CHARS)
     include_suggestions: bool = Field(default=True, description="Include improvement suggestions")
     include_strengths: bool = Field(default=True, description="Include identified strengths")
 
 
 class CompileRequest(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=120)
     text: str = Field(default="", max_length=_MAX_PROMPT_CHARS)
     diagnostics: bool = False
     trace: bool = False
@@ -130,8 +138,12 @@ class OptimizeRequest(BaseModel):
     max_chars: Optional[int] = Field(default=None, ge=1, le=_MAX_PROMPT_CHARS)
     max_tokens: Optional[int] = Field(default=None, ge=1, le=8_000)
     token_ratio: float = Field(default=4.0, gt=0, le=20.0)
-    provider: Literal["openrouter", "local"] = DEFAULT_PROVIDER
+    provider: Literal["openrouter", "local", "connected"] = DEFAULT_PROVIDER
     model: Optional[str] = Field(default=None, max_length=120)
+    include_english: bool = False
+    # Setting this separately from the planning target opts in to a metered call
+    # on a specific model. Legacy clients may still use the configured worker.
+    optimizer_model: Optional[str] = Field(default=None, max_length=120)
 
 
 class OptimizeResponse(BaseModel):
@@ -454,63 +466,98 @@ def _build_offline_quality_report(req: ValidateRequest) -> QualityReport:
     )
 
 
+def _selected_model_error(exc: Exception) -> HTTPException:
+    # Avoid logging the provider payload on parse errors or presenting a rules
+    # result as the work of an explicitly selected model.
+    cause = exc.__cause__ or exc
+    detail = (
+        str(cause)
+        if isinstance(cause, ModelError)
+        else "The selected model returned no usable result. Check AI connections or try Rules."
+    )
+    return HTTPException(502, detail)
+
+
 def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
     t0 = time.time()
     rid = uuid.uuid4().hex[:12]
 
+    if req.model is not None and (not req.v2 or not supported_model(req.model)):
+        raise HTTPException(422, "Select an available model with the AI engine.")
     ir = optimize_ir(compile_text(req.text))
     trace_lines = generate_trace(ir) if req.trace else None
     ir2 = compile_text_v2(
         req.text,
-        offline_only=not req.v2,
+        offline_only=not req.v2 or req.model is not None,
         enable_context_retrieval=req.enable_context_retrieval,
     )
 
-    # The heuristic v2 pipeline runs the SafetyHandler (injection / secret-exfiltration
-    # scan). The LLM worker path below rebuilds ir2 and does NOT run that scan, so capture
-    # the safety verdict here and re-apply it after the worker overwrites ir2 (see #719).
-    heuristic_security = dict(ir2.metadata.get("security") or {}) if ir2 else {}
-    heuristic_unsafe = heuristic_security.get("is_safe") is False
-    heuristic_risk_domains = list(ir2.policy.risk_domains) if (ir2 and heuristic_unsafe) else []
-
+    # Scan locally first. A flagged request must not reach the worker or critic.
+    heuristic_unsafe = bool(ir2 and (ir2.metadata.get("security") or {}).get("is_safe") is False)
     sys_v2 = user_v2 = plan_v2 = exp_v2 = None
     mode = resolve_mode(req.mode, request)
     used_fallback = False
 
-    if req.v2:
+    if heuristic_unsafe and ir2 is not None:
+        ir2.policy.risk_level = "high"
+        ir2.policy.data_sensitivity = "sensitive"
+        if "security" not in ir2.policy.risk_domains:
+            ir2.policy.risk_domains.append("security")
+    elif req.v2:
+        snippets = ir2.metadata.get("context_snippets") or []
+        if req.model:
+            reserve_model_calls(
+                req.text + "\n" + "\n".join(s["snippet"] for s in snippets), models=(req.model,)
+            )
         try:
             compiler = _get_compiler()
-            worker_res = compiler.compile(
-                req.text, mode=mode, enable_context_retrieval=req.enable_context_retrieval
-            )
-            ir2, used_fallback = _coerce_fast_ir(req.text, worker_res)
+            if (
+                not req.model
+                and getattr(getattr(compiler, "worker", None), "is_configured", True) is False
+            ):
+                used_fallback = True
+                ir2.diagnostics.append(_warning_for_fast_fallback("OpenRouter is not configured"))
+            else:
+                if req.model:
+                    # An explicit choice authorizes one request on this route. No
+                    # query expansion, cached reply, separate critic or retry.
+                    worker = compiler.worker.for_model(req.model)
+                    reference = {"context_snippets": snippets} if snippets else None
+                    worker_res = worker.process(req.text, mode=mode, context=reference)
+                elif req.enable_context_retrieval:
+                    worker_res = compiler.compile(
+                        req.text,
+                        mode=mode,
+                        enable_context_retrieval=True,
+                        retrieved_snippets=snippets,
+                    )
+                else:
+                    worker_res = compiler.compile(req.text, mode=mode)
+                if getattr(worker_res, "_local_fallback", False) is True:
+                    used_fallback = True
+                    ir2.diagnostics.append(_warning_for_fast_fallback("Model unavailable"))
+                else:
+                    ir2, used_fallback = _coerce_fast_ir(req.text, worker_res)
+                    # Never take a source citation from the model or mutate a cached IR.
+                    ir2 = ir2.model_copy(deep=True)
+                    ir2.metadata.pop("context_snippets", None)
+                    if req.enable_context_retrieval:
+                        ir2.metadata["context_snippets"] = snippets
+                if used_fallback:
+                    if req.model:
+                        raise ValueError("No usable model result")
+                    logger.warning(
+                        "LLM compile returned unusable IR; falling back to local v2 heuristics",
+                        extra={"mode": mode, "text_length": len(req.text), "request_id": rid},
+                    )
 
-            # Re-apply the heuristic safety verdict — the worker IR does not run the
-            # SafetyHandler, so without this an unsafe prompt would lose its
-            # is_safe=False flag and skip the safety refusal (#719).
-            if heuristic_unsafe and ir2 is not None:
-                sec = ir2.metadata.setdefault(
-                    "security", {"is_safe": True, "findings": [], "redacted_text": req.text}
-                )
-                sec["is_safe"] = False
-                if heuristic_security.get("findings"):
-                    sec["findings"] = heuristic_security["findings"]
-                ir2.policy.risk_level = "high"
-                ir2.policy.data_sensitivity = "sensitive"
-                for dom in ("security", *heuristic_risk_domains):
-                    if dom not in ir2.policy.risk_domains:
-                        ir2.policy.risk_domains.append(dom)
-            if used_fallback:
-                logger.warning(
-                    "LLM compile returned unusable IR; falling back to local v2 heuristics",
-                    extra={"mode": mode, "text_length": len(req.text), "request_id": rid},
-                )
-
-            sys_v2 = _safe_worker_text(worker_res, "system_prompt") or sys_v2
-            user_v2 = _safe_worker_text(worker_res, "user_prompt") or user_v2
-            plan_v2 = _safe_worker_text(worker_res, "plan") or plan_v2
-            exp_v2 = _safe_worker_text(worker_res, "optimized_content") or exp_v2
+                sys_v2 = _safe_worker_text(worker_res, "system_prompt") or sys_v2
+                user_v2 = _safe_worker_text(worker_res, "user_prompt") or user_v2
+                plan_v2 = _safe_worker_text(worker_res, "plan") or plan_v2
+                exp_v2 = _safe_worker_text(worker_res, "optimized_content") or exp_v2
         except Exception as exc:
+            if req.model:
+                raise _selected_model_error(exc) from None
             used_fallback = True
             logger.warning(
                 "LLM compile failed; falling back to local v2 heuristics",
@@ -547,7 +594,7 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
         exp_v2 = emit_expanded_prompt_v2(ir2, diagnostics=req.diagnostics)
 
     critique_result = None
-    if sys_v2:
+    if sys_v2 and req.v2 and not req.model and not used_fallback and not heuristic_unsafe:
         try:
             critic = CriticAgent()
             context_str = ""
@@ -592,7 +639,7 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
     if security_meta.get("is_safe") is False:
         logger.warning(
             "Unsafe input blocked - returning safety refusal payload",
-            extra={"request_id": rid, "security": security_meta},
+            extra={"request_id": rid},
         )
         return CompileResponse(
             ir=ir.model_dump(),
@@ -671,6 +718,8 @@ async def compile_fast(
     _: None = Depends(rate_limit_by_ip),
 ):
     start = time.time()
+    if req.model:
+        return await anyio.to_thread.run_sync(_compile_response, req, request)
     rid = "fast_" + uuid.uuid4().hex[:12]
     response.headers["X-Request-Id"] = rid
     compiler = _get_compiler()
@@ -711,17 +760,27 @@ def validate_endpoint(
     req: ValidateRequest,
     _: None = Depends(rate_limit_by_ip),
 ):
+    if req.model:
+        if req.offline_only or not supported_model(req.model):
+            raise HTTPException(422, "Select an available model with the AI engine.")
+        reserve_model_calls(req.text, models=(req.model,))
     try:
-        try:
-            compiler = _get_compiler()
-            report = compiler.worker.analyze_prompt(req.text)
-        except Exception:
-            logger.warning(
-                "validate endpoint falling back to offline analysis",
-                exc_info=True,
-                extra={"text_length": len(req.text)},
-            )
+        if req.offline_only:
             report = _build_offline_quality_report(req)
+        else:
+            try:
+                compiler = _get_compiler()
+                worker = compiler.worker.for_model(req.model) if req.model else compiler.worker
+                report = worker.analyze_prompt(req.text)
+            except Exception as exc:
+                if req.model:
+                    raise _selected_model_error(exc) from None
+                logger.warning(
+                    "validate endpoint falling back to offline analysis",
+                    exc_info=True,
+                    extra={"text_length": len(req.text)},
+                )
+                report = _build_offline_quality_report(req)
 
         safety = SafetyHandler()
         pii = safety._scan_pii(req.text)
@@ -760,20 +819,41 @@ def validate_endpoint(
             report.suggestions = []
 
         return report
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("validate endpoint failed")
         raise HTTPException(status_code=500, detail="An internal error occurred.") from exc
 
 
-@router.post("/optimize", response_model=OptimizeResponse)
+@router.post(
+    "/optimize", response_model=OptimizeResponse, dependencies=[Depends(verify_api_key_if_required)]
+)
 async def optimize_endpoint(
     req: OptimizeRequest,
     _: None = Depends(rate_limit_by_ip),
 ):
-    compiler = _get_compiler()
+    if not req.text.strip():
+        raise HTTPException(422, "Enter a prompt to optimize.")
+    call_options = {}
+    if req.provider == "connected" and not req.optimizer_model:
+        raise HTTPException(422, "Select an optimizer model.")
+    if req.optimizer_model is not None:
+        expected = "connected" if "::" in req.optimizer_model else "openrouter"
+        if req.provider != expected or not supported_model(req.optimizer_model):
+            raise HTTPException(422, "Choose an available model for optimization.")
+        reserve_model_calls(
+            req.text,
+            units=2 if req.include_english and detect_language(req.text) != "en" else 1,
+            models=(req.optimizer_model,),
+        )
+        call_options["model_override"] = req.optimizer_model
+    compiler = _get_compiler() if req.provider != "local" else None
 
     try:
-        worker_model = getattr(compiler.worker, "model", None)
+        worker_model = req.optimizer_model or (
+            getattr(compiler.worker, "model", None) if compiler else None
+        )
         optimizer_model = (
             worker_model if isinstance(worker_model, str) and worker_model.strip() else None
         ) or DEFAULT_OPENROUTER_MODEL
@@ -798,15 +878,15 @@ async def optimize_endpoint(
                 functools.partial(
                     compiler.worker.optimize_prompt,
                     req.text,
+                    **call_options,
                     max_chars=req.max_chars,
                     max_tokens=req.max_tokens,
                 )
             )
-            # WorkerClient is the repo's OpenRouter-only cloud path.  Keep this
-            # separate from ``provider`` so a local estimate cannot imply a free
-            # cloud request (or vice versa).
-            optimizer_provider = "openrouter"
-        result = strip_wrapper_labels(raw_result)
+            optimizer_provider = provider_id(optimizer_model)
+            if provider == "connected":
+                provider = provider_id(model)
+        result = raw_result if optimizer_provider == "local" else strip_wrapper_labels(raw_result)
         result, fidelity_warnings = apply_fidelity_guard(req.text, result)
         source_cost = estimate_prompt_cost(
             req.text, provider=provider, model=model, token_ratio=req.token_ratio
@@ -821,7 +901,11 @@ async def optimize_endpoint(
         if optimizer_provider == "local":
             warnings.append("Offline local heuristic used; no cloud LLM call was made.")
 
-        if req.model and canonical_model_id(req.model) != canonical_model_id(optimizer_model):
+        if (
+            optimizer_provider != "local"
+            and req.model
+            and canonical_model_id(req.model) != canonical_model_id(optimizer_model)
+        ):
             warnings.append(
                 f"The estimate targets '{model}', but the configured optimizer call runs on "
                 f"'{optimizer_model}'. Select the configured model or treat this as a planning estimate."
@@ -848,7 +932,7 @@ async def optimize_endpoint(
         english_variant_cost_usd = 0.0
         english_optimizer_call_usage = None
 
-        if source_cost.source_language != "en":
+        if req.include_english and source_cost.source_language != "en":
             warnings.append("Translation can change nuance; review before using.")
             if optimizer_provider == "local":
                 warnings.append("English compact suggestion is unavailable in offline mode.")
@@ -858,6 +942,7 @@ async def optimize_endpoint(
                         functools.partial(
                             compiler.worker.optimize_prompt_english_variant,
                             req.text,
+                            **call_options,
                             max_chars=req.max_chars,
                             max_tokens=req.max_tokens,
                         )
@@ -911,7 +996,7 @@ async def optimize_endpoint(
             before_tokens=source_cost.tokens,
             after_tokens=optimized_cost.tokens,
             saved_percent=saved_percent,
-            passes=1,
+            passes=_local_stats.passes if optimizer_provider == "local" else 1,
             met_max_chars=req.max_chars is None or after_len <= req.max_chars,
             met_max_tokens=req.max_tokens is None or optimized_cost.tokens <= req.max_tokens,
             met_budget=(req.max_chars is None or after_len <= req.max_chars)
@@ -945,5 +1030,9 @@ async def optimize_endpoint(
             english_optimizer_call_usage=english_optimizer_call_usage,
         )
     except Exception as exc:
+        if req.optimizer_model:
+            raise HTTPException(
+                502, "No complete optimization returned. Your original text is unchanged."
+            ) from None
         logger.exception("optimize endpoint failed")
         raise HTTPException(status_code=500, detail="An internal error occurred.") from exc

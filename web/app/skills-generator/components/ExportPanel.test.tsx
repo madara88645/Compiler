@@ -104,7 +104,7 @@ describe("Skill ExportPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Claude MCP Tool" }));
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    const [, options] = apiFetch.mock.calls.at(-1);
+    const [, options] = apiFetch.mock.calls.at(-1)!;
     expect(JSON.parse(options.body).format).toBe("claude-mcp-tool-stub");
   });
 

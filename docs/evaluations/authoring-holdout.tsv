@@ -1,0 +1,49 @@
+language	profile	task
+tr	code-review	PR #42'ye bir bakar mısın? Sadece yayına engel olan noktaları dosya ve satırla bildir.
+en	code-review	Review the pull request that updates the model catalog. Only flag incorrect unit prices.
+tr	code-review	Bu diff'i incele, özellikle kişisel verilerin kayda yazılıp yazılmadığına bak.
+en	code-review	Give me a second opinion on the patch before I merge it. Focus on broken clients.
+tr	code-review	Kodu gözden geçir ve dağıtımı durdurmamız gerekiyorsa gerekçesini yaz.
+en	code-review	Inspect the latest changes for new dependencies that are absent from the lockfile.
+tr	debug	Dosya yüklenince pencere neden kapanıyor? Sadece asıl nedeni bul.
+en	debug	Diagnose the failed installation from the pip output. No commands, just the likely cause.
+tr	debug	Sadece karanlık temada çıkan hatayı tekrar üret ve hangi stilin sebep olduğunu göster.
+en	debug	After importing the backup, the review page freezes. Isolate the faulty step.
+tr	debug	Ajanların verdiği yanıt bazen boş geliyor. Logları inceleyip kök nedeni çıkar.
+en	debug	Investigate why /compile returns a 422 on an empty context, using the trace below.
+tr	tests	CSV çıktısında ayraç ve Türkçe karakterler için otomatik testler oluştur.
+en	tests	Write a browser test that restores a saved experiment into a clean session.
+tr	tests	İptal düğmesi için hem olumlu hem olumsuz iki test senaryosu tasarla.
+en	tests	Cover the token pricing calculation with unit tests for USD rounding.
+tr	tests	Yeni API rotasına Pytest ile bir sözleşme testi ekle, harici çağrı yapma.
+en	tests	Propose acceptance tests for the new dark theme and keyboard shortcuts.
+tr	documentation	Ajan eklemenin adımlarını kısa bir kullanıcı rehberi olarak yaz.
+en	documentation	Draft release notes for the Agent Lab changes. Include the migration step for earlier exports.
+tr	documentation	Eklenti için kurulum belgesini hazırla ve takılan kullanıcıya nasıl geri döneceğini söyle.
+en	documentation	The API reference is outdated. Rewrite the section about missing response fields.
+tr	documentation	Yeni geliştirici için README'ye proje yapısını ve klasörleri ekle.
+en	documentation	Create a runbook for restarting the local service after an upgrade.
+tr	data-analysis	Deneme başına maliyetin medyanını ve 90. yüzdeliğini hesapla.
+en	data-analysis	Find which agent had the lowest cost per successful run in this CSV, excluding incomplete trials.
+tr	data-analysis	Tablodaki aynı göreve ait sonuçları eşleştirip her ajan için ortalama farkı bul.
+en	data-analysis	Break down the conversion rate by cohort. Identify any denominator changes.
+tr	data-analysis	Deney sonuçlarını inceleyip hangi modelin en tutarlı yanıtı verdiğini sayılarla göster.
+en	data-analysis	Compare completion time across the two datasets and show the number of matched records.
+tr	research	Codex ve Claude Code için güncel skill kurallarını araştır, belgelerde ilgili bölümleri göster.
+en	research	Check primary sources to find when this flag was deprecated and whether it still works.
+tr	research	Güncel API belgelerini tarayıp fiyatların ne zaman değiştiğini teyit et.
+en	research	Fact-check this three-paragraph claim about prompt caching. Provide links and publication dates.
+tr	research	Güncel modellerin bağlam sınırlarını kaynak göstererek karşılaştır.
+en	research	Compare the latest SDK support policies. Cite a first-party source for every date.
+tr	implementation	Karşılaştırma görünümüne tarih filtresi ekle ve mobilde de çalışmasını sağla.
+en	implementation	Refactor the Markdown exporter to share its escaping logic with the preview.
+tr	implementation	Ajan sayfasına arama özelliği ekle. Dosya biçimleri aynı kalsın.
+en	implementation	Build a keyboard-accessible menu for switching projects, using the existing sidebar.
+tr	implementation	Yalnızca ön yüzü değiştirerek bu formu daha dar ekranlarda kullanılabilir yap.
+en	implementation	Add a button that copies the full response, including the code fences.
+tr	task	Şu hata mesajını müşteriyle paylaşmak için daha anlaşılır bir dille yeniden yaz.
+en	task	Explain in plain English why teams use a pull request instead of emailing files.
+tr	task	Aşağıdaki notları tek cümleye indir. Yorum ekleme.
+en	task	Sort these file names by extension, preserving their original spelling.
+tr	task	Aşağıdaki metinde geçen ürün adlarını aynen koruyarak metni İngilizceye çevir.
+en	task	Suggest three shorter labels for the navigation item called Project memory.

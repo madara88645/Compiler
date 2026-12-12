@@ -5,7 +5,7 @@ import os
 from typing import Optional
 
 from .base import LLMProvider, LLMResponse
-from .openrouter_models import is_openrouter_url, prepare_openrouter_model
+from .openrouter_models import has_openrouter_key, is_openrouter_url, prepare_openrouter_model
 
 
 class MockProvider(LLMProvider):
@@ -97,13 +97,9 @@ class OpenAIProvider(LLMProvider):
     """
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, **kwargs) -> LLMResponse:
-        api_key = self.config.api_key or os.environ.get("OPENROUTER_API_KEY")
-        if not api_key:
+        api_key = (self.config.api_key or os.environ.get("OPENROUTER_API_KEY") or "").strip()
+        if not has_openrouter_key(api_key):
             return LLMResponse(content="Error: Missing OpenRouter API Key", latency_ms=0)
-
-        # We use httpx directly to avoid strict dependency on openai package if not installed,
-        # but for robustness usually the package is better.
-        # For this implementation plan, we will stick to httpx for lightweight dependency.
 
         base_url = (
             self.config.base_url

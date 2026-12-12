@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 
 test("normalizeIntentPolicy prefers ir_v2 policy fields", async () => {
@@ -183,4 +183,24 @@ test("normalizeIntentDetails sorts alphabetically by label when group and order 
     result.intentDetails.map((item) => item.key),
     ["unknown_a", "unknown_b", "unknown_c"],
   );
+});
+
+
+test("a privacy topic does not overrule its assessment or hide critical findings", async () => {
+  const { normalizeIntentPolicy } = await import("./intent-policy-utils.ts");
+  const ir = { metadata: { risk_flags: ["privacy"] } };
+  const ir_v2 = {
+    policy: { risk_level: "low", risk_domains: ["privacy"], execution_mode: "auto_ok" },
+  };
+  const result = normalizeIntentPolicy({ ir, ir_v2 });
+  assert.equal(result.riskLevel, "low");
+  assert.deepEqual(result.riskDomains, ["privacy"]);
+  const critical = normalizeIntentPolicy({
+    ir,
+    ir_v2: { ...ir_v2, diagnostics: [{ severity: "critical", category: "security", message: "Review" }] },
+  });
+  assert.equal(critical.riskLevel, "high");
+  assert.equal(critical.executionMode, "advice_only");
+  const unsafe = normalizeIntentPolicy({ ir, ir_v2: { ...ir_v2, metadata: { security: { is_safe: false } } } });
+  assert.equal(unsafe.riskLevel, "high");
 });

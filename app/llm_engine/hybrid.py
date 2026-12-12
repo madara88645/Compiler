@@ -38,6 +38,8 @@ class HybridCompiler:
         text: str,
         mode: Optional[str] = None,
         enable_context_retrieval: bool = False,
+        *,
+        retrieved_snippets: list[dict] | None = None,
     ) -> WorkerResponse:
         """
         Attempt to compile using the Worker LLM with RAG context.
@@ -50,9 +52,13 @@ class HybridCompiler:
         if not text or not text.strip():
             return self._fallback(text, "Input was empty")
 
-        # 2. Check Cache
+        if getattr(self.worker, "is_configured", True) is False:
+            return self._fallback(text, "OpenRouter access is not configured.")
+
+        # Retrieval is opt-in and the index can change independently. Never
+        # share cached outputs across contextual and plain compilations.
         cache_key = (text, (mode or self.default_mode or "conservative").strip().lower())
-        if cache_key in self.cache:
+        if not enable_context_retrieval and cache_key in self.cache:
             return self.cache[cache_key]
 
         # 3. Worker LLM (Slow but Smart)
@@ -60,9 +66,20 @@ class HybridCompiler:
             # --- RAG: Context Strategist (opt-in) ---
             # Retrieve relevant code context using Agent 6 only when explicitly
             # enabled; otherwise no local index content is read or transmitted.
-            rag_context = (
-                self.context_strategist.process(text) if enable_context_retrieval else None
-            )
+            rag_context = None
+            if enable_context_retrieval:
+                # The API already retrieved the excerpts for the offline IR. Reuse exactly
+                # those excerpts, including an empty result, instead of querying twice.
+                if retrieved_snippets is None:
+                    rag_context = self.context_strategist.process(text)
+                else:
+                    rag_context = {
+                        "retrieved_files": [s["path"] for s in retrieved_snippets],
+                        "snippets": [
+                            {"file": s["path"], "content": s["snippet"]} for s in retrieved_snippets
+                        ],
+                        "retrieval_status": "ok" if retrieved_snippets else "empty",
+                    }
 
             # Pass context to Worker. Retry once for transient worker/API failures before
             # dropping to the deterministic heuristic fallback.
@@ -149,7 +166,8 @@ class HybridCompiler:
                     extra={"mode": resolved_mode, "text_length": len(text)},
                 )
 
-            self.cache[cache_key] = res
+            if not enable_context_retrieval:
+                self.cache[cache_key] = res
             return res
         except Exception as e:
             logger.warning(
@@ -170,7 +188,7 @@ class HybridCompiler:
         """
         try:
             # Use existing heuristic compiler (which runs RiskHandler)
-            ir = compile_text_v2(text)
+            ir = compile_text_v2(text, offline_only=True)
 
             # Create a simple diagnostic for the fallback
             system_diag = DiagnosticItem(
@@ -190,7 +208,7 @@ class HybridCompiler:
                 "## Extracted Constraints\n" + "\n".join([f"- {c.text}" for c in ir.constraints])
             )
 
-            return WorkerResponse(
+            response = WorkerResponse(
                 ir=ir,
                 diagnostics=all_diags,
                 thought_process="Fallback to heuristics due to LLM error.",
@@ -198,7 +216,7 @@ class HybridCompiler:
             )
         except Exception as e:
             # Absolute worst case if heuristics fail too
-            return WorkerResponse(
+            response = WorkerResponse(
                 ir=IRv2(
                     language="en",
                     persona="assistant",
@@ -215,6 +233,8 @@ class HybridCompiler:
                 thought_process="System Failure",
                 optimized_content="Error.",
             )
+        response._local_fallback = True
+        return response
 
     def generate_agent(
         self,

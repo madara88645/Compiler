@@ -16,7 +16,7 @@ OPENROUTER_MODELS_DOCS_URL = (
     "https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties"
 )
 OPENROUTER_MODELS_GUIDE_URL = "https://openrouter.ai/docs/guides/overview/models"
-CATALOG_VERIFIED_AT = "2026-09-12"
+CATALOG_VERIFIED_AT = "2026-12-12"
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class OpenRouterModel:
 
 
 # Rates below are the live Models API's per-token ``prompt`` and ``completion``
-# values multiplied by 1,000,000 on 2026-09-12.  They are not provider guesses.
+# values multiplied by 1,000,000 on 2026-12-12.  They are not provider guesses.
 # Keep exact model ids: variants such as ``:batch`` can have different pricing.
 OPENROUTER_MODEL_CATALOG: dict[str, OpenRouterModel] = {
     "openai/gpt-oss-20b": OpenRouterModel(
@@ -42,23 +42,22 @@ OPENROUTER_MODEL_CATALOG: dict[str, OpenRouterModel] = {
         name="OpenAI: gpt-oss-20b",
         tokenizer="GPT",
         context_length=131_072,
-        input_rate_per_million=0.018,
-        output_rate_per_million=0.09,
-        verified_at="2026-10-21",
+        input_rate_per_million=0.03,
+        output_rate_per_million=0.13,
     ),
     "openai/gpt-oss-120b": OpenRouterModel(
         id="openai/gpt-oss-120b",
         name="OpenAI: gpt-oss-120b",
         tokenizer="GPT",
         context_length=131_072,
-        input_rate_per_million=0.037,
-        output_rate_per_million=0.17,
+        input_rate_per_million=0.09,
+        output_rate_per_million=0.36,
     ),
     "mistralai/mistral-small-3.2-24b-instruct": OpenRouterModel(
         id="mistralai/mistral-small-3.2-24b-instruct",
         name="Mistral: Mistral Small 3.2 24B",
         tokenizer="Mistral",
-        context_length=256_000,
+        context_length=131_072,
         input_rate_per_million=0.075,
         output_rate_per_million=0.20,
     ),
@@ -75,8 +74,8 @@ OPENROUTER_MODEL_CATALOG: dict[str, OpenRouterModel] = {
         name="DeepSeek: DeepSeek V4.1 Flash",
         tokenizer="DeepSeek",
         context_length=1_048_576,
-        input_rate_per_million=0.15,
-        output_rate_per_million=0.60,
+        input_rate_per_million=0.05,
+        output_rate_per_million=0.48,
     ),
     "openai/gpt-5.6-luna": OpenRouterModel(
         id="openai/gpt-5.6-luna",
@@ -109,6 +108,7 @@ OPENROUTER_MODEL_CATALOG: dict[str, OpenRouterModel] = {
         context_length=1_048_576,
         input_rate_per_million=0.30,
         output_rate_per_million=2.50,
+        verified_at="2026-09-12",  # Historical only, absent from the latest snapshot.
     ),
     # Historical pricing compatibility: these ids retire on 2027-01-14.
     # Keep their own prices for saved runs; never alias them to a replacement.
@@ -135,6 +135,7 @@ OPENROUTER_MODEL_CATALOG: dict[str, OpenRouterModel] = {
         context_length=16_385,
         input_rate_per_million=0.50,
         output_rate_per_million=1.50,
+        verified_at="2026-09-12",  # Historical only, absent from the latest snapshot.
     ),
 }
 

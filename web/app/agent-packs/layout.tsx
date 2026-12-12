@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Agent Packs — Prompt Compiler",
   description:
-    "Turn one short brief into runnable, repo-ready assets, Claude-first, review every generated file before production use.",
+    "Prepare and inspect Claude Code project settings, reviewer profiles, workflows and MCP tool templates before installing them.",
 };
 
 export default function AgentPacksLayout({

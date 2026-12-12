@@ -63,3 +63,24 @@ def test_history_cli_search_supports_literal_percent_and_underscore_queries(tmp_
     assert underscore_result.exit_code == 0, underscore_result.exception
     assert "Protect retry_budget keys" in underscore_result.stdout
     assert "Ship 100% confidence" not in underscore_result.stdout
+
+
+def test_history_filters_before_limit_and_returns_json_when_empty(tmp_path, monkeypatch):
+    from datetime import datetime
+    import json
+
+    manager = HistoryManager(str(tmp_path / "by-source.db"))
+    for day, source in enumerate(["optimizer", "user", "user"], start=1):
+        manager.save(
+            HistoryEntry(
+                id=str(day), source=source, prompt_text="Example", timestamp=datetime(2026, 1, day)
+            )
+        )
+    monkeypatch.setattr("cli.commands.analytics.get_history_manager", lambda: manager)
+    result = runner.invoke(
+        app, ["history", "list", "--limit", "1", "--source", "optimizer", "--json"]
+    )
+    assert result.exit_code == 0, result.exception
+    assert [entry["id"] for entry in json.loads(result.stdout)] == ["1"]
+    empty = runner.invoke(app, ["history", "list", "--source", "not-there", "--json"])
+    assert empty.exit_code == 0 and json.loads(empty.stdout) == []

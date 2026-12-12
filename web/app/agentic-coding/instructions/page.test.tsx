@@ -28,7 +28,7 @@ describe("Instruction review", () => {
   it("reviews the original text and downloads it until suggestions are explicitly selected", async () => {
     render(<InstructionReviewPage />);
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: original } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     await screen.findByText("Review complete");
     expect(apiJson).toHaveBeenCalledWith("/instruction-review/analyze", expect.objectContaining({ body: JSON.stringify({ files: [{ path: "CLAUDE.md", content: original }] }) }));
     expect(screen.getByLabelText("File 1 contents")).toHaveValue(original);
@@ -43,7 +43,7 @@ describe("Instruction review", () => {
   it("clears old results and accepted suggestions when inputs change", async () => {
     render(<InstructionReviewPage />);
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: original } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     await screen.findByText("Review complete");
     fireEvent.click(screen.getByRole("checkbox", { name: /Use the suggested version/ }));
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: "# New rules" } });
@@ -56,7 +56,7 @@ describe("Instruction review", () => {
     render(<InstructionReviewPage />);
     fireEvent.change(screen.getByLabelText("File 1 name"), { target: { value: ".claude/rules/testing.md" } });
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: original } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     await screen.findByText("Review complete");
     fireEvent.click(screen.getByRole("button", { name: "Download original file" }));
     const [blob, filename] = vi.mocked(downloadFile).mock.calls[0];
@@ -71,11 +71,11 @@ describe("Instruction review", () => {
     vi.mocked(apiJson).mockRejectedValueOnce(new Error("Backend unavailable"));
     render(<InstructionReviewPage />);
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: original } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Backend unavailable");
     expect(screen.getByLabelText("File 1 contents")).toHaveValue(original);
     vi.mocked(apiJson).mockResolvedValueOnce({ files: [], findings: [] });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("unexpected response"));
     expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
   });
@@ -85,12 +85,12 @@ describe("Instruction review", () => {
     fireEvent.change(screen.getByLabelText("File 1 contents"), { target: { value: original } });
     fireEvent.click(screen.getByRole("button", { name: "Add file" }));
     fireEvent.change(screen.getByLabelText("File 2 name"), { target: { value: "CLAUDE.md" } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     expect(screen.getByRole("alert")).toHaveTextContent("unique relative name");
     expect(apiJson).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Remove file 2" }));
     fireEvent.change(screen.getByLabelText("Known repository files"), { target: { value: "README.md\ndocs/build.md\n" } });
-    fireEvent.click(screen.getByRole("button", { name: "Review instructions", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Review instructions" }));
     await screen.findByText("Review complete");
     const options = vi.mocked(apiJson).mock.calls[0][1];
     expect(JSON.parse(String(options?.body)).known_repo_files).toEqual(["README.md", "docs/build.md"]);

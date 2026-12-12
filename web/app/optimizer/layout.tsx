@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Token Optimizer — Prompt Compiler",
   description:
-    "Shorten prompts while keeping intent, constraints, variables, and safety details visible, with OpenRouter cost estimates.",
+    "Shorten a prompt in the browser, inspect the changes and estimate input costs across repeated requests.",
 };
 
 export default function OptimizerLayout({

@@ -8,9 +8,9 @@
     "group": "Cheap",
     "tokenizer": "DeepSeek",
     "contextLength": 1048576,
-    "inputRatePerMillion": 0.15,
-    "outputRatePerMillion": 0.6,
-    "verifiedAt": "2026-09-12",
+    "inputRatePerMillion": 0.05,
+    "outputRatePerMillion": 0.48,
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -24,7 +24,7 @@
     "contextLength": 1050000,
     "inputRatePerMillion": 0.2,
     "outputRatePerMillion": 1.2,
-    "verifiedAt": "2026-09-12",
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -38,7 +38,7 @@
     "contextLength": 1048576,
     "inputRatePerMillion": 0.75,
     "outputRatePerMillion": 3.75,
-    "verifiedAt": "2026-09-12",
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -50,9 +50,9 @@
     "group": "Cheap",
     "tokenizer": "GPT",
     "contextLength": 131072,
-    "inputRatePerMillion": 0.018,
-    "outputRatePerMillion": 0.09,
-    "verifiedAt": "2026-10-21",
+    "inputRatePerMillion": 0.03,
+    "outputRatePerMillion": 0.13,
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -64,9 +64,9 @@
     "group": "Balanced",
     "tokenizer": "GPT",
     "contextLength": 131072,
-    "inputRatePerMillion": 0.037,
-    "outputRatePerMillion": 0.17,
-    "verifiedAt": "2026-09-12",
+    "inputRatePerMillion": 0.09,
+    "outputRatePerMillion": 0.36,
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -77,10 +77,10 @@
     "helperText": "Affordable and strong at instruction-following plus structured output.",
     "group": "Cheap",
     "tokenizer": "Mistral",
-    "contextLength": 256000,
+    "contextLength": 131072,
     "inputRatePerMillion": 0.075,
     "outputRatePerMillion": 0.2,
-    "verifiedAt": "2026-09-12",
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   },
   {
@@ -94,7 +94,7 @@
     "contextLength": 131072,
     "inputRatePerMillion": 0.08,
     "outputRatePerMillion": 0.28,
-    "verifiedAt": "2026-09-12",
+    "verifiedAt": "2026-12-12",
     "sourceUrl": "https://openrouter.ai/api/v1/models"
   }
 ]

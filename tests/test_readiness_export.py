@@ -101,6 +101,16 @@ def test_compile_export_json_has_readiness_and_prompts():
         assert key in data, f"export json missing '{key}'"
 
 
+def test_turkish_prohibition_survives_export_as_a_constraint_and_in_the_task():
+    rule = "Uygulama koduna dokunma."
+    exported = _export("Sadece README.md dosyasına kurulum örneği ekle. " + rule)
+    assert rule in exported["markdown"]
+    assert any(
+        constraint["origin"] == "restriction" and rule in constraint["text"]
+        for constraint in exported["json"]["ir_v2"]["constraints"]
+    )
+
+
 # --- 5. agent pack manifests surface the readiness section ------------------
 
 

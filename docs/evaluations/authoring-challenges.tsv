@@ -1,0 +1,33 @@
+language	profile	task
+tr	code-review	Son commit'i inceleyip geriye uyumluluğu bozabilecek satırları işaretler misin?
+en	code-review	Audit this patch for changes to timezone handling. Do not edit the README.
+tr	code-review	Yeni PR için satır bazında inceleme notu çıkar. Testleri çalıştırma.
+en	code-review	Check the proposed changes for regressions in offline exports.
+tr	debug	Uygulama açılırken çöküyor, loglardan sebebini bulur musun?
+en	debug	Trace why the test runner hangs on Windows. Give a minimal reproduction.
+tr	debug	CI'da kırılan testi teşhis et, yeni test ekleme.
+en	debug	Investigate the intermittent failure in the data pipeline without editing files.
+tr	tests	Bu fonksiyon için uç durumları kapsayan birim testleri hazırla.
+en	tests	Add coverage for empty search results and a missing API key.
+tr	tests	Bu hatanın geri gelmemesi için bir regresyon testi ekler misin?
+en	tests	Create a regression test for the CSV parser crash.
+tr	documentation	Sürümdeki değişiklikleri Türkçe bir geçiş kılavuzuna dönüştür.
+en	documentation	Turn the supplied commands into a short getting started guide with expected output.
+tr	documentation	README'nin kurulum kısmını Windows kullanıcılarına göre güncelle.
+en	documentation	Document how a developer can reproduce the CI failure locally.
+tr	data-analysis	Tablodaki kullanıcıları aylara göre grupla ve terk oranını hesapla.
+en	data-analysis	Calculate the week-over-week change in paid conversions from these records.
+tr	data-analysis	Bu CSV'den medyan yanıt süresini ve eksik kayıt sayısını çıkar.
+en	data-analysis	Summarize this dataset by country and flag missing dates.
+tr	research	Üç sağlayıcının güncel fiyatlarını resmi belgelerle karşılaştır ve bağlantı ver.
+en	research	Verify the claims in this report against primary sources dated this year.
+tr	research	Kanıtları araştırıp iki bağımsız kaynağın nerede çeliştiğini göster.
+en	research	Look up the supported release dates in the vendor documentation and cite each one.
+tr	implementation	Arama kutusuna klavye desteği ekleyip var olan kısayolları koru.
+en	implementation	Add pagination to the existing list and preserve keyboard focus.
+tr	implementation	API'deki tekrar eden kodu sadeleştir, yanıt formatını koru.
+en	implementation	Implement CSV export. Keep existing tests green.
+tr	task	Bu araştırma özetini İngilizceye çevir, yeni bilgi ekleme.
+en	task	Translate the following pull request description into Turkish.
+tr	task	Test ortamı ve canlı ortam arasındaki farkı iki cümleyle anlat.
+en	task	Make this error message more polite. Preserve the supplied link.

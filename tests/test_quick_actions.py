@@ -1,53 +1,32 @@
-# ruff: noqa: E402
-import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-# Mock the missing modules in sys.modules before importing app.quick_actions
-mock_search_history = MagicMock()
-mock_search_history.get_search_history_manager = MagicMock()
-
-mock_snippets = MagicMock()
-mock_snippets.get_snippets_manager = MagicMock()
-
-sys.modules["app.search_history"] = mock_search_history
-sys.modules["app.snippets"] = mock_snippets
-
-# Now we can safely import app.quick_actions
 import pytest
+
 from app.quick_actions import QuickActions, get_quick_actions
 
 
 def test_get_quick_actions_singleton():
-    with (
-        patch("app.quick_actions.get_search_history_manager"),
-        patch("app.quick_actions.get_favorites_manager"),
-        patch("app.quick_actions.get_templates_manager"),
-        patch("app.quick_actions.get_snippets_manager"),
-    ):
-        inst1 = get_quick_actions()
-        inst2 = get_quick_actions()
-        assert inst1 is inst2
+    assert get_quick_actions() is get_quick_actions()
+
+
+def test_real_managers_without_external_history_or_snippets():
+    actions = QuickActions()
+    assert actions.get_last_search() is None
+    assert actions.get_random_snippet() is None
+    assert actions.get_random_item("snippet") is None
+    assert isinstance(actions.get_top_favorites(), list)
 
 
 @pytest.fixture
 def mock_managers():
-    with (
-        patch("app.quick_actions.get_search_history_manager") as m_hist,
-        patch("app.quick_actions.get_favorites_manager") as m_fav,
-        patch("app.quick_actions.get_templates_manager") as m_temp,
-        patch("app.quick_actions.get_snippets_manager") as m_snip,
-    ):
-        hist_mgr = MagicMock()
-        fav_mgr = MagicMock()
-        temp_mgr = MagicMock()
-        snip_mgr = MagicMock()
+    return MagicMock(), MagicMock(), MagicMock(), MagicMock()
 
-        m_hist.return_value = hist_mgr
-        m_fav.return_value = fav_mgr
-        m_temp.return_value = temp_mgr
-        m_snip.return_value = snip_mgr
 
-        yield hist_mgr, fav_mgr, temp_mgr, snip_mgr
+def configured(managers):
+    history, favorites, templates, snippets = managers
+    return QuickActions(
+        search_history=history, favorites=favorites, templates=templates, snippets=snippets
+    )
 
 
 def test_get_last_search(mock_managers):
@@ -55,7 +34,7 @@ def test_get_last_search(mock_managers):
 
     # 1. Test empty search history
     hist_mgr.get_recent.return_value = []
-    actions = QuickActions()
+    actions = configured(mock_managers)
     assert actions.get_last_search() is None
 
     # 2. Test search history present
@@ -79,7 +58,7 @@ def test_get_top_favorites(mock_managers):
 
     # 1. Test empty favorites
     fav_mgr.get_all.return_value = []
-    actions = QuickActions()
+    actions = configured(mock_managers)
     assert actions.get_top_favorites() == []
 
     # 2. Test sorting favorites by score
@@ -111,7 +90,7 @@ def test_get_random_template(mock_managers):
 
     # 1. Empty templates
     temp_mgr.list_templates.return_value = []
-    actions = QuickActions()
+    actions = configured(mock_managers)
     assert actions.get_random_template() is None
 
     # 2. Template present
@@ -134,7 +113,7 @@ def test_get_random_snippet(mock_managers):
 
     # 1. Empty snippets
     snip_mgr.get_all.return_value = []
-    actions = QuickActions()
+    actions = configured(mock_managers)
     assert actions.get_random_snippet() is None
 
     # 2. Snippet present
@@ -154,7 +133,7 @@ def test_get_random_snippet(mock_managers):
 
 def test_get_random_item(mock_managers):
     _, _, temp_mgr, snip_mgr = mock_managers
-    actions = QuickActions()
+    actions = configured(mock_managers)
 
     # Mock template and snippet
     tpl = MagicMock(name="tpl")

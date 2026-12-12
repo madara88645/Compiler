@@ -6,39 +6,46 @@ import ToastProvider from "./components/ToastProvider";
 const TAGLINE = "Catch weak prompts before you spend an agent run";
 
 export const metadata: Metadata = {
-  title: "Prompt Compiler",
-  description: TAGLINE,
-  openGraph: {
     title: "Prompt Compiler",
     description: TAGLINE,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Prompt Compiler",
-    description: TAGLINE,
-  },
+    openGraph: {
+        images: [{ url: "https://prcompiler.com/tour/cover.jpg", alt: "Prompt Compiler product tour" }],
+        title: "Prompt Compiler",
+        description: TAGLINE,
+        type: "website",
+    },
+    twitter: {
+        card: "summary_large_image",
+        images: ["https://prcompiler.com/tour/cover.jpg"],
+        title: "Prompt Compiler",
+        description: TAGLINE,
+    },
 };
 
 export default function RootLayout({
-  children,
+    children,
 }: Readonly<{
-  children: React.ReactNode;
+    children: React.ReactNode;
 }>) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased" suppressHydrationWarning>
-        <ToastProvider />
-        <div className="flex h-screen bg-[#050505] text-zinc-300 overflow-hidden">
-          {/* Sidebar Navigation */}
-          <Sidebar />
+    return (
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: "try{if(localStorage.getItem('compiler.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}",
+                    }}
+                />
+            </head>
+            <body className="antialiased" suppressHydrationWarning>
+                <ToastProvider />
+                <div className="pc-shell">
+                    {/* Sidebar Navigation */}
+                    <Sidebar />
 
-          {/* Main Content Area */}
-          <div className="flex-1 overflow-auto relative">
-            {children}
-          </div>
-        </div>
-      </body>
-    </html>
-  );
+                    {/* Main Content Area */}
+                    <div className="pc-content">{children}</div>
+                </div>
+            </body>
+        </html>
+    );
 }

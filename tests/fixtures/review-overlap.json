@@ -1,0 +1,127 @@
+{
+  "pulls": [
+    {
+      "number": 1300,
+      "title": "⚡ Bolt: Optimize string formatting using string split and join",
+      "head": "9c3cd76b47ead34a53bd3a74aded28060179ca94",
+      "files": [
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,9 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    return \" \".join(\n+        normalized.split()\n+    ).lower()  # Bolt Optimization: Built-in str.split and join is ~5-6x faster than re.sub for collapsing spaces\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1299,
+      "title": "⚡ Bolt: Optimize whitespace collapse in skill headings",
+      "head": "84afc63e792ad5712d8f12e239aca1db03994358",
+      "files": [
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,8 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    # Bolt Optimization: Built-in str.split and join is ~5-6x faster than re.sub for collapsing spaces\n+    return \" \".join(normalized.split()).lower()\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1297,
+      "title": "⚡ Bolt: Optimize collapsing multiple consecutive spaces",
+      "head": "f57a24cbd70ab084e3c1b4fbc8ad3cb23b1d1b88",
+      "files": [
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,8 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    # Bolt Optimization: Built-in str.split and join is ~5-6x faster than re.sub for collapsing spaces\n+    return \" \".join(normalized.split()).lower()\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1296,
+      "title": "⚡ Bolt: Optimize space collapsing in _extract_readme_signal",
+      "head": "22402ac35d5b60e45deee2faefa00a385bf3dd47",
+      "files": [
+        {
+          "path": ".jules/bolt.md"
+        },
+        {
+          "path": "app/github_repo_context.py"
+        },
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,9 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    # Bolt Optimization: Built-in split() with no arguments splits on arbitrary whitespace\n+    # and drops empty strings automatically. This is significantly faster than re.sub for collapsing spaces.\n+    return \" \".join(normalized.split()).lower()\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1298,
+      "title": "test: cover PR Safety markdown repository signal fallbacks",
+      "head": "d652f311c9d9b39950b134f8f6962c7000f021b2",
+      "files": [
+        {
+          "path": "tests/test_pr_safety_markdown.py",
+          "patch": "@@ -166,3 +166,33 @@ def test_repo_aware_report_adds_advisory_repository_section():\n     assert \"`.github/workflows/ci.yml` (CI)\" in md\n     assert \"`pytest -q` (from `Makefile`)\" in md\n     assert \"python (fastapi)\" in md\n+    assert \"- No repository-specific signals detected\" not in md\n+\n+\n+def test_repo_aware_report_with_no_signals_shows_empty_fallback():\n+    report = RepoAwarePrSafetyReport(\n+        **_full_report().model_dump(),\n+        repo_signals=RepoSignalsSection(source=\"local_checkout\"),\n+    )\n+\n+    md = report_to_markdown(report)\n+\n+    assert \"## Repository signals (advisory)\" in md\n+    assert \"- Source: local checkout\" in md\n+    assert \"- No repository-specific signals detected\" in md\n+\n+\n+def test_repo_aware_report_with_warnings_does_not_claim_no_signals():\n+    report = RepoAwarePrSafetyReport(\n+        **_full_report().model_dump(),\n+        repo_signals=RepoSignalsSection(\n+            source=\"local_checkout\",\n+            warnings=[\"Could not parse CODEOWNERS file\"],\n+        ),\n+    )\n+\n+    md = report_to_markdown(report)\n+\n+    assert \"### Collection warnings\" in md\n+    assert \"- Could not parse CODEOWNERS file\" in md\n+    assert \"- No repository-specific signals detected\" not in md"
+        }
+      ]
+    },
+    {
+      "number": 1272,
+      "title": "test: cover PR Safety markdown repo-signal fallbacks",
+      "head": "078de55e89a809c8cf17664ff55556960c18b471",
+      "files": [
+        {
+          "path": "tests/test_pr_safety_markdown.py",
+          "patch": "@@ -166,3 +166,32 @@ def test_repo_aware_report_adds_advisory_repository_section():\n     assert \"`.github/workflows/ci.yml` (CI)\" in md\n     assert \"`pytest -q` (from `Makefile`)\" in md\n     assert \"python (fastapi)\" in md\n+\n+\n+def test_repo_aware_report_shows_warnings_without_empty_fallback():\n+    report = RepoAwarePrSafetyReport(\n+        **_full_report().model_dump(),\n+        repo_signals=RepoSignalsSection(\n+            source=\"local_checkout\",\n+            warnings=[\"CODEOWNERS could not be parsed cleanly\"],\n+        ),\n+    )\n+\n+    md = report_to_markdown(report)\n+\n+    assert \"## Repository signals (advisory)\" in md\n+    assert \"### Collection warnings\" in md\n+    assert \"- CODEOWNERS could not be parsed cleanly\" in md\n+    assert \"- No repository-specific signals detected\" not in md\n+\n+\n+def test_repo_aware_report_shows_empty_fallback_when_all_repo_signals_missing():\n+    report = RepoAwarePrSafetyReport(\n+        **_full_report().model_dump(),\n+        repo_signals=RepoSignalsSection(source=\"local_checkout\"),\n+    )\n+\n+    md = report_to_markdown(report)\n+\n+    assert \"## Repository signals (advisory)\" in md\n+    assert \"- No repository-specific signals detected\" in md"
+        }
+      ]
+    },
+    {
+      "number": 1287,
+      "title": "Fix absolute negation constraint preservation",
+      "head": "30c6c6269c358a03fdea341d5d293baa61ba62f7",
+      "files": [
+        {
+          "path": "app/heuristics/logic_analyzer.py"
+        },
+        {
+          "path": "tests/test_logic_analyzer.py"
+        },
+        {
+          "path": "tests/test_offline_advanced.py"
+        }
+      ]
+    },
+    {
+      "number": 1314,
+      "title": "⚡ Bolt: [performance improvement] Optimize whitespace collapsing",
+      "head": "43a66a2a5037135a99a300bb7cc0ee8dab628c2b",
+      "files": [
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,9 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    return \" \".join(\n+        normalized.split()\n+    ).lower()  # Bolt Optimization: Built-in str.split and join is ~5-6x faster than re.sub for collapsing spaces\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1311,
+      "title": "⚡ Bolt: [Performance] Optimize space collapsing in client.py",
+      "head": "0dfb9b0f708f9236c1a32f50e845b4e2517c6f85",
+      "files": [
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -160,7 +160,8 @@ def _normalize_skill_plain_heading(heading: str) -> str:\n     normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n     normalized = normalized.replace(\"&\", \" and \")\n     normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n+    # Bolt Optimization: Built-in str.split and join is ~5-6x faster than re.sub for collapsing spaces\n+    return \" \".join(normalized.split()).lower()\n \n \n def _skill_plain_heading_name(line: str) -> str | None:"
+        }
+      ]
+    },
+    {
+      "number": 1289,
+      "title": "🎨 Palette: Add aria-label to compiled prompt toggle button",
+      "head": "e762da6e9a969ae3f213df6edc3bb9ea789a221f",
+      "files": [
+        {
+          "path": "web/app/components/BenchmarkResults.tsx"
+        },
+        {
+          "path": "web/app/hooks/useContextManager.ts"
+        }
+      ]
+    }
+  ]
+}

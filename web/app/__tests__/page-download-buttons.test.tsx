@@ -73,6 +73,27 @@ describe("Compile output download buttons", () => {
     });
   });
 
+  it("moves focus and selection together across all output views", () => {
+    render(<Home />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(7);
+    tabs[0].focus();
+    for (const [key, index] of [
+      ["ArrowLeft", 6],
+      ["ArrowRight", 0],
+      ["End", 6],
+      ["Home", 0],
+      ["ArrowRight", 1],
+    ] as const) {
+      fireEvent.keyDown(document.activeElement!, { key });
+      expect(document.activeElement).toBe(tabs[index]);
+      expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[index]]);
+      expect(screen.getByRole("tab", { selected: true })).toBe(tabs[index]);
+      expect(screen.getByRole("tabpanel").id).toBe(tabs[index].getAttribute("aria-controls"));
+    }
+    expect(screen.getByLabelText("Compiled prompt output")).toHaveValue("system content");
+  });
+
   it("downloads the active text tab's content as <tab>-prompt.md", () => {
     render(<Home />);
 

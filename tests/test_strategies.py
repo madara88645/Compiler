@@ -3,7 +3,12 @@ import unittest
 from unittest.mock import MagicMock
 from app.optimizer.models import OptimizationConfig, Candidate
 from app.optimizer.mutator import MutatorAgent
-from app.optimizer.strategies import CompressorStrategy, CoTStrategy
+from app.optimizer.strategies import CompressorStrategy, CoTStrategy, get_strategy
+
+
+def test_builtin_strategies_are_available_by_name():
+    for name in ("refinement", "compressor", "chain_of_thought", "persona", "director"):
+        assert get_strategy(name).NAME == name
 
 
 class TestSmartStrategies(unittest.TestCase):

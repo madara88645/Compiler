@@ -101,6 +101,15 @@ export function resolveBackendApiBase(): string {
   return process.env.INTERNAL_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || DEFAULT_BACKEND_API_BASE;
 }
 
+// Older compiler clients rely on retries when the backend wakes up. A model
+// selected by the user may already have used credits when a response is lost.
+export async function compilerProxyOptions(request: Request): Promise<ProxyOptions> {
+  const body = await request.clone().json().catch(() => null);
+  return body?.model
+    ? { retryNetworkErrors: false, upstreamTimeoutMs: 45_000 }
+    : { retryNetworkErrors: true };
+}
+
 export async function proxyBackendRequest(
   request: Request,
   backendPath: string,
@@ -113,6 +122,25 @@ export async function proxyBackendRequest(
   const base = resolveBackendApiBase().replace(/\/+$/, "");
   const path = backendPath.startsWith("/") ? backendPath : "/" + backendPath;
   const targetUrl = new URL(base + path);
+  // The private bridge only exists in the loopback-only CLI process. Never trust
+  // a caller's bridge header or forward the secret to a configured remote URL.
+  headers.delete("x-promptc-studio");
+  const bridge = process.env.PROMPTC_STUDIO_BRIDGE;
+  if (bridge) {
+    const origin = process.env.PROMPTC_STUDIO_ORIGIN;
+    const host = request.headers.get("host");
+    const source = request.headers.get("origin");
+    const site = request.headers.get("sec-fetch-site");
+    const forwarded = request.headers.get("x-forwarded-host");
+    if (!origin || !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
+        "http://" + host !== origin || (forwarded && forwarded !== host) ||
+        (site && site !== "same-origin") || (source && source !== origin) ||
+        (!isBodylessMethod(request.method) && source !== origin) ||
+        !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || targetUrl.origin !== base) {
+      return Response.json({ detail: "Open the private studio on this computer." }, { status: 403 });
+    }
+    headers.set("x-promptc-studio", bridge);
+  }
   targetUrl.search = incomingUrl.search;
   const retryAttempts = options.retryNetworkErrors ? Math.max(1, options.networkRetryAttempts ?? 3) : 1;
   const retryDelayMs = options.networkRetryDelayMs ?? 1000;

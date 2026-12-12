@@ -5,7 +5,8 @@ description = "Prompt Compiler App: compile free-text prompts into structured IR
 authors = [ { name = "madara88645" } ]
 requires-python = ">=3.10"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
 	"fastapi==0.141.1",
 	"uvicorn==0.52.0",
@@ -14,11 +15,10 @@ dependencies = [
 	"click==8.4.2",
 	"jsonschema==4.26.0",
 	"rich==15.0.0",
-	"textual==8.2.8",
 	"pyyaml>=6.0.3",
-	"ttkbootstrap>=1.20.3",
-	"pillow>=12.2.0",
 	"openai>=2.43.0",
+	"PyJWT[crypto]>=2.12.0,<3",
+	"filelock>=3.20.3",
 	"httpx<0.29",
 	"python-dotenv>=1.2.2",
 	"jinja2>=3.1.6",
@@ -34,11 +34,13 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["api*", "app*", "cli*", "integrations*"]
+include = ["api*", "app*", "cli*", "integrations*", "web.app.benchmark"]
 exclude = ["tests*", "docs*", "examples*", "prcompiler.egg-info*"]
 
 [tool.setuptools.package-data]
+"web.app.benchmark" = ["models.json"]
 app = [
+	"llm_engine/prompts/*.md",
 	"_schemas/*.json",
 	"_builtin_templates/*.yaml",
 	"_builtin_templates/*.yml",
@@ -49,6 +51,7 @@ promptc = "cli.main:app"
 
 [project.optional-dependencies]
 dev = [
+    "tomli>=2.0.1; python_version < '3.11'",
 	"pytest==9.1.1",
 	"pytest-cov>=7.1.0",
 	"build>=1.5.0",
@@ -58,6 +61,7 @@ dev = [
 ]
 
 openai = []
+icons = ["pillow>=12.2.0"]
 
 docs = [
 	"pymupdf>=1.27.2.3",
@@ -67,6 +71,7 @@ docs = [
 all = [
 	"pymupdf>=1.27.2.3",
 	"python-docx>=1.2.0",
+	"pillow>=12.2.0",
 ]
 
 [build-system]
@@ -76,7 +81,7 @@ build-backend = "setuptools.build_meta"
 [tool.pytest.ini_options]
 markers = [
 	"auth_required: run the test without the global auth dependency override",
-	"live: hits a real upstream service (Groq, etc.); requires credentials and is opt-in",
+	"live: contacts a real upstream service and is opt-in",
 ]
 
 [tool.coverage.run]

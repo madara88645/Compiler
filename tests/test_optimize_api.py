@@ -85,7 +85,7 @@ def test_api_optimize_returns_english_variant_without_replacing_main_output(
         "Guvenlik kisitlarini ve {{project_name}} degiskenini koru."
     )
 
-    r = client.post("/optimize", json={"text": text})
+    r = client.post("/optimize", json={"text": text, "include_english": True})
     assert r.status_code == 200, r.text
     data = r.json()
 
@@ -149,7 +149,7 @@ def test_main_optimized_output_preserves_turkish_language(mock_optimize, mock_en
 
     client = TestClient(app)
     text = "Bu dokümanı özetle ve geliştirici için plan yaz."
-    r = client.post("/optimize", json={"text": text})
+    r = client.post("/optimize", json={"text": text, "include_english": True})
     assert r.status_code == 200, r.text
     data = r.json()
 
@@ -184,7 +184,7 @@ def test_english_variant_failure_emits_warning(mock_optimize, mock_english_varia
 
     client = TestClient(app)
     text = "Bu PDF'i ozetle ve plan yaz."
-    r = client.post("/optimize", json={"text": text})
+    r = client.post("/optimize", json={"text": text, "include_english": True})
     assert r.status_code == 200, r.text
     data = r.json()
 

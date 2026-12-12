@@ -614,6 +614,17 @@ RISK_KEYWORDS = {
 }
 
 AMBIGUOUS_TERMS = {
+    "iyileştir": {"question": "Hangi sonucu iyileştirmek istiyorsun?", "category": "quality"},
+    "hızlandır": {"question": "Hangi süreyi ölçelim ve hedef ne olsun?", "category": "performance"},
+    "daha iyi": {
+        "question": "Neyi değiştirmek istiyorsun ve başarıyı nasıl ölçelim?",
+        "category": "quality",
+    },
+    "daha temiz": {"question": "Hangi bölümü sadeleştirelim?", "category": "quality"},
+    "optimize et": {
+        "question": "Hangi ölçütü iyileştirelim ve hedef ne olsun?",
+        "category": "performance",
+    },
     "optimize": {
         "question": "Which metric or aspect should be optimized? (performance, cost, memory?)",
         "category": "performance",
@@ -632,6 +643,9 @@ AMBIGUOUS_TERMS = {
     },
     "scalable": {"question": "Target scale or concurrency level?", "category": "scalability"},
     "fast": {"question": "What response time / throughput target?", "category": "performance"},
+    "faster": {"question": "What response time / throughput target?", "category": "performance"},
+    "speed up": {"question": "What response time / throughput target?", "category": "performance"},
+    "cleaner": {"question": "What should be simplified?", "category": "quality"},
     "robust": {
         "question": "Robust against which failures or edge cases?",
         "category": "reliability",
@@ -835,12 +849,15 @@ _RISK_FLAG_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 
+_API_CONTRACT = re.compile(r"\bapi[\s_-]+(?:contracts?\b|sözleşme\w*)", re.IGNORECASE)
+
+
 def detect_risk_flags(text: str) -> list[str]:
     flags: list[str] = []
     for cat, pattern in _RISK_FLAG_PATTERNS.items():
         # Bolt Optimization: Replaced any() generator loop over individual patterns
         # with a single pre-compiled combined regex search for ~3x speedup.
-        if pattern.search(text):
+        if pattern.search(_API_CONTRACT.sub("API", text) if cat == "legal" else text):
             flags.append(cat)
     return flags
 
@@ -972,8 +989,33 @@ def estimate_complexity(text: str) -> str:
 
 
 def detect_ambiguous_terms(text: str) -> list[str]:
-    lower = text.lower()
+    lower = text.lower().replace("\u0307", "")
     return [t for t in AMBIGUOUS_TERMS if t in lower]
+
+
+_DURATION = r"\d+(?:[.,]\d+)?\s*(?:ms|milliseconds?|s|seconds?|saniye|milisaniye)\b"
+_SPEED_GOAL = re.compile(
+    rf"(?:\b(?:under|below|within|at most|less than|target|hedef)\s*[:=]?|<=?|≤)\s*{_DURATION}"
+    rf"|\b{_DURATION}\s*(?:altına|altında|içinde)\b"
+    r"|\b(?:by\s+)?\d+(?:[.,]\d+)?\s*%\s*faster\b"
+    r"|\b(?:speed up|faster)\b[^.!?\n]{0,80}\bby\s+\d+(?:[.,]\d+)?\s*%"
+    r"|%\s*\d+(?:[.,]\d+)?\s*(?:daha hızlı|hızlandır)\b",
+    re.IGNORECASE,
+)
+
+
+def task_ambiguities(text: str) -> list[str]:
+    """Keep compiler questions and readiness in sync without substring false positives."""
+    terms = [
+        term
+        for term in detect_ambiguous_terms(text)
+        if re.search(r"\b" + re.escape(term) + r"\b", text, re.IGNORECASE)
+    ]
+    if "optimize et" in terms and "optimize" in terms:
+        terms.remove("optimize")
+    if terms and _SPEED_GOAL.search(text):
+        terms = [t for t in terms if t not in {"fast", "faster", "speed up", "hızlandır"}]
+    return terms
 
 
 def generate_clarify_questions(terms: list[str]) -> list[str]:
@@ -1152,7 +1194,10 @@ def detect_code_request(text: str) -> bool:
 
 
 # Bolt Optimization: Pre-compile regexes for fast evaluation
-_TR_LANG_RE = re.compile(r"\bve\b|\bile\b|\bkimdir\b")
+_TR_LANG_RE = re.compile(
+    r"\b(?:ve|ile|kimdir|merhaba|selam|bu kodu|optimize et|daha iyi|daha temiz)\b"
+)
+_EN_TRANSLATION_RE = re.compile(r"^\s*(?:please\s+)?translate\b[^\n]{0,160}\b(?:in)?to english\b")
 _ES_LANG_RE = re.compile(r"\b(enséñame|por favor|hola|qué|análisis|rápido)\b")
 
 _BULLET_RE = re.compile(r"(\d{1,2})\s*(madde|bullet|bullets|özet|point|points)")
@@ -1183,6 +1228,9 @@ _DUR_PATTERNS = [
 def detect_language(text: str) -> str:
     # Simple heuristic: presence of Turkish or Spanish indicators, else default English
     lower = text.lower()
+    # The source material can contain Turkish characters even for an English instruction.
+    if _EN_TRANSLATION_RE.match(lower):
+        return "en"
     tr_chars = "çğıöşü"
 
     has_tr = False

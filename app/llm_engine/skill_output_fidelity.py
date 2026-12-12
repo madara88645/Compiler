@@ -63,7 +63,7 @@ CORRUPTION_SAMPLES: dict[str, str] = {
         "profile?id=42&sort=name&include=roles,permissions,audit"
     ),
     "file_paths": (
-        "/Users/mehmet/Developer/personal/Compiler/app/llm_engine/skill_output_fidelity.py:118"
+        "/Users/example/Developer/projects/Compiler/app/llm_engine/skill_output_fidelity.py:118"
     ),
     "tables": "| name | score |\n| --- | ---: |\n| alpha | 12.5 |\n| beta | 0.003 |",
     # Long unbroken tokens so fixed-width wrap splits mid-value / mid-key.

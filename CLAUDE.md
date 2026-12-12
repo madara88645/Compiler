@@ -15,8 +15,8 @@ Prompt Compiler is a FastAPI + Next.js product that turns vague requests into st
 - Prefer focused tests before broad suites.
 - Keep Claude-native integrations adapter-scoped; preserve provider-agnostic core behavior.
 - Never expose secrets, `.env` contents, or database credentials in outputs.
-- Public product rule: do not add end-user Prompt Compiler API key requirements, browser API-key prompts, or proxy-only secret setup steps for public web flows. If cloud features need credentials, they belong on the server as provider keys (`OPENROUTER_API_KEY`), not in the hands of visitors.
-- Cloud provider rule: Prompt Compiler uses OpenRouter only. Do not add Groq or OpenAI fallbacks back into defaults, env guidance, or user-facing flows.
+- Public web flows take no credentials from visitors. Keep shared provider keys on the API server. Only the loopback `promptc studio` launcher can accept personal session keys or Sign in with ChatGPT.
+- Use the explicit provider catalog in `app/llm/connections.py`. OpenRouter remains the legacy default. Preserve the selected account, provider and model. Never fall back to another billing source. See [AI connections](docs/connections.md).
 
 ## Runbook
 - Backend dev server: `python -m uvicorn api.main:app --reload --port 8080`

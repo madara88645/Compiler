@@ -46,9 +46,9 @@ def test_heuristic_judge_improved_longer():
     improved = "# Detailed Answer\n\n- Point one\n- Point two\n\nThis is a much more comprehensive response."
     result = _heuristic_judge(raw, improved)
 
-    # Compiled should score higher on clarity due to markdown
+    # Formatting or length alone does not establish an improvement.
     assert result["b_clarity"] >= result["a_clarity"]
-    assert result["winner"] in ("A", "B")
+    assert result["winner"] == "tie"
 
 
 def test_heuristic_judge_same_output():
@@ -290,6 +290,8 @@ def test_benchmark_run_succeeds_when_judge_response_is_malformed(client):
     assert data["raw_output"] == "raw output"
     assert data["compiled_output"] == "compiled output"
     assert data["winner"] in ("compiled", "raw")
+    assert data["tied"] and data["version"] == 1
+    assert data["judge_method"] == "heuristic"
 
 
 def test_benchmark_models_are_loaded_from_shared_manifest():

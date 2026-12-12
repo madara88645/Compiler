@@ -24,18 +24,13 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci
 
       - name: Package extension
-        run: npx --yes @vscode/vsce@latest package --no-dependencies
+        run: npm run package
 
       - name: Upload VSIX artifact
         uses: actions/upload-artifact@v7
@@ -47,7 +42,7 @@ jobs:
       - name: Publish to VS Code Marketplace
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx --yes @vscode/vsce@latest publish --no-dependencies --pat "$VSCE_PAT"
+        run: npx --no-install vsce publish --no-dependencies --pat "$VSCE_PAT"
 
       - name: Publish to Open VSX
         env:

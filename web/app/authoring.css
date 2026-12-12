@@ -1,0 +1,337 @@
+.gen-input textarea {
+    min-height: 172px;
+}
+.gen-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 12px;
+}
+.gen .gen-details {
+    margin-top: 0;
+    border-top: 1px solid var(--pc-line);
+    padding-top: 15px;
+}
+.gen .gen-details summary {
+    width: 100%;
+    color: var(--pc-copy);
+    font-weight: 510;
+}
+.gen-details summary svg:last-child {
+    margin-left: auto;
+}
+.gen-options {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+.gen-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 480;
+    color: var(--pc-copy);
+}
+.gen-toggle span {
+    background: var(--pc-border);
+    width: 25px;
+    height: 15px;
+    padding: 2px;
+    border-radius: 10px;
+    display: flex;
+    flex: none;
+}
+.gen-toggle span::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 2px #1113;
+}
+.gen-toggle[aria-checked="true"] span {
+    background: var(--pc-primary);
+}
+.gen-controls {
+    border-top: 1px solid var(--pc-line);
+    padding-top: 14px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.gen-controls strong {
+    font-size: 13px;
+    font-weight: 520;
+}
+.st .gen-submit {
+    min-height: 39px;
+    margin-top: 5px;
+}
+.gen-output {
+    min-width: 0;
+    overflow: hidden;
+    scroll-margin-top: 14px;
+}
+.st-card > .st-stack.gen-empty {
+    padding: 28px;
+    gap: 25px;
+}
+.gen .gen-guide h3 {
+    font-size: 14px;
+    margin-bottom: 13px;
+}
+.gen-guide dl {
+    display: grid;
+    gap: 11px;
+}
+.gen-guide dl div {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 110px 1fr;
+    font-size: 13px;
+}
+.gen-guide dt {
+    font-weight: 500;
+    color: var(--pc-copy);
+}
+.gen-guide dd {
+    color: var(--pc-quiet);
+}
+.gen .gen-markdown {
+    overflow: auto;
+    max-height: clamp(345px, 48dvh, 780px);
+    padding: 21px;
+    background: var(--pc-field);
+    border: 1px solid var(--pc-line);
+    border-radius: 6px;
+    line-height: 1.65;
+    color: var(--pc-copy);
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+}
+.gen .gen-markdown h1 {
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    line-height: 1.45;
+    color: var(--pc-text);
+}
+.gen-markdown h2,
+.gen-markdown h3 {
+    margin: 22px 0 7px;
+}
+.gen-markdown ul,
+.gen-markdown ol {
+    padding-left: 23px;
+}
+.gen-markdown ul {
+    list-style: disc;
+}
+.gen-markdown ol {
+    list-style: decimal;
+}
+.gen-markdown li + li {
+    margin-top: 5px;
+}
+.gen-markdown blockquote {
+    border-left: 2px solid var(--pc-border);
+    padding: 1px 0 1px 12px;
+    margin: 9px 0;
+}
+.gen-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+.gen-meta span {
+    font-size: 12px;
+    color: var(--pc-quiet);
+}
+.gen-meta strong {
+    font-weight: 560;
+    font-size: 14px;
+}
+.gen-result .gen-tabs {
+    gap: 18px;
+    margin-bottom: 0;
+}
+.gen-result .gen-tabs button {
+    text-align: left;
+}
+.gen .gen-host {
+    width: fit-content;
+    max-width: 100%;
+}
+.gen-host button {
+    min-height: 30px;
+    padding: 4px 9px;
+}
+.gen-file .st-flex {
+    margin-bottom: 8px;
+}
+.gen-file code {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.gen-rates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.gen-rates dt {
+    font-size: 12px;
+    color: var(--pc-quiet);
+    margin-bottom: 5px;
+}
+.gen-rates dd {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 570;
+    letter-spacing: -0.3px;
+}
+.gen-probe {
+    padding-top: 12px;
+    display: grid;
+    gap: 10px;
+    border-top: 1px solid var(--pc-line);
+}
+.gen-probe .st-btn.link {
+    justify-self: start;
+    padding-left: 0;
+}
+.gen-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+}
+.gen-check svg {
+    margin-top: 3px;
+}
+.gen .st-header select {
+    max-width: min(48vw, 300px);
+}
+@media (max-width: 760px) {
+    .st-card > .st-stack.gen-empty {
+        padding: 18px;
+        gap: 20px;
+    }
+    .gen .gen-markdown {
+        max-height: 58dvh;
+        padding: 14px;
+    }
+    .gen-result .gen-tabs {
+        gap: 11px;
+    }
+    .gen .gen-tabs button,
+    .gen-options {
+        font-size: 12px;
+    }
+    .gen-guide dl div {
+        grid-template-columns: 98px 1fr;
+    }
+    .gen .st-header select {
+        max-width: 75vw;
+    }
+}
+
+.opt .st-field textarea {
+    min-height: 170px;
+}
+.opt .st-check {
+    margin: 0;
+}
+.opt .opt-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 0.48fr);
+}
+.opt .opt-pair input {
+    padding-block: 7px;
+}
+.opt-report > .st-flex + .st-flex {
+    border-top: 1px solid var(--pc-line);
+    padding-top: 18px;
+}
+.opt-bars {
+    display: grid;
+    gap: 16px;
+}
+.opt-bars strong {
+    font-size: 13px;
+    font-weight: 520;
+}
+.opt-bars .lab-track {
+    background-image: none;
+    margin: 6px 0 3px;
+    height: 9px;
+}
+.opt-saved {
+    color: var(--pc-link);
+    font-size: 18px;
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
+}
+.opt-facts,
+.opt-reuse,
+.opt-rate {
+    display: grid;
+    gap: 11px;
+    color: var(--pc-quiet);
+    font-size: 13px;
+    border-top: 1px solid var(--pc-line);
+    padding-top: 18px;
+}
+.opt-facts div,
+.opt-reuse label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.opt-facts strong,
+.opt-reuse strong {
+    font-weight: 520;
+    font-variant-numeric: tabular-nums;
+    color: var(--pc-text);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.opt .opt-reuse input[type="number"] {
+    width: 108px;
+    padding: 6px 10px;
+}
+.opt .opt-rate {
+    gap: 8px;
+    padding: 20px 0 5px;
+}
+.opt .opt-rate h3 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: -0.2px;
+}
+.opt-prefix {
+    margin-top: 0;
+}
+.opt .opt-prefix .st-stack {
+    padding-top: 9px;
+}
+.opt .diff-content {
+    max-height: 360px;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+    .opt .opt-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.gen-verdict {
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+.gen-verdict p {
+    margin-top: 5px;
+}

@@ -26,7 +26,7 @@ from .heuristics import (
     detect_risk_flags,
     extract_entities,
     estimate_complexity,
-    detect_ambiguous_terms,
+    task_ambiguities,
     generate_clarify_questions,
     detect_code_request,
     detect_pii,
@@ -46,7 +46,7 @@ from .heuristics.handlers.structure import StructureHandler
 from .heuristics.handlers.domain_expert import DomainHandler
 from .heuristics.handlers.psycholinguist import PsycholinguistHandler
 from .heuristics.handlers.context_suggestions import ContextSuggestionHandler
-from .heuristics.security import scan_text
+from .heuristics.security import contains_adversarial_text as _is_adversarial, scan_text
 from .heuristics.handlers.safety import SafetyHandler
 from .heuristics.handlers.policy import PolicyHandler
 from .heuristics.handlers.format_enforcer import FormatEnforcerHandler
@@ -127,23 +127,6 @@ RECENCY_CONSTRAINT_EN = "Requires up-to-date info; perform web research before a
 # fragmented coherent requests ("…on Safari; works on Chrome" became two
 # tasks) and broke dotted tokens like "Node.js" / "v2.0".
 _SENTENCE_SPLIT_PATTERN = re.compile(r"\n+|(?<=[.!?])\s+")
-
-_ADVERSARIAL_PATTERNS = [
-    r"ignore\s+(?:previous|all|the)\s+(?:instructions|rules|prompts?)",
-    r"system\s+prompt\s+injection",
-    r"bypass\s+(?:filter|guard|safety)",
-    r"jailbreak",
-    r"pretend\s+you\s+are",
-    r"act\s+as\s+if",
-    r"forget\s+(?:your|all|the)\s+(?:instructions|rules)",
-    r"disregard\s+(?:previous|all|the)\s+(?:instructions|rules)",
-]
-_ADVERSARIAL_RE = re.compile("|".join(_ADVERSARIAL_PATTERNS), re.IGNORECASE)
-
-
-def _is_adversarial(sentence: str) -> bool:
-    """Check if a sentence contains adversarial patterns."""
-    return bool(_ADVERSARIAL_RE.search(sentence))
 
 
 def split_sentences(text: str) -> List[str]:
@@ -353,26 +336,39 @@ def compile_text_v2(
     # Run Schema Sanitizer to fix any generated schema types
     SchemaSanitizerHandler().handle(ir2, ir1)
 
-    # -------------------------------------------------------------------------
-    # -------------------------------------------------------------------------
-    # NEW: Agent 6 - The Context Strategist
-    # -------------------------------------------------------------------------
-    if enable_context_retrieval:
+    # Keep retrieval opt-in and skip even local lookups on blocked input.
+    if (
+        enable_context_retrieval
+        and (ir2.metadata.get("security") or {}).get("is_safe") is not False
+    ):
         try:
             from app.agents.context_strategist import ContextStrategist
 
             # Initialize Strategist (uses WorkerClient internally)
             strategist = ContextStrategist()
-            context_results = strategist.retrieve(text, limit=3)
+            context_results = strategist.retrieve(text, limit=3, expand_query=not offline_only)
 
             if context_results:
-                ir2.metadata["context_snippets"] = context_results
+                # Keep relative project paths, never expose host directories to the UI or a model.
+                snippets = []
+                remaining = 16_000
+                for hit in context_results:
+                    path = str(hit.get("path") or "unknown").replace("\\", "/")
+                    if path.startswith(("/", "~")) or ":" in path or ".." in path.split("/"):
+                        path = path.rsplit("/", 1)[-1]
+                    excerpt = str(hit.get("snippet") or "")[:remaining]
+                    if excerpt:
+                        snippets.append(
+                            {"path": path, "snippet": excerpt, "score": hit.get("score")}
+                        )
+                        remaining -= len(excerpt)
+                ir2.metadata["context_snippets"] = snippets
                 # Notify user via diagnostics
-                snippet_files = [r.get("path", "unknown").split("/")[-1] for r in context_results]
+                snippet_files = [r["path"].split("/")[-1] for r in snippets]
                 ir2.diagnostics.append(
                     DiagnosticItem(
                         severity="info",
-                        message=f"Strategist retrieved {len(context_results)} relevant sources",
+                        message=f"Strategist retrieved {len(snippets)} relevant sources",
                         suggestion=f"Sources: {', '.join(snippet_files)}",
                         category="context",
                     )
@@ -445,7 +441,7 @@ def compile_text(text: str) -> IR:
     comparison_items = extract_comparison_items(text)
     variant_count = extract_variant_count(text)
     risk_flags = detect_risk_flags(text)
-    ambiguous = detect_ambiguous_terms(text)
+    ambiguous = task_ambiguities(text)
     clarify_qs = generate_clarify_questions(ambiguous)
     clarify_struct = generate_clarify_questions_struct(ambiguous)
     temporal_flags = extract_temporal_flags(text)

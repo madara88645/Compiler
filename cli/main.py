@@ -8,6 +8,7 @@ from cli.commands.analytics import analytics_app, history_app
 from cli.commands.testing import app as testing_app
 from cli.commands.optimize import app as optimize_app
 from cli.commands.github import app as github_app
+from cli.commands.studio import studio
 
 # Import legacy apps from the renamed file
 from cli.commands.utils import (
@@ -17,6 +18,7 @@ from cli.commands.utils import (
 
 # Main entry point uses core commands
 app = core_app
+app.command("studio")(studio)
 
 # Mount refactored modules
 app.add_typer(rag_app, name="rag")

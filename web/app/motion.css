@@ -1,0 +1,166 @@
+/* Motion follows a change of state. Nothing loops while the workspace is idle. */
+@keyframes pc-arrive {
+    from {
+        opacity: 0;
+        translate: var(--pc-from, 0 7px);
+        scale: var(--pc-scale, 1);
+    }
+}
+@keyframes pc-fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes pc-fill {
+    from {
+        scale: 0 1;
+    }
+}
+@keyframes pc-trace {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+@keyframes pc-loading {
+    to {
+        background-position: -200% 0;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pc-inlet[data-active="true"] > path,
+    .pc-link-line {
+        stroke-dasharray: 1;
+        animation: pc-trace 520ms var(--pc-ease) backwards;
+    }
+    .pc-sheet rect:nth-child(n + 3) {
+        transform-box: fill-box;
+        transform-origin: left;
+        animation: pc-fill 460ms 120ms var(--pc-ease) backwards;
+    }
+    .st-intro,
+    .animate-slide-in,
+    .animate-slide-in-down,
+    .animate-scale-in,
+    .gen-result,
+    .opt-report,
+    .pc-entry,
+    .st-details[open] > :not(summary) {
+        animation: pc-arrive 280ms var(--pc-ease) backwards;
+    }
+    .animate-slide-in {
+        --pc-from: -8px 0;
+    }
+    .animate-slide-in-down {
+        --pc-from: 0 -6px;
+    }
+    .animate-scale-in {
+        --pc-scale: 0.975;
+    }
+    .animate-fade-in,
+    .gen-file,
+    .gen-markdown,
+    .pc-view:not([hidden]),
+    .lab-viz .st-overflow,
+    .pc-nav-fold > div,
+    .st-switch button[aria-pressed="true"] {
+        animation: pc-fade 190ms ease-out;
+    }
+    .st-page > :is(.st-grid, .lab-grid, .pc-compiler-grid) {
+        animation: pc-fade 250ms ease-out;
+    }
+    .pc-nav a[aria-current="page"]::after {
+        --pc-scale: 1 0.3;
+        --pc-from: 0 0;
+        animation: pc-arrive 280ms var(--pc-ease);
+    }
+    .pc-shell,
+    .pc-nav,
+    .pc-mobile,
+    main.st,
+    .st-header,
+    .st-card,
+    .lab-text,
+    .st :is(input, textarea, select),
+    .st-switch,
+    .st-switch button,
+    .gen-toggle span,
+    .pc-engines button > [aria-hidden] {
+        transition:
+            background-color 190ms,
+            border-color 160ms,
+            box-shadow 160ms;
+    }
+    .pc-nav-label svg,
+    .pc-nav-footer summary svg:last-child,
+    .st-details summary svg:last-child {
+        transition: transform 240ms var(--pc-ease);
+    }
+    .pc-output-tabs button,
+    .lab-tabs button {
+        transition:
+            color 150ms,
+            border-color 150ms;
+    }
+    .input-tabs::after,
+    .gen-toggle span::before,
+    .pc-engines button > [aria-hidden]::before {
+        transition: translate 310ms var(--pc-ease);
+    }
+    .pc-examples :is(button, a) {
+        transition:
+            background-color 150ms,
+            color 150ms;
+    }
+    .pc-examples :is(button, a) > svg:last-child,
+    .st-btn .lucide-arrow-right {
+        transition: translate 250ms var(--pc-ease);
+    }
+    @media (hover: hover) {
+        .pc-examples :is(button, a):hover > svg:last-child,
+        .st-btn:hover:enabled .lucide-arrow-right {
+            translate: 3px;
+        }
+    }
+    .st .st-btn:active:enabled {
+        translate: 0 1px;
+        transition-duration: 75ms;
+    }
+    .lab-bar .lab-track i,
+    .opt-bars .lab-track i {
+        transform-origin: left;
+        animation: pc-fill 500ms var(--pc-ease) backwards;
+        transition: width 320ms var(--pc-ease);
+    }
+    .lab-bar:nth-child(2) .lab-track i,
+    .opt-bars > :nth-child(2) .lab-track i {
+        animation-delay: 55ms;
+    }
+    .lab-bar:nth-child(3) .lab-track i {
+        animation-delay: 100ms;
+    }
+    .pc-drawer[open],
+    .pc-find[open],
+    .st-modal[open] {
+        --pc-from: 0 10px;
+        --pc-scale: 0.985;
+        animation: pc-arrive 260ms var(--pc-ease);
+    }
+    .pc-find[open] {
+        --pc-from: 0 -10px;
+    }
+    .pc-drawer[open] {
+        --pc-from: -100% 0;
+        --pc-scale: 1;
+        animation-duration: 310ms;
+    }
+    .pc-drawer::backdrop,
+    .pc-find::backdrop,
+    .st-modal:not([aria-label="Blind review"])::backdrop {
+        animation: pc-fade 170ms ease-out;
+    }
+    [aria-busy="true"] .skeleton {
+        background-image: linear-gradient(105deg, transparent 35%, var(--pc-fill) 50%, transparent 65%);
+        background-size: 200% 100%;
+        animation: pc-loading 1.5s ease-in-out infinite;
+    }
+}

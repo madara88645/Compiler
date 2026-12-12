@@ -34,10 +34,5 @@ export interface AgentPackManifest {
 export interface AgentPackProviderConfig {
   id: string;
   name: string;
-  badge: string;
-  summary: string;
   ctaLabel: string;
-  accentClass: string;
-  glowClass: string;
-  buttonClass: string;
 }

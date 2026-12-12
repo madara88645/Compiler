@@ -62,3 +62,20 @@ def test_multiple_findings():
     assert len(result.findings) == 2
     assert "[OPENAI_KEY_REDACTED]" in result.redacted_text
     assert "[EMAIL_REDACTED]" in result.redacted_text
+
+
+def test_complete_blocks_and_overlapping_credentials():
+    for secret in (
+        "-----BEGIN RSA PRIVATE KEY-----\nEXAMPLE_ONLY\n-----END RSA PRIVATE KEY-----",
+        "-----BEGIN PRIVATE KEY-----\nEXAMPLE_ONLY_NO_FOOTER",
+        "password='not an actual login'",
+        "Bearer fake.token.onlyforunit.tests",
+        "api_key=sk-proj-example_test_only_value_here",
+        "github_pat_test_only_1234567890",
+    ):
+        result = scan_text("Check\n" + secret)
+        assert not result.is_safe
+        assert result.redacted_text.startswith("Check\n")
+        assert result.redacted_text.endswith("_REDACTED]")
+        assert "EXAMPLE_ONLY" not in result.redacted_text
+        assert scan_text(result.redacted_text).is_safe

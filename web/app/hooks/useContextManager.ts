@@ -68,9 +68,9 @@ export function useContextManager() {
   const [contextAttached, setContextAttached] = useState(false);
   const [contextSource, setContextSource] = useState<"none" | "session" | "library">("none");
 
-  const refreshStats = useCallback(async () => {
-    const stats = await fetchRagStats();
-    setIndexStats(stats);
+  const refreshStats = useCallback(async (signal?: AbortSignal) => {
+    const stats = await fetchRagStats(signal);
+    if (!signal?.aborted) setIndexStats(stats);
     return stats;
   }, []);
 
@@ -85,36 +85,40 @@ export function useContextManager() {
     setStatus("Detached library context for this session. Documents remain indexed.");
   }, []);
 
-  const checkConnection = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 2_000);
 
-    try {
-      const response = await apiFetch("/health", { signal: controller.signal });
-
-      if (!response.ok) {
+    void apiFetch("/health", { signal: controller.signal })
+      .then(async (response) => {
+        window.clearTimeout(timeoutId);
+        if (!active) return;
+        setIsConnected(response.ok);
+        if (!response.ok) {
+          const message = await readResponseDetail(response);
+          if (active) setStatus(message);
+          return;
+        }
+        try {
+          await refreshStats(controller.signal);
+        } catch (error: unknown) {
+          if (active) setStatus(`Stats unavailable: ${toUserMessage(error)}`);
+        }
+      })
+      .catch((error: unknown) => {
+        window.clearTimeout(timeoutId);
+        if (!active) return;
         setIsConnected(false);
-        setStatus(await readResponseDetail(response));
-        return;
-      }
+        setStatus(toUserMessage(error));
+      });
 
-      setIsConnected(true);
-      try {
-        await refreshStats();
-      } catch (error: unknown) {
-        setStatus(`Stats unavailable: ${toUserMessage(error)}`);
-      }
-    } catch (error: unknown) {
-      setIsConnected(false);
-      setStatus(toUserMessage(error));
-    } finally {
+    return () => {
+      active = false;
       window.clearTimeout(timeoutId);
-    }
+      controller.abort();
+    };
   }, [refreshStats]);
-
-  useEffect(() => {
-    void checkConnection();
-  }, [checkConnection]);
 
   const uploadFiles = useCallback(
     async (files: File[]) => {
@@ -255,7 +259,6 @@ export function useContextManager() {
     contextSource,
     attachContext,
     detachContext,
-    checkConnection,
     uploadFiles,
     ingestPath,
     runSearch,

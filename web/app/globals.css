@@ -1,230 +1,86 @@
 @import "tailwindcss";
+@import "./authoring.css";
+@import "./studio.css";
 
-/* ─── Self-hosted brand fonts (offline-safe; no remote/CDN fetch) ─── */
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/IBMPlexSans-400.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/IBMPlexSans-500.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/IBMPlexSans-600.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/IBMPlexSans-700.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/IBMPlexMono-400.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/IBMPlexMono-500.woff2") format("woff2"); }
+@import "./theme.css";
+@import "./shell.css";
+@import "./motion.css";
+@import "@fontsource-variable/inter";
 
-:root {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card-bg: rgba(24, 24, 27, 0.6);
-  --card-border: rgba(63, 63, 70, 0.4);
-  --primary: #3b82f6;
-  --primary-glow: rgba(59, 130, 246, 0.4);
-
-  /* Motion easing tokens — premium, smooth deceleration (no harsh overshoot) */
-  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-soft-spring: cubic-bezier(0.34, 1.28, 0.5, 1);
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/IBMPlexSans-700.woff2") format("woff2");
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/IBMPlexMono-400.woff2") format("woff2");
+}
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/fonts/IBMPlexMono-500.woff2") format("woff2");
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --color-background: var(--pc-bg);
+    --color-foreground: var(--pc-text);
+    --font-sans: "Inter Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }
-
 body {
-  background: radial-gradient(circle at top center, #1e1e2e 0%, #050510 100%);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
-  min-height: 100vh;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+    color: var(--pc-text);
+    background: var(--pc-bg);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
 }
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pc-border) transparent;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
-}
-
-/* Animations */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.99);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulseGlow {
-  0% {
-    box-shadow: 0 0 0 0 var(--primary-glow);
-  }
-
-  70% {
-    box-shadow: 0 0 0 10px transparent;
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s var(--ease-premium) forwards;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-8px) scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-.animate-slide-in {
-  animation: slideIn 0.45s var(--ease-soft-spring) forwards;
-}
-
-/* Skeleton Loader */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
 .skeleton {
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.8s ease-in-out infinite;
-  border-radius: 0.5rem;
+    background: var(--pc-hover);
+    border-radius: 4px;
 }
-
-/* No-scrollbar utility */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
-
-/* Utilities */
-.glass {
-  background: var(--card-bg);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--card-border);
+.no-scrollbar {
+    scrollbar-width: none;
 }
-
+.glass,
 .glass-panel {
-  background: rgba(10, 10, 15, 0.4);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--pc-panel);
+    border: 1px solid var(--pc-line);
 }
-
-/* ─── Per-page accent color tokens ──────────────────────── */
-:root {
-  --accent-compiler:         #3b82f6;
-  --accent-optimizer:        #10b981;
-  --accent-offline:          #71717a;
-  --accent-benchmark:        #f59e0b;
-  --accent-agent-packs:      #06b6d4;
-  --accent-agent-generator:  #22c55e;
-  --accent-skills-generator: #eab308;
-}
-
-/* ─── Diff Viewer Utilities ──────────────────────────────── */
 .diff-added {
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #6ee7b7;
-  border-radius: 3px;
-  padding: 1px 4px;
-  border-bottom: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--pc-success);
+    background: color-mix(in srgb, var(--pc-success) 9%, transparent);
 }
-
 .diff-removed {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #fca5a5;
-  border-radius: 3px;
-  padding: 1px 4px;
-  text-decoration: line-through;
-  text-decoration-color: rgba(239, 68, 68, 0.4);
-  opacity: 0.7;
+    color: var(--pc-danger);
+    background: color-mix(in srgb, var(--pc-danger) 9%, transparent);
+    text-decoration: line-through;
 }
-
 .diff-equal {
-  color: #a1a1aa;
+    color: var(--pc-copy);
 }
-
-/* ─── Custom Scrollbar Utility ───────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(63, 63, 70, 0.6);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(82, 82, 91, 0.8);
-}
-
-/* ─── slideInDown Animation ──────────────────────────────── */
-@keyframes slideInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-slide-in-down {
-  animation: slideInDown 0.4s var(--ease-soft-spring) forwards;
-}
-
-/* ─── Modal / dialog entrance ────────────────────────────── */
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.4s var(--ease-premium) forwards;
-}
-
-/* ─── Respect the user's reduced-motion preference ───────── */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        animation-delay: 0ms !important;
+        transition-delay: 0ms !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -332,8 +332,9 @@ def extract_scope_terms(title: str, description: str) -> list[str]:
         seen.add(cleaned)
         terms.append(cleaned)
 
+    words = set(re.findall(r"[a-z0-9]+", text))
     for term in _SCOPE_FOCUS_TERMS:
-        if term in text and term not in seen:
+        if (term in words or term + "s" in words) and term not in seen:
             seen.add(term)
             terms.append(term)
 
@@ -342,6 +343,8 @@ def extract_scope_terms(title: str, description: str) -> list[str]:
 
 def path_reflects_scope_term(path: str, term: str) -> bool:
     normalized = normalize_path(path).lower()
+    if term == "docs" and is_doc_file(path):
+        return True
     if term in normalized:
         return True
     stem = normalized.rsplit("/", 1)[-1]

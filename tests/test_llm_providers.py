@@ -163,12 +163,15 @@ class TestAnthropicProvider:
 
 
 class TestOpenAIProvider:
-    def test_missing_api_key_returns_error_without_making_request(self):
+    @pytest.mark.parametrize(
+        "key", ["", "   ", "sk-or-v1-xxxxxxxxxxxx", "sk-or-v1-your-actual-key"]
+    )
+    def test_missing_api_key_returns_error_without_making_request(self, key):
         config = ProviderConfig()
         provider = OpenAIProvider(config)
 
         with (
-            patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}, clear=False),
+            patch.dict(os.environ, {"OPENROUTER_API_KEY": key}, clear=False),
             patch.object(provider.client, "post") as mock_post,
         ):
             response = provider.generate("Hello")

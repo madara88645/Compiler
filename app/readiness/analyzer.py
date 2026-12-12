@@ -3,9 +3,10 @@ from __future__ import annotations
 import re
 
 from app.heuristics import (
-    detect_ambiguous_terms,
+    detect_language,
     detect_risk_flags,
     generate_clarify_questions,
+    task_ambiguities,
 )
 from app.readiness.models import ReadinessReport, ReadinessSignal
 from app.readiness.reference_rules import detect_unverifiable_references
@@ -15,13 +16,16 @@ GREETINGS = frozenset({"hi", "hello", "hey", "yo", "merhaba", "selam", "hola"})
 # (deploy/hosting) is intentionally excluded — it is context, not a blocker.
 SENSITIVE_RISK = frozenset({"security", "privacy", "financial", "health", "legal"})
 # Words that signal a vague ask even when no ambiguous term matches.
-VAGUE_WORDS = frozenset(
-    {"faster", "fast", "better", "good", "nicer", "nice", "cleaner", "improve", "optimize"}
+VAGUE_WORDS = frozenset({"good", "nicer", "nice"})
+_SHORT_FIX = re.compile(
+    r"(?:(?:please\s+)?fix\s+(?:the\s+)?[^\W\d_]+|(?:lütfen\s+)?[^\W\d_]+\s+düzelt)[.!]?",
+    re.IGNORECASE,
 )
 
 # Auth/security patterns not covered by detect_risk_flags but clearly sensitive.
 _AUTH_SECURITY_RE = re.compile(
     r"\b(password|authentication|authoriz\w*|session\s+auth|token\s+auth"
+    r"|parola\w*|şifre\w*|kimlik\s+doğrulama\w*|yetkilendirme\w*"
     r"|oauth|jwt|bcrypt|argon2|pbkdf2|scrypt)\b",
     re.IGNORECASE,
 )
@@ -99,15 +103,22 @@ def analyze_readiness(text: str, ir: object | None = None) -> ReadinessReport:
                 message=f"'{ref}' couldn't be verified — confirm it exists.",
             )
         )
-        questions.append(f"Is '{ref}' a real, documented tool? Link its docs if so.")
+        questions.append(
+            f"'{ref}' için resmi bir belge bağlantısı paylaşabilir misin?"
+            if detect_language(text) == "tr"
+            else f"Is '{ref}' a real, documented tool? Link its docs if so."
+        )
 
-    ambiguous_raw = detect_ambiguous_terms(text)
-    # Reject terms that only appear as substrings of longer tokens (e.g. "fast" in "FastAPI").
-    ambiguous = [
-        t for t in ambiguous_raw if re.search(r"\b" + re.escape(t) + r"\b", text, re.IGNORECASE)
-    ]
+    ambiguous = task_ambiguities(text)
     lower_words = set(re.findall(r"\b\w+\b", text.lower()))
-    is_vague = bool(ambiguous) or bool(lower_words & VAGUE_WORDS)
+    short_fix = _SHORT_FIX.fullmatch(text.strip())
+    if short_fix:
+        questions.append(
+            "Şu anda ne oluyor ve beklediğin sonuç ne?"
+            if "düzelt" in lower_words
+            else "What happens now and what should happen instead?"
+        )
+    is_vague = bool(ambiguous or lower_words & VAGUE_WORDS or short_fix)
     if is_vague:
         signals.append(
             ReadinessSignal(

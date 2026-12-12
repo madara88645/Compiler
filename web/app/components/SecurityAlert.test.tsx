@@ -1,89 +1,54 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import SecurityAlert from "./SecurityAlert";
-import type { SecurityFinding } from "../../lib/api/types";
 
-const findings: SecurityFinding[] = [
-    { type: "openai_key", original: "sk-live-abc123", masked: "sk-live-***" },
-];
-
+const findings = [{ type: "openai_key", original: "sensitive preview", masked: "[hidden]" }];
+beforeAll(() => {
+    if (!HTMLDialogElement.prototype.showModal)
+        HTMLDialogElement.prototype.showModal = function () {
+            this.open = true;
+        };
+    if (!HTMLDialogElement.prototype.close)
+        HTMLDialogElement.prototype.close = function () {
+            this.open = false;
+        };
+});
+function setup(text = "redacted preview") {
+    const onCancel = vi.fn(),
+        onProceedRedacted = vi.fn();
+    render(
+        <SecurityAlert
+            findings={findings}
+            redactedText={text}
+            onProceedRedacted={onProceedRedacted}
+            onCancel={onCancel}
+        />,
+    );
+    return { onCancel, onProceedRedacted, dialog: screen.getByRole("dialog") };
+}
 describe("SecurityAlert", () => {
-    test("calls onCancel when Escape is pressed", () => {
-        const onCancel = vi.fn();
-        render(
-            <SecurityAlert
-                findings={findings}
-                redactedText="redacted preview"
-                onProceedRedacted={vi.fn()}
-                onProceedOriginal={vi.fn()}
-                onCancel={onCancel}
-            />
-        );
-
-        fireEvent.keyDown(document, { key: "Escape" });
-
-        expect(onCancel).toHaveBeenCalledTimes(1);
+    test("handles native Escape cancellation and keeps controls inside the modal", () => {
+        const { dialog, onCancel } = setup();
+        expect(dialog.tagName).toBe("DIALOG");
+        fireEvent(dialog, new Event("cancel"));
+        expect(onCancel).toHaveBeenCalledOnce();
     });
-
-    test("calls onCancel when the backdrop is clicked", () => {
-        const onCancel = vi.fn();
-        render(
-            <SecurityAlert
-                findings={findings}
-                redactedText="redacted preview"
-                onProceedRedacted={vi.fn()}
-                onProceedOriginal={vi.fn()}
-                onCancel={onCancel}
-            />
-        );
-
-        const dialog = screen.getByRole("dialog");
-        // The backdrop is the dialog's parent element.
-        fireEvent.click(dialog.parentElement as HTMLElement);
-
-        expect(onCancel).toHaveBeenCalledTimes(1);
-    });
-
-    test("does not call onCancel when clicking inside the dialog", () => {
-        const onCancel = vi.fn();
-        render(
-            <SecurityAlert
-                findings={findings}
-                redactedText="redacted preview"
-                onProceedRedacted={vi.fn()}
-                onProceedOriginal={vi.fn()}
-                onCancel={onCancel}
-            />
-        );
-
-        fireEvent.click(screen.getByRole("dialog"));
-
+    test("dismisses a backdrop click but ignores clicks inside", () => {
+        const { dialog, onCancel } = setup();
+        fireEvent.click(screen.getByText("redacted preview"));
         expect(onCancel).not.toHaveBeenCalled();
+        fireEvent.click(dialog);
+        expect(onCancel).toHaveBeenCalledOnce();
     });
-
-    test("keeps Tab focus contained within the modal", () => {
-        const onCancel = vi.fn();
-        render(
-            <SecurityAlert
-                findings={findings}
-                redactedText="redacted preview"
-                onProceedRedacted={vi.fn()}
-                onProceedOriginal={vi.fn()}
-                onCancel={onCancel}
-            />
-        );
-
-        const cancelButton = screen.getByRole("button", { name: "Cancel" });
-        const stripButton = screen.getByRole("button", { name: /Strip Secrets & Proceed/i });
-
-        stripButton.focus();
-        expect(document.activeElement).toBe(stripButton);
-
-        fireEvent.keyDown(document, { key: "Tab" });
-        expect(document.activeElement).toBe(cancelButton);
-
-        fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-        expect(document.activeElement).toBe(stripButton);
+    test("offers only the redacted text for resubmission", () => {
+        const { onProceedRedacted } = setup();
+        expect(screen.queryByText("sensitive preview")).toBeNull();
+        expect(screen.queryByRole("button", { name: /send original/i })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: /Strip Secrets & Proceed/i }));
+        expect(onProceedRedacted).toHaveBeenCalledOnce();
+    });
+    test("does not resubmit when masking was unavailable", () => {
+        setup("");
+        expect(screen.getByRole("button", { name: /Strip Secrets & Proceed/i })).toBeDisabled();
     });
 });

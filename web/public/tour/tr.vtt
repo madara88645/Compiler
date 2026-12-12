@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.800
+Daha az talimatla iyi bir
+sürüm notu yazılabilir mi?
+
+00:00:04.000 --> 00:00:08.900
+Çevrimdışı aramayı ve nasıl açıldığını
+anlatan bir sürüm notu iste.
+
+00:00:09.000 --> 00:00:12.900
+Bilgileri ekle. 2.4 sürümünde kısayol
+Ctrl + K. Dizin cihazda tutuluyor.
+
+00:00:13.000 --> 00:00:17.900
+Skill, bilgilerin sırasını ve gizliliğin
+nasıl anlatılacağını belirliyor.
+
+00:00:18.000 --> 00:00:22.900
+Rules ile derle ve birleşen metni
+oku. Bu adım model çağırmıyor.
+
+00:00:23.000 --> 00:00:25.950
+Üç girdiyi Agent Lab’e aktar.
+
+00:00:26.000 --> 00:00:30.950
+Örnekte iki kurgusal ajan dört düzeni deniyor.
+Her yanıt aynı ölçütlerle değerlendiriliyor.
+
+00:00:31.000 --> 00:00:36.400
+A dört ölçütü bağlam ve skill birlikteyken
+karşılıyor. B için bağlam tek başına yetiyor.
+
+00:00:36.500 --> 00:00:41.850
+B’nin yanıtını aç. Sürümü, kısayolu, özellik
+adını ve gizlilik ifadesini sen de kontrol et.
+
+00:00:42.000 --> 00:00:46.450
+Tekrarlanan bir cümlesi olan
+taslağı Token Optimizer ile kısalt.
+
+00:00:46.500 --> 00:00:50.900
+Tekrar silindi. Kısayol ve sürüm
+korundu. Token tasarrufu tahminidir.
+
+00:00:51.000 --> 00:00:54.950
+Skill Generator’a gelecek sürüm
+notlarının nasıl yazılacağını anlat.
+
+00:00:55.000 --> 00:00:58.900
+Seçtiğin ajan için üretilen
+SKILL.md dosyasını incele.
+
+00:00:59.000 --> 00:01:01.950
+Skill’in ne zaman devreye girdiğini sına.
+
+00:01:02.000 --> 00:01:06.900
+Kişisel stüdyoda uygun bir ChatGPT
+planı veya sağlayıcı anahtarı bağla.
+
+00:01:07.000 --> 00:01:10.900
+Yerel modeller için Ollama
+veya LM Studio’yu seç.
+
+00:01:11.000 --> 00:01:14.950
+prcompiler.com/lab adresindeki
+örnek için API anahtarı gerekmiyor.

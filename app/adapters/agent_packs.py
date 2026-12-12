@@ -36,6 +36,8 @@ class AgentPackRequest(BaseModel):
     goal: str = Field(..., min_length=1, max_length=8_000)
     pack_type: PackType
     risk_mode: RiskMode = "balanced"
+    engine: Literal["local", "model"] | None = None
+    model: str | None = Field(default=None, max_length=150)
     detected_commands: dict[str, str] | None = None
     detected_stack: str | None = None
     has_existing_claude_md: bool = False
@@ -88,20 +90,28 @@ class ClaudeAgentPackAdapter:
     def build_manifest(self, req: AgentPackRequest, compiler: Any) -> AgentPackManifest:
         raw_files: list[dict[str, str]]
 
+        # The request is enough to render the pack. Only the optional enrichment
+        # needs a worker, and its model override must stay local to this request.
+        generated = ""
+        if req.engine != "local" and compiler is not None:
+            generator = compiler.worker if req.engine == "model" else compiler
+            options = {"model_override": req.model} if req.engine == "model" else {}
+            if req.pack_type == "mcp-tool-stub":
+                generated = generator.generate_skill(
+                    _build_skill_brief(req), include_example_code=False, **options
+                )
+            else:
+                generated = generator.generate_agent(
+                    _build_agent_brief(req),
+                    multi_agent=False,
+                    include_example_code=False,
+                    **options,
+                )
         if req.pack_type == "mcp-tool-stub":
-            skill_definition = compiler.generate_skill(
-                _build_skill_brief(req),
-                include_example_code=False,
-            )
-            skill_ir = _build_skill_ir(req, skill_definition)
+            skill_ir = _build_skill_ir(req, generated)
             raw_files = to_claude_mcp_tool_stub(skill_ir)
         else:
-            system_prompt = compiler.generate_agent(
-                _build_agent_brief(req),
-                multi_agent=False,
-                include_example_code=False,
-            )
-            agent_ir = _build_agent_ir(req, system_prompt)
+            agent_ir = _build_agent_ir(req, generated)
 
             if req.pack_type == "project-pack":
                 raw_files = to_claude_project_pack(agent_ir)
@@ -320,6 +330,8 @@ def _build_agent_ir(req: AgentPackRequest, generated_markdown: str) -> AgentExpo
 
     parsed = parse_agent_markdown(generated_markdown or "")
     use_generated = _agent_output_is_usable(parsed, generated_markdown)
+    if req.engine == "model" and not use_generated:
+        raise ValueError("Incomplete agent definition.")
 
     generated_goals = parsed.goals if use_generated else []
     generated_constraints = parsed.constraints if use_generated else []
@@ -375,6 +387,8 @@ def _build_agent_ir(req: AgentPackRequest, generated_markdown: str) -> AgentExpo
 def _build_skill_ir(req: AgentPackRequest, generated_markdown: str) -> SkillExportIR:
     parsed = parse_skill_markdown(generated_markdown or "")
     use_generated = _skill_output_is_usable(parsed, generated_markdown)
+    if req.engine == "model" and not use_generated:
+        raise ValueError("Incomplete skill definition.")
 
     purpose_parts = [
         req.goal.rstrip("."),

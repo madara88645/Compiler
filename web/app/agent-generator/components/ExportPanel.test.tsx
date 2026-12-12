@@ -127,7 +127,7 @@ describe("Agent ExportPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "TypeScript" }));
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    const [, options] = apiFetch.mock.calls.at(-1);
+    const [, options] = apiFetch.mock.calls.at(-1)!;
     expect(JSON.parse(options.body).format).toBe("claude-agent-sdk-ts");
   });
 

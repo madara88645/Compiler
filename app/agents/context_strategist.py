@@ -22,7 +22,9 @@ class ContextStrategist:
     def __init__(self, client: Optional[WorkerClient] = None):
         self.client = client or WorkerClient()
 
-    def retrieve(self, user_prompt: str, limit: int = 5) -> List[Dict[str, Any]]:
+    def retrieve(
+        self, user_prompt: str, limit: int = 5, *, expand_query: bool = True
+    ) -> List[Dict[str, Any]]:
         """
         Retrieve context snippets relevant to the user prompt.
 
@@ -32,7 +34,7 @@ class ContextStrategist:
         3. Re-rank/Filter results (heuristic for now).
         """
         # 1. Expand Query
-        expanded_queries = self._expand_query(user_prompt)
+        expanded_queries = self._expand_query(user_prompt) if expand_query else []
 
         # 2. Search Index (aggregate results)
         all_results = {}

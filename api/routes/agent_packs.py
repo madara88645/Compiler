@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-import functools
+from typing import Literal
 
 import anyio
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.auth import rate_limit_by_ip
+from api.live import check_input, reserve_model_calls
+from app.llm.connections import supported_model
 
 from api.shared import _get_compiler, logger
 from pydantic import BaseModel
@@ -22,18 +24,46 @@ from app.repo_inspect.claude_md_merge import merge_claude_md
 router = APIRouter(tags=["agent-packs"])
 
 
+async def _build_manifest(req: AgentPackRequest) -> AgentPackManifest:
+    brief = "\n".join((req.project_type, req.stack, req.detected_stack or "", req.goal))
+    if req.engine == "model":
+        if not supported_model(req.model):
+            raise HTTPException(422, "Select an available model.")
+        reserve_model_calls(brief, models=(req.model,))
+    elif req.model is not None:
+        raise HTTPException(422, "A model requires the model engine.")
+    elif req.engine == "local":
+        check_input(brief)
+    # Older MCP clients omit the engine and retain their configured compiler.
+    compiler = None if req.engine == "local" else _get_compiler()
+    if (
+        req.engine is None
+        and getattr(getattr(compiler, "worker", None), "is_configured", None) is False
+    ):
+        compiler = None
+    adapter = AGENT_PACK_ADAPTERS["claude"]
+    try:
+        manifest = await anyio.to_thread.run_sync(adapter.build_manifest, req, compiler)
+    except Exception as exc:
+        if req.engine == "model":
+            raise HTTPException(
+                502, "No complete draft returned. Try Rules or another model."
+            ) from exc
+        raise
+    if req.engine == "model":
+        check_input("\n".join(f.content for f in manifest.files), check_injection=False)
+    return manifest
+
+
 @router.post("/agent-packs/claude", response_model=AgentPackManifest)
 async def build_claude_agent_pack(
     req: AgentPackRequest,
     _: None = Depends(rate_limit_by_ip),
 ):
-    compiler = _get_compiler()
-    adapter = AGENT_PACK_ADAPTERS["claude"]
-
     try:
-        return await anyio.to_thread.run_sync(
-            functools.partial(adapter.build_manifest, req, compiler)
-        )
+        return await _build_manifest(req)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(
             "agent pack generation failed", extra={"provider": "claude", "pack_type": req.pack_type}
@@ -50,12 +80,10 @@ async def download_claude_agent_pack(
         if isinstance(req, AgentPackManifest):
             manifest = req
         else:
-            compiler = _get_compiler()
-            adapter = AGENT_PACK_ADAPTERS["claude"]
-            manifest = await anyio.to_thread.run_sync(
-                functools.partial(adapter.build_manifest, req, compiler)
-            )
+            manifest = await _build_manifest(req)
         return await anyio.to_thread.run_sync(create_download_response, manifest)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(
             "agent pack download failed", extra={"provider": "claude", "pack_type": req.pack_type}
@@ -69,6 +97,8 @@ class RepoPlanRequest(BaseModel):
     risk_mode: str = "balanced"
     project_type: str = "repository"
     repo_facts: RepoFacts
+    engine: Literal["local", "model"] | None = None
+    model: str | None = None
 
 
 def _diff_action(existing: dict[str, str], path: str, content: str) -> str:
@@ -88,8 +118,6 @@ async def repo_plan_claude_agent_pack(
     the file plan (create/overwrite/identical). Never touches the filesystem — the MCP client
     owns all local I/O.
     """
-    compiler = _get_compiler()
-    adapter = AGENT_PACK_ADAPTERS["claude"]
     try:
         ctx = derive_repo_context(req.repo_facts)
         pack_req = AgentPackRequest(
@@ -101,10 +129,12 @@ async def repo_plan_claude_agent_pack(
             detected_commands=ctx.command_map() or None,
             detected_stack=ctx.stack_summary() or None,
             has_existing_claude_md=ctx.has_existing_claude_md,
+            engine=req.engine,
+            model=req.model,
         )
-        manifest = await anyio.to_thread.run_sync(
-            functools.partial(adapter.build_manifest, pack_req, compiler)
-        )
+        manifest = await _build_manifest(pack_req)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(
             "agent pack repo-plan failed",

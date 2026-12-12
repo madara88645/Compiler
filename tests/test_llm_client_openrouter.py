@@ -458,7 +458,7 @@ def test_worker_client_optimize_prompt():
         assert res == "optimized result"
         mock_call.assert_called_once()
         args, _ = mock_call.call_args
-        assert "TARGET: Strict maximum of 100 tokens." in args[0][0]["content"]
+        assert "TARGET: Prefer at most 100 tokens." in args[0][0]["content"]
 
     # 2. Missing key
     client.api_key = "missing_key"

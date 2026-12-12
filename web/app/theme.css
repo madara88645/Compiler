@@ -1,0 +1,162 @@
+/* Core surfaces and semantic colors. Both themes keep the same type scale and spacing. */
+:root {
+    color-scheme: light;
+    --pc-bg: #f5f7fb;
+    --pc-panel: #fff;
+    --pc-sidebar: #fff;
+    --pc-fill: #f3f5f9;
+    --pc-hover: #edf0f7;
+    --pc-line: #e0e5ef;
+    --pc-border: #cdd5e3;
+    --pc-text: #141d32;
+    --pc-copy: #3c4960;
+    --pc-quiet: #5d6b82;
+    --pc-link: #274fcf;
+    --pc-primary: #2459db;
+    --pc-primary-hover: #1b46ba;
+    --pc-indigo: #4945d9;
+    --pc-on-primary: #fff;
+    --pc-selected: #eaf0ff;
+    --pc-focus: #90adfc;
+    --pc-success: #117150;
+    --pc-danger: #b73337;
+    --pc-warning: #8e5006;
+    --pc-series-a: #345fe0;
+    --pc-series-b: #758499;
+    --pc-series-c: #2b908d;
+    --pc-shadow: 0 1px 2px #1c2e5510;
+    --pc-elevation: 0 1px 2px #152b5106, 0 5px 16px -6px #152b5110;
+    --pc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --pc-field: #fff;
+    --pc-overlay: #161e3552;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --pc-bg: #0f121b;
+    --pc-panel: #181c28;
+    --pc-sidebar: #141824;
+    --pc-fill: #212737;
+    --pc-hover: #2b3244;
+    --pc-line: #2c3345;
+    --pc-border: #414b60;
+    --pc-text: #f1f4fc;
+    --pc-copy: #c3ccdd;
+    --pc-quiet: #9faec6;
+    --pc-link: #9cbaff;
+    --pc-primary: #3763d7;
+    --pc-primary-hover: #2a50be;
+    --pc-indigo: #5652da;
+    --pc-selected: #233257;
+    --pc-focus: #446ab6;
+    --pc-success: #75c6ad;
+    --pc-danger: #f29494;
+    --pc-warning: #e5b475;
+    --pc-series-a: #7598ef;
+    --pc-series-b: #abb5c6;
+    --pc-series-c: #65bdb1;
+    --pc-shadow: 0 1px 2px #05080e28;
+    --pc-elevation: 0 6px 18px -6px #0305134a, inset 0 1px 0 #ffffff04;
+    --pc-field: #131722;
+    --pc-overlay: #0009;
+}
+
+/* Map utility colors in the earlier project and review forms onto the same surfaces. */
+:root:not([data-theme="dark"]) .pc-content {
+    --color-black: #dce0e6;
+    --color-white: var(--pc-text);
+    --color-zinc-50: #171b22;
+    --color-zinc-100: #20242b;
+    --color-zinc-200: #29313c;
+    --color-zinc-300: #404958;
+    --color-zinc-400: #566070;
+    --color-zinc-500: #656d79;
+    --color-zinc-600: #747d89;
+    --color-zinc-700: #d9dce3;
+    --color-zinc-800: #e9ebef;
+    --color-zinc-900: #f5f6f8;
+    --color-zinc-950: #fff;
+    --color-gray-100: var(--pc-text);
+    --color-gray-200: var(--pc-copy);
+    --color-gray-300: var(--pc-copy);
+    --color-gray-400: var(--pc-quiet);
+    --color-gray-700: var(--pc-border);
+    --color-gray-800: var(--pc-fill);
+    --color-gray-900: var(--pc-panel);
+    --color-gray-950: var(--pc-bg);
+}
+.pc-content [class*="bg-blue-6"].text-white,
+.pc-content [class*="bg-indigo-6"].text-white,
+.pc-content [class*="bg-emerald-6"].text-white {
+    color: #fff;
+}
+.pc-shell svg {
+    flex-shrink: 0;
+}
+.pc-shell ::selection {
+    background: color-mix(in srgb, var(--pc-series-a) 22%, transparent);
+}
+
+/* Legacy text utilities retain a legible foreground on light surfaces. */
+:root:not([data-theme="dark"]) .pc-content {
+    --color-amber-100: var(--pc-warning);
+    --color-amber-200: var(--pc-warning);
+    --color-amber-300: var(--pc-warning);
+    --color-amber-400: var(--pc-warning);
+    --color-yellow-100: var(--pc-warning);
+    --color-yellow-200: var(--pc-warning);
+    --color-yellow-300: var(--pc-warning);
+    --color-yellow-400: var(--pc-warning);
+    --color-orange-100: var(--pc-warning);
+    --color-orange-200: var(--pc-warning);
+    --color-orange-300: var(--pc-warning);
+    --color-orange-400: var(--pc-warning);
+    --color-red-100: var(--pc-danger);
+    --color-red-200: var(--pc-danger);
+    --color-red-300: var(--pc-danger);
+    --color-red-400: var(--pc-danger);
+    --color-rose-100: var(--pc-danger);
+    --color-rose-200: var(--pc-danger);
+    --color-rose-300: var(--pc-danger);
+    --color-rose-400: var(--pc-danger);
+    --color-green-100: var(--pc-success);
+    --color-green-200: var(--pc-success);
+    --color-green-300: var(--pc-success);
+    --color-green-400: var(--pc-success);
+    --color-emerald-100: var(--pc-success);
+    --color-emerald-200: var(--pc-success);
+    --color-emerald-300: var(--pc-success);
+    --color-emerald-400: var(--pc-success);
+    --color-blue-100: var(--pc-link);
+    --color-blue-200: var(--pc-link);
+    --color-blue-300: var(--pc-link);
+    --color-blue-400: var(--pc-link);
+    --color-indigo-100: var(--pc-link);
+    --color-indigo-200: var(--pc-link);
+    --color-indigo-300: var(--pc-link);
+    --color-indigo-400: var(--pc-link);
+    --color-cyan-100: var(--pc-link);
+    --color-cyan-200: var(--pc-link);
+    --color-cyan-300: var(--pc-link);
+    --color-cyan-400: var(--pc-link);
+    --color-purple-100: var(--pc-link);
+    --color-purple-200: var(--pc-link);
+    --color-purple-300: var(--pc-link);
+    --color-purple-400: var(--pc-link);
+    --color-teal-100: var(--pc-link);
+    --color-teal-200: var(--pc-link);
+    --color-teal-300: var(--pc-link);
+    --color-teal-400: var(--pc-link);
+    --color-violet-100: var(--pc-link);
+    --color-violet-200: var(--pc-link);
+    --color-violet-300: var(--pc-link);
+    --color-violet-400: var(--pc-link);
+    --color-sky-100: var(--pc-link);
+    --color-sky-200: var(--pc-link);
+    --color-sky-300: var(--pc-link);
+    --color-sky-400: var(--pc-link);
+    --color-neutral-300: var(--pc-copy);
+    --color-neutral-400: var(--pc-quiet);
+    --color-neutral-700: var(--pc-border);
+    --color-neutral-800: var(--pc-fill);
+    --color-neutral-900: var(--pc-panel);
+}

@@ -1,4 +1,5 @@
 import os
+from copy import copy
 import json
 import logging
 import re
@@ -18,7 +19,13 @@ from openai import OpenAI, APIError
 from .schemas import WorkerResponse, QualityReport, LLMFixResponse
 from .skill_output_fidelity import build_output_fidelity_guidance
 from app.heuristics.security import scan_text
-from app.llm.openrouter_models import is_openrouter_url, prepare_openrouter_model
+from app.llm.connections import connections
+from app.llm.inference import generate_text
+from app.llm.openrouter_models import (
+    has_openrouter_key,
+    is_openrouter_url,
+    prepare_openrouter_model,
+)
 
 OPENROUTER_DEFAULT_MODEL = "openai/gpt-oss-20b"
 OPENROUTER_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
@@ -296,7 +303,9 @@ class WorkerClient:
         base_url: Optional[str] = None,
         model: Optional[str] = None,
     ):
-        self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY") or "missing_key"
+        self.api_key = (
+            api_key or os.environ.get("OPENROUTER_API_KEY") or ""
+        ).strip() or "missing_key"
         self.base_url = base_url or os.environ.get("OPENROUTER_BASE_URL") or DEFAULT_BASE_URL
         self.model = model or os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
         default_headers = self._build_default_headers()
@@ -386,7 +395,7 @@ class WorkerClient:
             executor.shutdown(wait=not timed_out, cancel_futures=timed_out)
 
     def _is_openrouter_request(self) -> bool:
-        return "openrouter.ai" in (self.base_url or "").lower()
+        return is_openrouter_url(self.base_url or "")
 
     def _supports_swarm_reasoning_control(self, model: Optional[str] = None) -> bool:
         """Return whether the configured model has a verified swarm effort control."""
@@ -400,6 +409,22 @@ class WorkerClient:
             return self.system_prompt
         # Conservative by default. If the conservative file is missing, fall back to worker_v1.md
         return self.system_prompt_conservative or self.system_prompt
+
+    def _configured_for(self, model: str | None) -> bool:
+        if "::" in (model or self.model):
+            return (model or self.model) in connections.routes()
+        return has_openrouter_key(self.api_key)
+
+    @property
+    def is_configured(self) -> bool:
+        return self._configured_for(self.model)
+
+    def for_model(self, identifier: str) -> "WorkerClient":
+        """Bind a single request without changing the process-wide compiler."""
+        connections.resolve(identifier)
+        worker = copy(self)
+        worker.model = identifier
+        return worker
 
     def _call_api(
         self,
@@ -419,6 +444,19 @@ class WorkerClient:
         into that dict in place, giving each caller its own request-scoped copy
         instead of mutating shared worker state.
         """
+        # Resolve again at send time in case a local connection was removed.
+        identifier = model_override or self.model
+        if "::" in identifier:
+            return generate_text(
+                connections.resolve(identifier),
+                messages,
+                max_tokens=max_tokens,
+                json_mode=json_mode,
+                timeout=request_timeout_seconds or HARD_TIMEOUT_SECONDS,
+                usage=usage_sink,
+            )
+        if not self._configured_for(identifier):
+            raise RuntimeError("OpenRouter access is not configured.")
         logger.debug("Connecting to LLM service at %s", self.base_url)
 
         kwargs = {
@@ -480,8 +518,8 @@ class WorkerClient:
                 raise ValueError("Empty response from LLM Service")
             return content
         except Exception as e:
-            logger.debug("LLM API call failed: %s", e)
-            raise e
+            logger.debug("LLM API call failed: %s", type(e).__name__)
+            raise
 
     def _tagged_block(self, tag: str, content: str) -> str:
         safe_content = content.replace("]]>", "]]]]><![CDATA[>")
@@ -500,9 +538,12 @@ class WorkerClient:
         if isinstance(repo_context, dict):
             repo_context_block = self._render_repo_context_block(repo_context) + "\n\n"
 
+        serialized = json.dumps(runtime_payload, ensure_ascii=False, indent=2).replace(
+            "]]>", "]]]]><![CDATA[>"
+        )
         return (
             f"{repo_context_block}<runtime_context>\n"
-            f"<context_json><![CDATA[\n{json.dumps(runtime_payload, ensure_ascii=False, indent=2)}\n]]></context_json>\n"
+            f"<context_json><![CDATA[\n{serialized}\n]]></context_json>\n"
             "</runtime_context>"
         )
 
@@ -620,7 +661,7 @@ class WorkerClient:
         mode: Optional[str] = None,
     ) -> WorkerResponse:
         """Compile user text into structured prompt components."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         resolved_mode = self._resolve_mode(mode)
@@ -692,7 +733,7 @@ class WorkerClient:
 
     def analyze_prompt(self, user_text: str) -> QualityReport:
         """Analyze prompt quality and return score/feedback."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.coach_prompt:
@@ -717,27 +758,32 @@ class WorkerClient:
         return QualityReport.model_validate_json(content)
 
     def optimize_prompt(
-        self, user_text: str, max_tokens: int = None, max_chars: int = None
+        self,
+        user_text: str,
+        max_tokens: int = None,
+        max_chars: int = None,
+        *,
+        model_override: str | None = None,
     ) -> tuple[str, Optional[Dict[str, Any]]]:
         """Optimize prompt for token usage directly via Worker LLM.
 
         Returns ``(optimized_text, usage_dict_or_none)``; usage is request-scoped
         so concurrent callers never see each other's token counts.
         """
-        if self.api_key == "missing_key":
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.optimizer_prompt:
             # Fallback if file missing
-            self.optimizer_prompt = "You are a specialized Prompt Optimizer. Your goal is to reduce token usage by at least 20% while preserving the exact intent, core constraints, and variables. Remove fluff, conversational filler, and redundancy. Return ONLY the optimized prompt text."
+            self.optimizer_prompt = "You are a specialized Prompt Optimizer. Your goal is to remove redundant wording while preserving the exact intent, core constraints, and variables. Remove fluff, conversational filler, and redundancy. Return ONLY the optimized prompt text."
 
         # Dynamically append constraints
         sys_prompt = self.optimizer_prompt
         constraints = []
         if max_tokens:
-            constraints.append(f"TARGET: Strict maximum of {max_tokens} tokens.")
+            constraints.append(f"TARGET: Prefer at most {max_tokens} tokens.")
         if max_chars:
-            constraints.append(f"TARGET: Strict maximum of {max_chars} characters.")
+            constraints.append(f"TARGET: Prefer at most {max_chars} characters.")
 
         if constraints:
             sys_prompt += "\n\n" + "\n".join(constraints)
@@ -748,7 +794,7 @@ class WorkerClient:
         ]
 
         usage_sink: Dict[str, Any] = {}
-        api_max_tokens = max_tokens if max_tokens else 2048
+        api_max_tokens = min(8192, max(2048, (max_tokens or 0) + 256))
         try:
             content = self._call_api_with_timeout(
                 messages,
@@ -756,6 +802,8 @@ class WorkerClient:
                 timeout_seconds=COACH_TIMEOUT_SECONDS,
                 json_mode=False,
                 usage_sink=usage_sink,
+                reject_truncated=True,
+                model_override=model_override,
             )
             return content.strip(), (usage_sink or None)
         except FuturesTimeoutError:
@@ -765,7 +813,7 @@ class WorkerClient:
 
     def fix_prompt(self, user_text: str) -> LLMFixResponse:
         """Auto-fix prompt using LLM Editor."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.editor_prompt:
@@ -790,13 +838,18 @@ class WorkerClient:
         return LLMFixResponse.model_validate_json(content)
 
     def optimize_prompt_english_variant(
-        self, user_text: str, max_tokens: int = None, max_chars: int = None
+        self,
+        user_text: str,
+        max_tokens: int = None,
+        max_chars: int = None,
+        *,
+        model_override: str | None = None,
     ) -> tuple[str, Optional[Dict[str, Any]]]:
         """Create an optional compact English variant without replacing the main optimized prompt.
 
         Returns ``(english_text, usage_dict_or_none)``.
         """
-        if self.api_key == "missing_key":
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         sys_prompt = (
@@ -811,9 +864,9 @@ class WorkerClient:
 
         constraints = []
         if max_tokens:
-            constraints.append(f"TARGET: Strict maximum of {max_tokens} tokens.")
+            constraints.append(f"TARGET: Prefer at most {max_tokens} tokens.")
         if max_chars:
-            constraints.append(f"TARGET: Strict maximum of {max_chars} characters.")
+            constraints.append(f"TARGET: Prefer at most {max_chars} characters.")
         if constraints:
             sys_prompt += "\n\n" + "\n".join(constraints)
 
@@ -826,7 +879,7 @@ class WorkerClient:
         ]
 
         usage_sink: Dict[str, Any] = {}
-        api_max_tokens = max_tokens if max_tokens else 2048
+        api_max_tokens = min(8192, max(2048, (max_tokens or 0) + 256))
         try:
             content = self._call_api_with_timeout(
                 messages,
@@ -834,6 +887,8 @@ class WorkerClient:
                 timeout_seconds=COACH_TIMEOUT_SECONDS,
                 json_mode=False,
                 usage_sink=usage_sink,
+                reject_truncated=True,
+                model_override=model_override,
             )
             return content.strip(), (usage_sink or None)
         except FuturesTimeoutError:
@@ -845,7 +900,7 @@ class WorkerClient:
 
     def expand_query_intent(self, user_text: str) -> Dict[str, Any]:
         """Expand user query into semantic search terms."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             return {"queries": [user_text]}
 
         prompt_path = PROMPTS_DIR / "query_expansion.md"
@@ -873,15 +928,43 @@ class WorkerClient:
             logger.debug("Query expansion failed: %s", e)
             return {"queries": [user_text]}
 
+    def author_instructions(
+        self,
+        brief: str,
+        *,
+        model: str,
+        references: list[str],
+        usage: dict,
+    ) -> str:
+        """Send one bounded brief. The legacy function/schema prompts are separate."""
+        system = self._load_prompt(PROMPTS_DIR / "authoring.md")
+        if not system or not self._configured_for(model):
+            raise RuntimeError("Instruction authoring is not configured.")
+        request = self._tagged_block("generator_request", brief)
+        if references:
+            request += "\n" + self._tagged_block(
+                "reference_material", json.dumps(references, ensure_ascii=False)
+            )
+        return self._call_api_with_timeout(
+            [{"role": "system", "content": system}, {"role": "user", "content": request}],
+            model_override=model,
+            max_tokens=4000,
+            timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+            json_mode=False,
+            reject_truncated=True,
+            usage_sink=usage,
+        )
+
     def generate_agent(
         self,
         user_text: str,
         context: Optional[Dict[str, Any]] = None,
         multi_agent: bool = False,
         include_example_code: bool = False,
+        model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Agent system prompt."""
-        if self.api_key == "missing_key":
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if multi_agent:
@@ -940,10 +1023,11 @@ class WorkerClient:
                 messages,
                 max_tokens=4000,
                 timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+                **({"model_override": model_override} if model_override else {}),
                 json_mode=False,
                 reasoning_effort=(
                     SWARM_REASONING_EFFORT
-                    if multi_agent and self._supports_swarm_reasoning_control()
+                    if multi_agent and self._supports_swarm_reasoning_control(model_override)
                     else None
                 ),
                 reject_truncated=True,
@@ -979,9 +1063,10 @@ class WorkerClient:
         user_text: str,
         context: Optional[Dict[str, Any]] = None,
         include_example_code: bool = False,
+        model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Skill definition."""
-        if self.api_key == "missing_key":
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
         system_prompt = self._skill_prompt(include_example_code)
 
@@ -1039,6 +1124,7 @@ class WorkerClient:
                 messages,
                 max_tokens=3000,
                 timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+                **({"model_override": model_override} if model_override else {}),
                 json_mode=False,
                 reject_truncated=True,
             )

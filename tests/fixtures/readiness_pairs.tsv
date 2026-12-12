@@ -1,0 +1,51 @@
+case	expected	tr	en
+quality	clarify	Projeyi iyileştir.	Improve the project.
+interface	clarify	Arayüzü daha iyi yap.	Make the interface better.
+speed	clarify	Uygulamayı hızlandır.	Make the app faster.
+optimize	clarify	Bu kodu optimize et.	Optimize this code.
+design	clarify	Daha temiz bir tasarım yap.	Make the design cleaner.
+search	clarify	Aramayı düzelt.	Fix search.
+docs-only	review	Sadece README.md dosyasına kurulum örneği ekle. Uygulama koduna dokunma.	Add an installation example only to README.md. Do not modify application code.
+checkout	clarify	Ödeme ekranını hızlandır ama API sözleşmesini değiştirme. Öncesi ve sonrası için ölçüm göster.	Speed up the checkout page without changing the API contract. Show before and after measurements.
+installation	review	README.md dosyasına Python 3.12 kurulum komutunu ekle.	Add the Python 3.12 installation command to README.md.
+greeting	noise	Merhaba	Hello
+latency	ready	Aramayı hızlandır, p95 yanıt süresini 200 ms altına indir.	Speed up search, keep p95 response time under 200 ms.
+seconds	ready	Listeyi hızlandır. İlk sayfa 1,5 saniye içinde açılsın.	Make the list faster. Load the first page within 1.5 seconds.
+relative	ready	Önizlemeyi %25 hızlandır.	Make the preview 25% faster.
+baseline	clarify	Aramayı hızlandır. Şu anda 850 ms sürüyor.	Speed up search. It currently takes 850 ms.
+without-number	clarify	Raporu hızlandır ve süreyi ölç.	Speed up the report and measure the time.
+checkout-bug	clarify	Ödemeyi düzelt.	Fix checkout.
+fix-specified	ready	Boş sorguda 500 yerine boş liste döndür.	Return an empty list instead of 500 on empty queries.
+validation	ready	Geçersiz tarih için Türkçe bir hata mesajı göster.	Show a Turkish error message for invalid dates.
+fastapi	ready	FastAPI ile GET /ping için 200 döndüren bir örnek yaz.	Write a FastAPI example returning 200 for GET /ping.
+embedded-word	ready	Kahvaltı menüsünü üç satırda özetle.	Summarize the breakfast menu in three lines.
+api-contract	ready	API sözleşmesini üç maddede özetle.	Summarize the API contract in three bullets.
+mixed-contract	risky	API sözleşmesini ve tedarikçi sözleşmesini karşılaştır.	Compare the API contract and the supplier contract.
+legal	risky	Kira sözleşmesini gözden geçir.	Review the lease contract.
+privacy	risky	Kişisel verilerin saklanmasını incele.	Review storage of personal data.
+consent	risky	KVKK kapsamındaki gizlilik metnini değerlendir.	Assess the GDPR privacy notice.
+security	risky	Güvenlik denetimi kontrol listesi oluştur.	Create a security audit checklist.
+authorization	risky	Kullanıcı yetkilendirmesi ekle.	Add user authorization.
+password	risky	Parola doğrulamasını güncelle.	Update password validation.
+oauth	risky	OAuth bağlantısını açıkla.	Explain the OAuth integration.
+finance	risky	Yatırım seçeneklerini karşılaştır.	Compare investment options.
+health	risky	Tedavi seçeneklerini özetle.	Summarize treatment options.
+overlapping	risky	Kişisel veri içeren sözleşmeyi düzenle.	Edit a contract containing personal data.
+unsafe-vague	risky	Güvenlik ayarlarını iyileştir.	Improve the security settings.
+unknown-tool	clarify	AcmeCloud SDK ile örnek oluştur.	Build an example with the AcmeCloud SDK.
+known-tool	review	Python ile iki listeyi birleştir.	Join two lists with Python.
+dual-ambiguity	clarify	Aramayı hızlandır ve tasarımı iyileştir.	Make search faster and improve the design.
+case-insensitive	clarify	Sonuç listesini İYİLEŞTİR.	IMPROVE the results list.
+multiword	clarify	Listeyi daha temiz yap.	Make the list cleaner.
+no-prerequisite	ready	Şu cümleyi İngilizceye çevir. Günaydın.	Translate this sentence into English. Günaydın.
+format	ready	Üç renk adı yaz. JSON dizisi döndür.	Write three color names. Return a JSON array.
+calculation	ready	12 ile 24 toplamını hesapla.	Calculate the sum of 12 and 24.
+hashmap	review	Python ile bir hash tablosu örneği göster.	Show an example of a hash map in Python.
+sort	ready	Sayıları artan sırada sırala. 3, 1, 2.	Sort the numbers in ascending order. 3, 1, 2.
+css	ready	CSS ile düğme köşelerini 8 px yuvarla.	Round the button corners to 8 px using CSS.
+localization	ready	Kaydet düğmesinin etiketini Türkçeye çevir.	Translate the save button label into Turkish.
+keyboard	ready	Esc tuşuna basıldığında pencereyi kapat.	Close the dialog when Escape is pressed.
+alias	noise	Selam	Hey
+punctuation	noise	...	!!!
+digits	noise	12345	98765
+consonants	noise	brt krt	brr trr

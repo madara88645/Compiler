@@ -3,21 +3,19 @@
 import random
 from typing import Optional, List
 
-from app.search_history import get_search_history_manager
 from app.favorites import get_favorites_manager
 from app.templates_manager import get_templates_manager
-from app.snippets import get_snippets_manager
 
 
 class QuickActions:
     """Provides quick action utilities."""
 
-    def __init__(self):
-        """Initialize quick actions."""
-        self.search_history = get_search_history_manager()
-        self.favorites_mgr = get_favorites_manager()
-        self.templates_mgr = get_templates_manager()
-        self.snippets_mgr = get_snippets_manager()
+    def __init__(self, *, search_history=None, favorites=None, templates=None, snippets=None):
+        """Use built-in managers and allow optional stores supplied by the caller."""
+        self.search_history = search_history
+        self.favorites_mgr = get_favorites_manager() if favorites is None else favorites
+        self.templates_mgr = get_templates_manager() if templates is None else templates
+        self.snippets_mgr = snippets
 
     def get_last_search(self) -> Optional[dict]:
         """Get the last search query and details.
@@ -25,6 +23,8 @@ class QuickActions:
         Returns:
             Dictionary with query, result_count, timestamp, etc. or None if no history
         """
+        if self.search_history is None:
+            return None
         recent = self.search_history.get_recent(limit=1)
         if not recent:
             return None
@@ -98,6 +98,8 @@ class QuickActions:
         Returns:
             Snippet dictionary or None if no snippets exist
         """
+        if self.snippets_mgr is None:
+            return None
         snippets = self.snippets_mgr.get_all()
         if not snippets:
             return None
@@ -134,7 +136,7 @@ class QuickActions:
             available_types = []
             if self.templates_mgr.list_templates():
                 available_types.append("template")
-            if self.snippets_mgr.get_all():
+            if self.snippets_mgr is not None and self.snippets_mgr.get_all():
                 available_types.append("snippet")
 
             if not available_types:

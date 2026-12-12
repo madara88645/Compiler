@@ -87,10 +87,10 @@ export type CompileResponse = {
   user_prompt: string;
   plan: string;
   expanded_prompt: string;
-  system_prompt_v2?: string;
-  user_prompt_v2?: string;
-  plan_v2?: string;
-  expanded_prompt_v2?: string;
+  system_prompt_v2?: string | null;
+  user_prompt_v2?: string | null;
+  plan_v2?: string | null;
+  expanded_prompt_v2?: string | null;
   ir: CompileIr;
   ir_v2?: CompileIr;
   processing_ms: number;
@@ -106,6 +106,7 @@ export type CompileResponse = {
 export type CompileMode = "conservative" | "default";
 
 export type CompileRequest = {
+  model?: string;
   text: string;
   diagnostics: boolean;
   trace?: boolean;
@@ -176,6 +177,7 @@ export type GitHubRepoContextPayload = {
 };
 
 export type GeneratorExampleCodeMetadata = {
+  authoring?: import("../authoring").AuthoringReport | null;
   example_code_requested: boolean;
   example_code_present: boolean;
   example_code_warning: string | null;

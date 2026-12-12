@@ -3,7 +3,10 @@ class FavoritesManager:
         self.entries = []
 
     def get_by_id(self, item_id):
-        return None
+        return next((entry for entry in self.entries if entry.id == item_id), None)
+
+    def get_all(self):
+        return list(self.entries)
 
 
 _mgr = None
