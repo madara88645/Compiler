@@ -13,8 +13,8 @@ export type PullResult = {
     matching?: number[];
     behind?: number | null;
     anchors?: Record<string, string>;
-    diffIds?:Record<string,string>;
-    removedDefinitions?:{path:string;symbol:string;line:number|null}[];
+    diffIds?: Record<string, string>;
+    removedDefinitions?: { path: string; symbol: string; line: number | null }[];
     number: number;
     title: string;
     head: string | null;
@@ -29,10 +29,13 @@ export type PullResult = {
     related: { number: number; path: string; sameEdit: boolean }[];
 };
 export type Queue = { repository: string | null; more: boolean; results: PullResult[] };
-export function diffUrl(repo:string|null,pull:PullResult,path:string,anchor?:string){
-    const id=pull.diffIds?.[path];
-    if(!repo||!id||!/^[a-f0-9]{64}$/.test(id))return null;
-    const line=typeof anchor==="string"&&/^[+-][1-9]\d*$/.test(anchor)?(anchor[0]==="-"?"L":"R")+anchor.slice(1):"";
+export function diffUrl(repo: string | null, pull: PullResult, path: string, anchor?: string) {
+    const id = pull.diffIds?.[path];
+    if (!repo || !id || !/^[a-f0-9]{64}$/.test(id)) return null;
+    const line =
+        typeof anchor === "string" && /^[+-][1-9]\d*$/.test(anchor)
+            ? (anchor[0] === "-" ? "L" : "R") + anchor.slice(1)
+            : "";
     return `https://github.com/${repo}/pull/${pull.number}/files#diff-${id}${line}`;
 }
 export type Activity = {
@@ -156,10 +159,15 @@ export function reviewSummary(
         list("Out of scope", outside.join("\n")),
         list("Acceptance evidence", criteria.join("\n")),
         list("Review signals", pull.reasons.join("\n")),
-        list("Removed definitions to verify",(pull.removedDefinitions??[]).map(({path,symbol,line})=>{
-          const link=diffUrl(repo??null,pull,path,line?"-"+line:undefined);
-          return [symbol,path,line?"old line "+line:"",link].filter(Boolean).join(" · ");
-        }).join("\n")),
+        list(
+            "Removed definitions to verify",
+            (pull.removedDefinitions ?? [])
+                .map(({ path, symbol, line }) => {
+                    const link = diffUrl(repo ?? null, pull, path, line ? "-" + line : undefined);
+                    return [symbol, path, line ? "old line " + line : "", link].filter(Boolean).join(" · ");
+                })
+                .join("\n"),
+        ),
         followUp.length
             ? list("Follow-up", followUp.join("\n"))
             : "## Follow-up\nReview the diff and evidence before making a decision.",

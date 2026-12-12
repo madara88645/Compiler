@@ -10,6 +10,7 @@ import {
     type Observations,
     type Skill,
 } from "./experiment";
+import { validProfile } from "./agents";
 
 export type Contract = {
     goal: string;
@@ -91,7 +92,8 @@ function validSetup(input: Experiment) {
         typeof input.sweep === "boolean" &&
         (input.pairSkills === undefined || typeof input.pairSkills === "boolean") &&
         (input.nativeSkills === undefined || typeof input.nativeSkills === "boolean") &&
-        [25, 50, 75].includes(input.excerpt ?? 50)
+        (input.agentProfile === undefined || validProfile(input.agentProfile)) &&
+        [25, 50, 75, "all"].includes(input.excerpt ?? 50)
     );
 }
 function validRecord(r: RecordItem): boolean {
@@ -118,7 +120,7 @@ function validRecord(r: RecordItem): boolean {
         Array.isArray(observations) ||
         (r.payload.origin !== undefined && !validWorkspace(r.payload.origin)) ||
         (r.payload.live !== undefined && typeof r.payload.live !== "boolean") ||
-        (r.payload.live && input.nativeSkills)
+        (r.payload.live && (input.nativeSkills || input.agentProfile))
     )
         return false;
     const ids = new Set(trials(input).map((t) => t.id));
@@ -224,7 +226,12 @@ export function takeBridge(to: Bridge["to"]): Bridge | null {
     if (value?.to !== to) return null;
     if (value.to === "lab") {
         const i = value.input;
-        if (!validSetup(i) || (value.origin !== undefined && !validWorkspace(value.origin))) return null;
+        if (
+            !validSetup(i) ||
+            (i.agentProfile && value.live) ||
+            (value.origin !== undefined && !validWorkspace(value.origin))
+        )
+            return null;
         if (
             value.observations &&
             !validRecord({

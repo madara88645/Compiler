@@ -145,9 +145,9 @@ describe("agentic coding generator project context", () => {
     const payload = JSON.parse(String(apiJsonMock.mock.calls[0]?.[1]?.body));
     expect(apiJsonMock.mock.calls[0]?.[0]).toBe("/agent-generator/generate");
     expect(payload.description).toContain(description);
-    expect(payload.description).toContain("Project context (background for this task):");
-    expect(payload.description).toContain("Name: Alpha");
-    expect(payload.description).toContain("Stack: Next.js + FastAPI");
+    expect(payload.description).toBe(description);
+    expect(payload.project_notes).toContain("Name: Alpha");
+    expect(payload.project_notes).toContain("Stack: Next.js + FastAPI");
   });
 
   it("appends the attached project brief to the skill description at the existing endpoint", async () => {
@@ -169,8 +169,8 @@ describe("agentic coding generator project context", () => {
     const payload = JSON.parse(String(options.body));
     expect(path).toBe("/skills-generator/generate");
     expect(payload.description).toContain(description);
-    expect(payload.description).toContain("Project context (background for this task):");
-    expect(payload.description).toContain("Goal: Ship a useful project brief flow.");
+    expect(payload.description).toBe(description);
+    expect(payload.project_notes).toContain("Goal: Ship a useful project brief flow.");
   });
 
   it("appends the attached project brief to the pack goal at the existing endpoint", async () => {

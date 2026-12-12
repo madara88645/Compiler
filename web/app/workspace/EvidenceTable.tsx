@@ -33,7 +33,7 @@ export default function EvidenceTable({
                             <th>Range</th>
                             <th>+ / = / −</th>
                             <th>Input Δ</th>
-                            <th>Skill use</th>
+                            <th>Observed use</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -95,11 +95,11 @@ export default function EvidenceTable({
                 </table>
             </div>
             <p className="st-muted">
-                Each original prompt counts once using its latest complete snapshot. Expand a skill to check
+                Each original prompt counts once using its latest complete snapshot. Expand a file to check
                 its exact version. Input Δ estimates the average change in tokens per trial, counting whole
-                files. Skill use counts trials where a trace indicates at least one skill ran, out of trials
-                with evidence. Unknown trials stay separate. Results depend on the selected tasks, checks and
-                agent settings.
+                files. Observed use counts traces showing a skill ran or an agent was delegated work, out of
+                trials with evidence. Unknown trials stay separate. Results depend on the selected tasks,
+                checks and agent settings.
             </p>
         </details>
     );

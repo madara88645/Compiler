@@ -44,6 +44,11 @@ describe("Benchmark page", () => {
         vi.mocked(useAvailability).mockReturnValue(false);
         try {
             render(<BenchmarkPage />);
+            expect(screen.getByRole("button", { name: "Recorded replies" })).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            );
+            fireEvent.click(screen.getByRole("button", { name: "Worked example" }));
             expect(screen.getByLabelText("Model")).toHaveValue("mock");
             fireEvent.click(screen.getByRole("button", { name: /Run Benchmark/ }));
             expect(apiJsonMock).not.toHaveBeenCalled();
@@ -138,10 +143,45 @@ describe("Benchmark page", () => {
         expect(JSON.parse(String(options?.body))).toEqual({
             text: "Write a safer onboarding checklist.",
             model: "openai/gpt-oss-20b",
+            judge_model: "openai/gpt-5.6-luna",
         });
 
         expect(await screen.findByText("Benchmark complete (4321ms)")).toBeTruthy();
         expect(screen.getByText("COMPILED PROMPT")).toBeTruthy();
+    });
+
+    it("requests a second blind judgment only on opt-in and warns if the order changes the winner", async () => {
+        apiJsonMock.mockResolvedValueOnce({
+            version: 2,
+            judge_method: "llm",
+            compiled_prompt: "Compiled version",
+            raw_output: "Raw answer",
+            compiled_output: "Compiled answer",
+            metrics: {
+                safety: { raw: 6, compiled: 6 },
+                clarity: { raw: 6, compiled: 6 },
+                conciseness: { raw: 6, compiled: 6 },
+            },
+            processing_ms: 4000,
+            winner: "tie",
+            improvement_score: 0,
+            order_check: "disagreement",
+            order_deltas: [1, -1],
+            evaluation_note: "Opposite preferences. Review manually.",
+        });
+        render(<BenchmarkPage />);
+        fireEvent.change(screen.getByLabelText("Benchmark prompt input"), {
+            target: { value: "Summarize the attached review." },
+        });
+        fireEvent.click(screen.getByLabelText("Check both answer orders"));
+        expect(screen.getByText(/Up to four billable/)).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: /Run Benchmark/i }));
+        expect(await screen.findByText("ORDER SENSITIVE")).toBeVisible();
+        expect(screen.getByText(/Order 1 · \+1\.00/)).toBeVisible();
+        expect(JSON.parse(String(apiJsonMock.mock.calls[0][1]?.body))).toMatchObject({
+            reverse_order_check: true,
+        });
+        expect(screen.getByText("Opposite preferences. Review manually.")).toBeVisible();
     });
 
     it("offers a mock-engine fallback when the real-model request fails for auth reasons", async () => {
@@ -159,7 +199,7 @@ describe("Benchmark page", () => {
 
         expect(await screen.findByText("Cloud Benchmark Unavailable")).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: "Switch to Mock Engine (Demo Trial)" }));
+        fireEvent.click(screen.getByRole("button", { name: "View worked example" }));
 
         expect(screen.getByText("Ready")).toBeTruthy();
         expect(screen.queryByText("Cloud Benchmark Unavailable")).toBeNull();

@@ -41,7 +41,7 @@ describe("Agent Lab", () => {
         expect(await screen.findByText("0 / 8 scored")).toBeVisible();
         expect(screen.queryByText("Sample data")).toBeNull();
         expect(screen.getByText("Estimated input tokens")).toBeVisible();
-        expect(screen.getByRole("button",{name:"Show chart"})).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Show chart" })).toBeDisabled();
         expect(screen.queryByText("100%")).toBeNull();
         click("Guide");
         expect(screen.getByText("Ajanlar nasıl karşılaştırılır?")).toBeVisible();
@@ -89,35 +89,35 @@ describe("Agent Lab", () => {
         expect(screen.getByLabelText("Compiled variant")).toHaveValue("");
     });
 
-    it("keeps blind decisions with the right reply without displaying target or treatment",async()=>{
-        render(<LabPage/>);
+    it("keeps blind decisions with the right reply without displaying target or treatment", async () => {
+        render(<LabPage />);
         click("Compiler task");
         click("Record outputs");
-        change("Agent output","First response body");
-        change("Choose a trial","a1.raw.1");
-        change("Agent output","Second response body");
+        change("Agent output", "First response body");
+        change("Choose a trial", "a1.raw.1");
+        change("Agent output", "Second response body");
         click("Close dialog");
         click("Blind review");
-        const dialog=screen.getByRole("dialog");
+        const dialog = screen.getByRole("dialog");
         expect(dialog).not.toHaveTextContent(/Claude Code|Codex|Prompt only|Context \+ skills/);
-        const first=within(dialog).getByText(/response body/).textContent;
-        const pass=within(dialog).getAllByRole("button",{name:"Pass"})[0];
+        const first = within(dialog).getByText(/response body/).textContent;
+        const pass = within(dialog).getAllByRole("button", { name: "Pass" })[0];
         fireEvent.click(pass);
-        expect(pass).toHaveAttribute("aria-pressed","true");
+        expect(pass).toHaveAttribute("aria-pressed", "true");
         fireEvent.click(pass);
-        expect(pass).toHaveAttribute("aria-pressed","false");
+        expect(pass).toHaveAttribute("aria-pressed", "false");
         fireEvent.click(pass);
         click("Next response");
-        const second=within(dialog).getByText(/response body/).textContent;
+        const second = within(dialog).getByText(/response body/).textContent;
         expect(first).not.toBe(second);
-        fireEvent.click(within(dialog).getAllByRole("button",{name:"Fail"})[0]);
+        fireEvent.click(within(dialog).getAllByRole("button", { name: "Fail" })[0]);
         click("Show results");
         click("Save");
-        const [saved]=readRecords();
-        if(saved.kind!=="run")throw Error("Expected experiment");
-        const ratings=Object.values(saved.payload.observations);
-        expect(ratings.find(o=>o.output===first)?.decisions).toEqual({2:true});
-        expect(ratings.find(o=>o.output===second)?.decisions).toEqual({2:false});
+        const [saved] = readRecords();
+        if (saved.kind !== "run") throw Error("Expected experiment");
+        const ratings = Object.values(saved.payload.observations);
+        expect(ratings.find((o) => o.output === first)?.decisions).toEqual({ 2: true });
+        expect(ratings.find((o) => o.output === second)?.decisions).toEqual({ 2: false });
     });
 
     it("requires confirmation, stops at the first failure and resumes with only remaining calls", async () => {
@@ -154,16 +154,26 @@ describe("Agent Lab", () => {
         expect(calls[2]).not.toBe(calls[0]);
     });
 
-    it("accounts for revised prompts, boundaries, excerpts and native or inline skills",()=>{
-        for(const nativeSkills of [true,false]){
-          const input={...compilerTask(),compiled:"Short revision",boundaries:"Do not edit.",sweep:true,nativeSkills};
-          const rows=report(input,{})[0].rows;
-          const parts=inputBreakdown(rows);
-          expect(parts.map(p=>p.parts.reduce((a,b)=>a+b))).toEqual(rows.map(r=>r.estimate));
-          expect(parts.every(p=>p.parts.every(n=>n>=0))).toBe(true);
-          expect(parts.find(p=>p.id==="skills")?.parts[1]).toBe(0);
-          expect(parts.find(p=>p.id==="excerptFull")?.parts[1]).toBeLessThan(parts.find(p=>p.id==="full")!.parts[1]);
-          expect(parts.find(p=>p.id==="full")?.parts[0]).toBe(parts.find(p=>p.id==="compiled")!.total);
+    it("accounts for revised prompts, boundaries, excerpts and native or inline skills", () => {
+        for (const nativeSkills of [true, false]) {
+            const input = {
+                ...compilerTask(),
+                compiled: "Short revision",
+                boundaries: "Do not edit.",
+                sweep: true,
+                nativeSkills,
+            };
+            const rows = report(input, {})[0].rows;
+            const parts = inputBreakdown(rows);
+            expect(parts.map((p) => p.parts.reduce((a, b) => a + b))).toEqual(rows.map((r) => r.estimate));
+            expect(parts.every((p) => p.parts.every((n) => n >= 0))).toBe(true);
+            expect(parts.find((p) => p.id === "skills")?.parts[1]).toBe(0);
+            expect(parts.find((p) => p.id === "excerptFull")?.parts[1]).toBeLessThan(
+                parts.find((p) => p.id === "full")!.parts[1],
+            );
+            expect(parts.find((p) => p.id === "full")?.parts[0]).toBe(
+                parts.find((p) => p.id === "compiled")!.total,
+            );
         }
     });
     it("prices only the selected trials and leaves unknown models unpriced", () => {

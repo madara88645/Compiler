@@ -20,13 +20,24 @@ import { skillFiles } from "./skillFiles";
 
 const task = (): Experiment => ({ ...example(), agents: ["Codex", "Claude Code"] });
 
-it("keeps ratings and trace on unchanged incremental imports only",()=>{
-    const prior={source:"recorded" as const,output:"old",decisions:{0:true},skillUse:"used" as const,skillEvidence:"log 44",cost:0.9};
-    const incoming={source:"recorded" as const,output:"new"};
-    const saved=mergeReplies({a:prior,b:prior,c:prior},{
-      a:{...incoming,output:"old",skillUse:"unknown",skillEvidence:"",ms:400},b:incoming,
-    });
-    expect(saved.a).toEqual({...prior,ms:400});
+it("keeps ratings and trace on unchanged incremental imports only", () => {
+    const prior = {
+        source: "recorded" as const,
+        output: "old",
+        decisions: { 0: true },
+        skillUse: "used" as const,
+        skillEvidence: "log 44",
+        cost: 0.9,
+    };
+    const incoming = { source: "recorded" as const, output: "new" };
+    const saved = mergeReplies(
+        { a: prior, b: prior, c: prior },
+        {
+            a: { ...incoming, output: "old", skillUse: "unknown", skillEvidence: "", ms: 400 },
+            b: incoming,
+        },
+    );
+    expect(saved.a).toEqual({ ...prior, ms: 400 });
     expect(saved.b).toEqual(incoming);
     expect(saved.c).toEqual(prior);
 });
@@ -250,5 +261,76 @@ describe("portable trials", () => {
                 JSON.stringify({ ...original, trials: [original.trials[0], original.trials[0]] }),
             ),
         ).toThrow();
+    });
+});
+
+describe("context amount and paired comparisons", () => {
+    it("compares successive excerpts at fixed skill settings and pairs each repeat", () => {
+        const input: Experiment = {
+            ...task(),
+            context: "abc def ghi jkl ",
+            checks: "alpha\nbeta",
+            compiled: "fixed",
+            sweep: true,
+            excerpt: "all",
+            repeats: 3,
+            agents: ["Codex"],
+        };
+        expect(validate(input)).toBe("");
+        const plan = trials(input);
+        expect(plan).toHaveLength(33);
+        const data = replies(input);
+        for (const t of plan) {
+            const length = t.condition.contextChars;
+            const good = t.condition.id === "excerpt50Full" && t.repeat !== 2;
+            const baseline = t.condition.id === "raw" && t.repeat === 2;
+            data[t.id] = {
+                source: "recorded",
+                output: good ? "alpha beta" : baseline ? "beta" : "other",
+                inputTokens: 100 + length,
+            };
+        }
+        const r = report(input, data)[0];
+        expect(r.best?.id).toBe("excerpt50Full");
+        expect(r.bestEffect).toMatchObject({ wins: 2, losses: 1, ties: 0, measuredTokens: 7, delta: 50 });
+        expect(r.contextCurve.map((c) => c.chars)).toEqual([0, 3, 7, 11, 15]);
+        expect(r.contextCurve[2].addSkills).toMatchObject({ delta: 66.7, wins: 2, losses: 0, ties: 1 });
+        expect(r.contextCurve[2].addContext).toMatchObject({ delta: 0, measuredTokens: 4, ties: 3 });
+        expect(r.contextCurve[3].addContextToSkills).toMatchObject({ delta: -66.7, losses: 2 });
+        delete data["a0.excerpt50Full.2"];
+        const partial = report(input, data)[0];
+        expect(partial.best).toBeNull();
+        expect(partial.contextCurve[2].addSkills).toMatchObject({
+            delta: null,
+            measuredTokens: null,
+            wins: 0,
+        });
+    });
+    it("skips blank or duplicate excerpts and keeps existing single-prefix IDs intact", () => {
+        const input: Experiment = { ...task(), context: "two enormouswords", excerpt: "all", sweep: true };
+        const rows = conditions(input);
+        expect(rows.map((c) => c.id)).toContain("excerpt25");
+        expect(rows.map((c) => c.id)).not.toContain("excerpt50");
+        expect(new Set(rows.map((c) => c.prompt)).size).toBe(rows.length);
+        expect(conditions({ ...input, excerpt: 50 }).map((c) => c.id)).toContain("excerpt");
+        expect(validate({ ...input, context: "single" })).toMatch(/whole word/);
+    });
+    it("supports the largest offline plan, including file overlays and repeated trials", () => {
+        const input: Experiment = {
+            ...task(),
+            compiled: "revised",
+            context: "abc def ghi jkl",
+            excerpt: "all",
+            sweep: true,
+            agents: ["Codex", "Claude Code", "Copilot"],
+            skills: ["one", "two", "three"].map((name) => ({ name, text: "Use " + name })),
+            nativeSkills: true,
+            pairSkills: true,
+            repeats: 3,
+        };
+        const plan = exportPlan(input, replies(input));
+        expect(plan.trials).toHaveLength(153);
+        expect(importReplies(input, JSON.stringify(plan))["a2.excerpt75Full.3"].output).toBe("ok");
+        expect(() => importReplies({ ...input, excerpt: 25 }, JSON.stringify(plan))).toThrow();
     });
 });

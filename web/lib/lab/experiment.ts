@@ -1,5 +1,6 @@
 /** Pure experiment planner and evaluator. No model or browser dependencies. */
 import { skillFiles, type SkillFile } from "./skillFiles";
+import { hostOf, profileFiles, validProfile, type AgentProfile } from "./agents";
 export type Skill = { name: string; text: string };
 export type Experiment = {
     prompt: string;
@@ -10,9 +11,10 @@ export type Experiment = {
     agents: string[];
     repeats: number;
     sweep: boolean;
-    excerpt?: 25 | 50 | 75;
+    excerpt?: 25 | 50 | 75 | "all";
     pairSkills?: boolean;
     nativeSkills?: boolean;
+    agentProfile?: AgentProfile;
     // The task's file boundaries are held fixed, including in the baseline.
     boundaries?: string;
     project: string;
@@ -26,6 +28,7 @@ export type Condition = {
     selected: Skill[];
     contextChars: number;
     skillCount: number;
+    withProfile?: boolean;
 };
 export type Observation = {
     output: string;
@@ -73,6 +76,26 @@ export function tokens(text: string) {
     // An explicit estimate for manual agents with unknown tokenizers, never billed usage.
     return Math.ceil(new TextEncoder().encode(text).length / 4);
 }
+
+/** Each prefix ends on a word boundary. A small context can yield the same
+ * prefix at two cutoffs. Do not bill a second trial for an identical prefix. */
+export function contextSteps(input: Experiment) {
+    const text = input.context.trim();
+    const sizes = input.excerpt === "all" ? [25, 50, 75] : [input.excerpt ?? 50];
+    const seen = new Set(["", text]);
+    const steps: { id: string; percent: number; context: string }[] = [];
+    if (!input.sweep || !text) return steps;
+    for (const percent of sizes) {
+        const cut = Math.floor((text.length * percent) / 100);
+        const slice = text.slice(0, cut);
+        const context = (/\s/.test(text[cut] ?? "") ? slice : slice.replace(/\S*$/, "")).trim();
+        if (seen.has(context)) continue;
+        seen.add(context);
+        const id = input.excerpt === "all" ? "excerpt" + percent : "excerpt";
+        steps.push({ id, percent, context });
+    }
+    return steps;
+}
 export function conditions(input: Experiment): Condition[] {
     const result: Condition[] = [];
     const raw = input.prompt.trim();
@@ -103,15 +126,8 @@ export function conditions(input: Experiment): Condition[] {
     };
     add("raw", "Prompt only", raw);
     if (base !== raw) add("compiled", "Compiled", base);
-    // Shorten context only at word boundaries. Do not mutate the skill's instructions.
-    const fraction = input.excerpt ?? 50;
-    const cut = Math.floor((context.length * fraction) / 100);
-    const slice = context.slice(0, cut);
-    const excerpt = input.sweep
-        ? (/\s/.test(context[cut] ?? "") ? slice : slice.replace(/\S*$/, "")).trim()
-        : "";
-    const shortLabel = fraction + "% context";
-    if (excerpt) add("excerpt", shortLabel, base, excerpt);
+    const steps = contextSteps(input);
+    for (const s of steps) add(s.id, s.percent + "% context", base, s.context);
     if (context) add("context", "+ Context", base, context);
     if (skills.length > 1) {
         skills.forEach((s, i) => add("skill" + i, "+ " + s.name, base, "", [s]));
@@ -120,8 +136,17 @@ export function conditions(input: Experiment): Condition[] {
     if (skills.length > 1 && input.pairSkills && context) {
         skills.forEach((s, i) => add("paired" + i, "Context + " + s.name, base, context, [s]));
     }
-    if (skills.length && excerpt) add("excerptFull", shortLabel + " + skills", base, excerpt, skills);
+    if (skills.length)
+        for (const s of steps) add(s.id + "Full", s.percent + "% context + skills", base, s.context, skills);
     if (context && skills.length) add("full", "Context + skills", base, context, skills);
+    if (input.agentProfile) {
+        add("agent", "+ Agent profile", base);
+        result[result.length - 1].withProfile = true;
+        if (context) {
+            add("agentContext", "Context + profile", base, context);
+            result[result.length - 1].withProfile = true;
+        }
+    }
     return result;
 }
 
@@ -138,7 +163,12 @@ export function trials(input: Experiment): Trial[] {
                     repeat: i + 1,
                     agent,
                     condition,
-                    files: input.nativeSkills ? skillFiles(condition.selected, agent) : [],
+                    files:
+                        condition.withProfile && input.agentProfile
+                            ? profileFiles(input.agentProfile, agent)
+                            : input.nativeSkills
+                              ? skillFiles(condition.selected, agent)
+                              : [],
                 }),
             );
         }
@@ -148,7 +178,7 @@ export function trials(input: Experiment): Trial[] {
 
 export function validate(input: Experiment) {
     if (!input.prompt.trim()) return "Add the prompt you want to test.";
-    if (input.excerpt != null && ![25, 50, 75].includes(input.excerpt))
+    if (input.excerpt != null && ![25, 50, 75, "all"].includes(input.excerpt))
         return "Choose a context excerpt of 25%, 50% or 75%.";
     if (
         !input.agents.length ||
@@ -159,6 +189,11 @@ export function validate(input: Experiment) {
         return "Select one to three different agents or models.";
     }
     if (![1, 2, 3].includes(input.repeats)) return "Select one to three trials per condition.";
+    if (input.agentProfile) {
+        if (!validProfile(input.agentProfile)) return "Invalid agent profile. Generate the profile again.";
+        if (input.agents.some((agent) => !hostOf(agent)))
+            return "Choose Codex, Claude Code or Copilot to test native agent files.";
+    }
     const checks = checksFor(input.checks);
     if (!checks.length || checks.length > 12 || checks.some((c) => !c.text || c.text.length > 250)) {
         return "Add 1–12 checks, up to 250 characters each.";
@@ -172,7 +207,7 @@ export function validate(input: Experiment) {
     const skills = input.skills.filter((s) => s.text.trim());
     if (
         skills.length > 3 ||
-        skills.some((s) => !s.name.trim() || s.name.length > 50 || /[\r\n]/.test(s.name)) ||
+        skills.some((s) => !s.name.trim() || s.name.length > 64 || /[\r\n]/.test(s.name)) ||
         new Set(skills.map((s) => s.name.trim().toLowerCase())).size !== skills.length
     ) {
         return "Give each skill a unique name.";
@@ -181,7 +216,7 @@ export function validate(input: Experiment) {
     if (input.nativeSkills && !skills.length) return "Add a skill file or turn off native skill testing.";
     if (input.nativeSkills && new Set(skills.map((s) => skillFiles([s], "")[0].path)).size !== skills.length)
         return "Use a distinct SKILL.md name for each project skill so it stays the same in every trial.";
-    if (input.sweep && input.context.trim() && !variants.some((v) => v.id === "excerpt"))
+    if (input.sweep && input.context.trim() && !contextSteps(input).length)
         return "The excerpt is too short for a whole word. Choose a larger excerpt or disable it.";
     if (variants.length < 2) return "Add context, a skill or a revised prompt to compare.";
     if (
@@ -241,8 +276,11 @@ export function report(input: Experiment, evidence: Observations, maxInput = Inf
                 done,
                 complete,
                 scores,
-                estimate: estimate(condition, input.nativeSkills),
+                estimate:
+                    estimate(condition, input.nativeSkills) +
+                    (condition.withProfile ? items[0].files.reduce((n, f) => n + tokens(f.content), 0) : 0),
                 activated: activations.filter((a) => a === "used" || a === "partial").length,
+                partial: activations.filter((a) => a === "partial").length,
                 verified: activations.filter((a) => a !== "unknown").length,
                 totalCost,
                 elapsed: sum("ms"),
@@ -261,6 +299,50 @@ export function report(input: Experiment, evidence: Observations, maxInput = Inf
             return a == null || b == null ? null : Math.round((a - b) * 10) / 10;
         };
         const complete = rows.every((r) => r.complete);
+        // Pair by repeat within this task. These are observations, not a
+        // significance test or a claim about a population of tasks.
+        function effect(id: string, from: string) {
+            const before = find(from),
+                after = find(id);
+            if (!after || !before) return null;
+            const paired =
+                after.complete && before.complete ? after.scores.map((s, i) => s - before.scores[i]) : [];
+            const measured =
+                after.inputTokens != null && before.inputTokens != null
+                    ? (after.inputTokens - before.inputTokens) / input.repeats
+                    : null;
+            return {
+                delta: delta(id, from),
+                estimatedTokens: after.estimate - before.estimate,
+                measuredTokens: measured == null ? null : Math.round(measured * 10) / 10,
+                wins: paired.filter((n) => n > 0).length,
+                losses: paired.filter((n) => n < 0).length,
+                ties: paired.filter((n) => n === 0).length,
+            };
+        }
+        const levels = [
+            { id: baseline.id, percent: 0 },
+            ...contextSteps(input),
+            { id: "context", percent: 100 },
+        ];
+        const contextCurve = input.context.trim()
+            ? levels.map(({ id, percent }, i) => {
+                  const withFiles = (idx: number) =>
+                      idx === 0 ? "skills" : idx === levels.length - 1 ? "full" : levels[idx].id + "Full";
+                  const row = find(id)!;
+                  const other = find(withFiles(i));
+                  return {
+                      id,
+                      percent,
+                      chars: row.contextChars,
+                      plain: row.mean,
+                      withSkills: other?.mean ?? null,
+                      addContext: i ? effect(id, levels[i - 1].id) : null,
+                      addContextToSkills: i ? effect(withFiles(i), withFiles(i - 1)) : null,
+                      addSkills: effect(withFiles(i), id),
+                  };
+              })
+            : [];
         const ranked = complete
             ? rows
                   .filter((row) => row.estimate <= maxInput)
@@ -271,6 +353,10 @@ export function report(input: Experiment, evidence: Observations, maxInput = Inf
             agent,
             rows,
             best,
+            contextCurve,
+            bestEffect: best && best.id !== "raw" ? effect(best.id, "raw") : null,
+            agentEffect: effect("agent", baseline.id),
+            agentWithContext: effect("agentContext", "context"),
             complete,
             limited: rows.some((row) => row.estimate > maxInput),
             skillEffects: skills.map((skill, i) => ({
@@ -305,7 +391,7 @@ export function conclusions(input: Experiment, evidence: Observations) {
         if (!r.best)
             return r.agent + " · No check passed. Review the task and checks before adding more context.";
         const best = r.best;
-        return `${r.agent} · ${best.label} met ${Number(best.mean?.toFixed(1))}% of checks (${signed(r.gain)} vs prompt only). ${best.contextChars} context characters, ${best.skillCount} skill${best.skillCount === 1 ? "" : "s"}, ~${best.estimate} input tokens.`;
+        return `${r.agent} · ${best.label} met ${Number(best.mean?.toFixed(1))}% of checks (${signed(r.gain)} vs prompt only). ${best.withProfile ? "Profile " + input.agentProfile?.name + ", " : ""}${best.contextChars} context characters, ${best.skillCount} skill${best.skillCount === 1 ? "" : "s"}, ~${best.estimate} input tokens.`;
     });
 }
 
@@ -314,7 +400,7 @@ export function conclusions(input: Experiment, evidence: Observations) {
 export function exportPlan(input: Experiment, data: Observations = {}) {
     return {
         version: 1,
-        delivery: input.nativeSkills ? "files" : "inline",
+        delivery: delivery(input),
         checks: lines(input.checks),
         trials: trials(input).map((t) => ({
             id: t.id,
@@ -323,9 +409,9 @@ export function exportPlan(input: Experiment, data: Observations = {}) {
             setup: t.condition.label,
             prompt: t.condition.prompt,
             output: data[t.id]?.output ?? "",
-            ...(input.nativeSkills
+            ...(input.nativeSkills || input.agentProfile
                 ? {
-                      files: t.files,
+                      files: t.files.map(({ path, content }) => ({ path, content })),
                       skillUse: data[t.id]?.skillUse ?? "unknown",
                       skillEvidence: data[t.id]?.skillEvidence ?? "",
                   }
@@ -338,6 +424,10 @@ export function exportPlan(input: Experiment, data: Observations = {}) {
         })),
     };
 }
+function delivery(input: Experiment) {
+    if (input.agentProfile) return input.nativeSkills ? "agents-and-skills" : "agents";
+    return input.nativeSkills ? "files" : "inline";
+}
 export function importReplies(input: Experiment, json: string) {
     const payload = JSON.parse(json);
     if (
@@ -346,7 +436,7 @@ export function importReplies(input: Experiment, json: string) {
         JSON.stringify(payload.checks) !== JSON.stringify(lines(input.checks))
     )
         throw Error("Use a JSON plan with these same checks.");
-    if ((payload.delivery ?? "inline") !== (input.nativeSkills ? "files" : "inline"))
+    if ((payload.delivery ?? "inline") !== delivery(input))
         throw Error("Use the same skill delivery mode as the current plan.");
     const expected = new Map(trials(input).map((t) => [t.id, t]));
     const result: Observations = {};
@@ -367,7 +457,11 @@ export function importReplies(input: Experiment, json: string) {
             (row.files ?? []).length !== t.files.length ||
             t.files.some((f, i) => row.files[i]?.path !== f.path || row.files[i]?.content !== f.content)
         )
-            throw Error("Skill files differ from this trial.");
+            throw Error(
+                t.condition.withProfile
+                    ? "Agent files differ from this trial."
+                    : "Skill files differ from this trial.",
+            );
         if (!row.output.trim()) continue;
         const obs: Observation = { output: row.output, source: "recorded" };
         if (t.files.length) {
@@ -400,20 +494,20 @@ export function importReplies(input: Experiment, json: string) {
 
 // A partially filled kit can be imported more than once. Keep decisions and
 // measured values for identical replies only. Never carry costs to new output.
-export function mergeReplies(current:Observations,incoming:Observations){
-    const result={...current};
-    for(const [id,next] of Object.entries(incoming)){
-        const prior=current[id];
-        if(prior?.output!==next.output){
-            result[id]=next;
+export function mergeReplies(current: Observations, incoming: Observations) {
+    const result = { ...current };
+    for (const [id, next] of Object.entries(incoming)) {
+        const prior = current[id];
+        if (prior?.output !== next.output) {
+            result[id] = next;
             continue;
         }
-        const merged={...prior,...next};
-        if(!next.skillEvidence?.trim()&&prior.skillEvidence?.trim()){
-            merged.skillEvidence=prior.skillEvidence;
-            merged.skillUse=prior.skillUse;
+        const merged = { ...prior, ...next };
+        if (!next.skillEvidence?.trim() && prior.skillEvidence?.trim()) {
+            merged.skillEvidence = prior.skillEvidence;
+            merged.skillUse = prior.skillUse;
         }
-        result[id]=merged;
+        result[id] = merged;
     }
     return result;
 }

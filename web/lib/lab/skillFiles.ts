@@ -2,9 +2,13 @@ import type { Skill } from "./experiment";
 
 export type SkillFile = { path: string; content: string };
 
-/** Only the two project skill directories are allowed. A pasted name is never a path. */
+/** Only known project skill directories are allowed. A pasted name is never a path. */
 export function skillDocuments(skills: Skill[], agent: string) {
-    const dir = /^claude(?:\s|$)/i.test(agent.trim()) ? ".claude" : ".agents";
+    const dir = /^claude(?:\s|$)/i.test(agent.trim())
+        ? ".claude"
+        : /^(?:github )?copilot(?:\s|$)/i.test(agent.trim())
+          ? ".github"
+          : ".agents";
     const used = new Set<string>();
     return skills.map((s, i) => {
         const source = s.text.trim().replace(/\r\n/g, "\n");
@@ -13,7 +17,7 @@ export function skillDocuments(skills: Skill[], agent: string) {
             .match(/^description:[ \t]*([^\n]+)$/m)?.[1]
             ?.trim()
             .replace(/^["']|["']$/g, "");
-        const pasted = header?.[1].match(/^name:[ \t]*([a-z0-9-]+)\s*$/m)?.[1];
+        const pasted = header?.[1].match(/^name:[ \t]*(["']?)([a-z0-9-]+)\1\s*$/m)?.[2];
         const clean = (pasted || s.name)
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")

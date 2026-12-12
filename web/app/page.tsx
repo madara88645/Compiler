@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import ContextManager from "./components/ContextManager";
-import { ArrowRight, Braces, FileText, FlaskConical, Layers3, Zap } from "lucide-react";
+import { ArrowRight, FileText, GitCompareArrows, Layers3, FileSliders } from "lucide-react";
 import { toast } from "sonner";
-import PromptLayers from "./components/PromptLayers";
+import { CircleDot, GitPullRequest, ListChecks, Terminal } from "lucide-react";
 import { Assistant, StudioHeader, useServerFeatures } from "./components/Studio";
 import { blank, tokens } from "@/lib/lab/experiment";
 import { draftQuestions, starterChecks } from "@/lib/lab/advisor";
@@ -21,6 +21,7 @@ import PolicyBadge from "./components/PolicyBadge";
 import CopyButton from "./components/CopyButton";
 import DownloadButton from "./components/DownloadButton";
 import { useCompiler } from "./hooks/useCompiler";
+import { combineInput, sensitiveDraft, splitRedacted } from "@/lib/privacy";
 import { useContextManager } from "./hooks/useContextManager";
 
 import { describeRequestError } from "../config";
@@ -137,7 +138,8 @@ export default function Home() {
     useEffect(() => {
         queueMicrotask(() => {
             try {
-                setPrompt(localStorage.getItem("promptc_compiler_prompt") ?? "");
+                const saved = localStorage.getItem("promptc_compiler_prompt") ?? "";
+                setPrompt((current) => current || saved);
                 setConservativeMode(localStorage.getItem("promptc_conservative_mode") !== "false");
                 setHeuristicsOnly(localStorage.getItem("promptc_heuristics_only") === "true");
                 setStorageReady(true);
@@ -166,24 +168,20 @@ export default function Home() {
     useEffect(() => {
         if (!storageReady) return;
         try {
-            localStorage.setItem("promptc_compiler_prompt", prompt);
+            if (securityFindings.length || sensitiveDraft(prompt))
+                localStorage.removeItem("promptc_compiler_prompt");
+            else localStorage.setItem("promptc_compiler_prompt", prompt);
             localStorage.setItem("promptc_conservative_mode", String(conservativeMode));
             localStorage.setItem("promptc_heuristics_only", String(heuristicsOnly));
         } catch {
             // Keep the active editor usable if storage is full.
         }
-    }, [storageReady, prompt, conservativeMode, heuristicsOnly]);
+    }, [storageReady, prompt, conservativeMode, heuristicsOnly, securityFindings.length]);
 
     const activeMode: CompileMode = conservativeMode ? "conservative" : "default";
     const useLlm = !heuristicsOnly && cloudCompiler !== false;
 
-    const combined = [
-        prompt,
-        contextText.trim() && "## Project context\n" + contextText.trim(),
-        skill.trim() && "## Skill\n" + skill.trim(),
-    ]
-        .filter(Boolean)
-        .join("\n\n");
+    const combined = combineInput(prompt, contextText, skill);
     const sources = result?.ir_v2?.metadata?.context_snippets ?? result?.ir?.metadata?.context_snippets ?? [];
     const fresh = submitted?.text === combined && submitted.attached === contextAttached;
     const openLab = () => {
@@ -219,8 +217,19 @@ export default function Home() {
         await runCompile(combined, activeMode, useLlm, contextAttached);
     };
 
-    const handleSecurityDecision = async (useRedacted: boolean) => {
-        await resolveSecurityDecision(useRedacted, activeMode, useLlm, contextAttached);
+    const handleSecurityDecision = async () => {
+        if (!fresh || !redactedText.trim()) {
+            cancelSecurityReview();
+            toast.error("The input has changed or cannot be redacted. Review it before compiling.");
+            return;
+        }
+        const clean = splitRedacted(redactedText, !!contextText.trim(), !!skill.trim());
+        setPrompt(clean.prompt);
+        setContextText(clean.context);
+        setSkill(clean.skill);
+        setSection(0);
+        setSubmitted({ text: redactedText, attached: contextAttached });
+        await resolveSecurityDecision(activeMode, useLlm, contextAttached);
     };
 
     const handleBenchmarkThisPrompt = () => {
@@ -243,47 +252,15 @@ export default function Home() {
         router.push("/optimizer");
     };
 
-    // Typewriter entrance when an example prompt is inserted.
-    const typewriterRef = useRef<number | null>(null);
-    const stopTypewriter = () => {
-        if (typewriterRef.current !== null) {
-            window.clearInterval(typewriterRef.current);
-            typewriterRef.current = null;
-        }
-    };
-    useEffect(() => stopTypewriter, []);
-
-    // `autoCompile` is only used by the "try an example" entry point — manual typing
-    // into the textarea (and the regular Compile button) must never trigger it.
     const fillExample = (text: string, autoCompile = false) => {
-        stopTypewriter();
         setSection(0);
-        document.querySelector<HTMLTextAreaElement>("#prompt-input")?.focus();
-        const prefersReduced =
-            typeof window !== "undefined" &&
-            typeof window.matchMedia === "function" &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const generateExample = () => {
-            if (!autoCompile) return;
-            setSubmitted({ text, attached: contextAttached });
-            void runCompile(text, activeMode, useLlm, contextAttached);
-        };
-        if (prefersReduced) {
-            setPrompt(text);
-            generateExample();
-            return;
+        setPrompt(text);
+        requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("#prompt-input")?.focus());
+        if (autoCompile) {
+            // The demonstration never sends context or invokes a model.
+            setSubmitted({ text, attached: false });
+            void runCompile(text, activeMode, false, false);
         }
-        setPrompt("");
-        const stepChars = Math.max(1, Math.ceil(text.length / 40)); // ~0.65s total, length-independent
-        let i = 0;
-        typewriterRef.current = window.setInterval(() => {
-            i = Math.min(text.length, i + stepChars);
-            setPrompt(text.slice(0, i));
-            if (i >= text.length) {
-                stopTypewriter();
-                generateExample();
-            }
-        }, 16);
     };
 
     return (
@@ -306,7 +283,6 @@ export default function Home() {
                                       question: draftQuestions.prompt,
                                       button: "Replace prompt",
                                       apply: (text) => {
-                                          stopTypewriter();
                                           setPrompt(text);
                                           setSection(0);
                                       },
@@ -350,8 +326,7 @@ export default function Home() {
                 <SecurityAlert
                     findings={securityFindings}
                     redactedText={redactedText}
-                    onProceedRedacted={() => handleSecurityDecision(true)}
-                    onProceedOriginal={() => handleSecurityDecision(false)}
+                    onProceedRedacted={handleSecurityDecision}
                     onCancel={cancelSecurityReview}
                 />
             )}
@@ -359,10 +334,13 @@ export default function Home() {
                 <div className="st-intro">
                     <div>
                         <h1>Prompt Compiler</h1>
-                        <p>Turn a rough request into a structured prompt and a plan.</p>
+                        <p>
+                            Write the task, attach relevant context and check the result before running an
+                            agent.
+                        </p>
                     </div>
                     <button className="st-btn" onClick={openLab}>
-                        <FlaskConical />
+                        <GitCompareArrows />
                         Compare in Agent Lab
                         <ArrowRight />
                     </button>
@@ -370,10 +348,7 @@ export default function Home() {
                 <div className="pc-compiler-grid">
                     <section className="st-card pc-input">
                         <div className="st-card-head">
-                            <h2>
-                                <FileText />
-                                Input
-                            </h2>
+                            <h2>Input</h2>
                             <span className="st-count">~{tokens(combined)} tokens</span>
                         </div>
                         <div className="st-stack">
@@ -381,7 +356,7 @@ export default function Home() {
                                 {[
                                     { name: "Prompt", Icon: FileText },
                                     { name: "Context", Icon: Layers3 },
-                                    { name: "Skill", Icon: Zap },
+                                    { name: "Skill", Icon: FileSliders },
                                 ].map(({ name, Icon }, i) => (
                                     <button
                                         key={name}
@@ -436,7 +411,6 @@ export default function Home() {
                                     placeholder="Describe a task, a bug or a workflow…"
                                     value={prompt}
                                     onChange={(e) => {
-                                        stopTypewriter();
                                         setPrompt(e.target.value);
                                     }}
                                     onKeyDown={(e) => {
@@ -451,7 +425,6 @@ export default function Home() {
                                         className="st-btn quiet pc-clear"
                                         aria-label="Clear prompt"
                                         onClick={() => {
-                                            stopTypewriter();
                                             setPrompt("");
                                         }}
                                     >
@@ -476,20 +449,8 @@ export default function Home() {
                                               ? "Conservative mode ON"
                                               : "Conservative mode OFF"
                                     }
-                                    className={`group inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-40 ${
-                                        conservativeMode
-                                            ? "border-cyan-400/40 bg-cyan-400/10 text-cyan-100 shadow-lg shadow-cyan-900/20"
-                                            : "border-zinc-700 bg-zinc-900/70 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
-                                    }`}
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        className={`h-2.5 w-2.5 rounded-full transition-all ${
-                                            conservativeMode
-                                                ? "bg-emerald-400 shadow-[0_0_10px_rgba(74,222,128,0.7)]"
-                                                : "bg-zinc-500"
-                                        }`}
-                                    />
+                                    <span aria-hidden="true" />
                                     <span className="flex flex-col items-start leading-none">
                                         <span>Conservative</span>
                                         <span className="mt-1 text-[10px] font-normal opacity-75">
@@ -517,20 +478,16 @@ export default function Home() {
                                               ? "The server is using deterministic rules."
                                               : "LLM-backed engine (OpenRouter)"
                                     }
-                                    className={`group inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                                        heuristicsOnly
-                                            ? "border-zinc-400/40 bg-zinc-400/10 text-zinc-100 shadow-lg shadow-zinc-900/20"
-                                            : "border-zinc-700 bg-zinc-900/70 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
-                                    }`}
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        className={`h-2.5 w-2.5 rounded-full transition-all ${
-                                            heuristicsOnly ? "bg-zinc-300" : "bg-zinc-500"
-                                        }`}
-                                    />
+                                    <span aria-hidden="true" />
                                     <span className="flex flex-col items-start leading-none">
-                                        <span>{heuristicsOnly ? "No-LLM" : "Automatic"}</span>
+                                        <span>
+                                            {heuristicsOnly
+                                                ? "No-LLM"
+                                                : cloudCompiler === false
+                                                  ? "Rules"
+                                                  : "Automatic"}
+                                        </span>
                                         <span className="mt-1 text-[10px] font-normal opacity-75">
                                             {heuristicsOnly
                                                 ? "Heuristics only (no LLM)"
@@ -546,7 +503,7 @@ export default function Home() {
                                     <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 animate-fade-in shadow-lg shadow-emerald-950/20">
                                         <div className="flex items-center gap-2">
                                             <span className="relative flex h-2 w-2">
-                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                <span hidden></span>
                                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                             </span>
                                             <span className="font-semibold tracking-wide uppercase text-[10px]">
@@ -579,12 +536,15 @@ export default function Home() {
                                     className="st-btn primary pc-submit"
                                 >
                                     {loading ? (
-                                        <span className="animate-pulse">Thinking...</span>
+                                        <span aria-live="polite">Compiling…</span>
                                     ) : (
                                         <>
                                             Compile Prompt <ArrowRight />{" "}
-                                            <kbd className="ml-2 hidden rounded border border-white/20 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] opacity-50 md:inline-block">
-                                                Ctrl/Cmd Enter
+                                            <kbd
+                                                aria-hidden
+                                                className="ml-2 hidden text-[11px] font-sans opacity-80 md:inline-block"
+                                            >
+                                                Ctrl ↵
                                             </kbd>
                                         </>
                                     )}
@@ -619,10 +579,7 @@ export default function Home() {
                     </section>
                     <section className="st-card pc-output">
                         <div className="st-card-head">
-                            <h2>
-                                <Braces />
-                                Output
-                            </h2>
+                            <h2>Output</h2>
                             <span className="st-count" role="status">
                                 {status}
                             </span>
@@ -933,15 +890,18 @@ export default function Home() {
                             </>
                         ) : (
                             <div className="pc-empty">
-                                <PromptLayers />
                                 <div>
                                     <h3>Start with a task</h3>
                                     <p>
-                                        Compile your prompt to see a plan, check what’s missing and review the
-                                        risks.
+                                        Describe the outcome you want, or open an example to see how the
+                                        compiler structures a request.
                                     </p>
-                                    <div>
-                                        {!prompt.trim() && (
+                                </div>
+                                <div className="pc-examples">
+                                    {!prompt.trim() &&
+                                        !contextText.trim() &&
+                                        !skill.trim() &&
+                                        !contextAttached && (
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -950,70 +910,58 @@ export default function Home() {
                                                         true,
                                                     )
                                                 }
-                                                className="st-btn quiet link"
                                                 aria-label="or try an example"
+                                                title="Compile the sample with server rules only"
                                             >
-                                                Try an example <ArrowRight />
+                                                <Terminal aria-hidden />
+                                                Run a local example
+                                                <ArrowRight size={14} aria-hidden />
                                             </button>
                                         )}
-                                    </div>
-                                    <div className="mt-4 flex flex-col items-center gap-2">
-                                        <div className="pc-examples">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    fillExample(
-                                                        "bug: export button doesnt work on safari??? users complaining in slack, cant repro locally on chrome tho. might be related to the blob download thing we added last sprint. someone said it also happens on firefox mobile sometimes. need this fixed before the friday release, no repro steps written down anywhere sorry",
-                                                    )
-                                                }
-                                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-zinc-400 hover:border-blue-500/40 hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
-                                            >
-                                                GitHub issue &rarr; implementation brief
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    fillExample(
-                                                        "fixes the thing where auth tokens expire too early. changed the refresh logic in useAuth.ts and also touched the login page a bit bc it kept throwing an error. didnt write tests yet, will add if reviewers want. also bumped a couple deps while i was in there, hope thats fine",
-                                                    )
-                                                }
-                                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-zinc-400 hover:border-blue-500/40 hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
-                                            >
-                                                PR description &rarr; review checklist
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    fillExample(
-                                                        "we need a notifications system. users should get emails and maybe push too. admins need to be able to turn it off per user. should probably use some kind of queue so it doesnt slow down the main app but not sure which one, also needs to somehow work with the mobile app",
-                                                    )
-                                                }
-                                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-zinc-400 hover:border-blue-500/40 hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
-                                            >
-                                                Spec &rarr; implementation plan
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            fillExample(
+                                                "bug: export button doesnt work on safari??? users complaining in slack, cant repro locally on chrome tho. might be related to the blob download thing we added last sprint. someone said it also happens on firefox mobile sometimes. need this fixed before the friday release, no repro steps written down anywhere sorry",
+                                            )
+                                        }
+                                    >
+                                        <CircleDot aria-hidden />
+                                        GitHub issue &rarr; implementation brief
+                                        <ArrowRight size={14} aria-hidden />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            fillExample(
+                                                "fixes the thing where auth tokens expire too early. changed the refresh logic in useAuth.ts and also touched the login page a bit bc it kept throwing an error. didnt write tests yet, will add if reviewers want. also bumped a couple deps while i was in there, hope thats fine",
+                                            )
+                                        }
+                                    >
+                                        <GitPullRequest aria-hidden />
+                                        PR description &rarr; review checklist
+                                        <ArrowRight size={14} aria-hidden />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            fillExample(
+                                                "we need a notifications system. users should get emails and maybe push too. admins need to be able to turn it off per user. should probably use some kind of queue so it doesnt slow down the main app but not sure which one, also needs to somehow work with the mobile app",
+                                            )
+                                        }
+                                    >
+                                        <ListChecks aria-hidden />
+                                        Spec &rarr; implementation plan
+                                        <ArrowRight size={14} aria-hidden />
+                                    </button>
                                 </div>
-
-                                <div className="w-full max-w-md space-y-3 border-t border-white/5 pt-5 text-left">
-                                    <p className="text-xs font-medium text-zinc-300">
-                                        Before you spend a run, a rule-based check rates your request:
-                                    </p>
-                                    <ul className="space-y-1.5">
+                                <div>
+                                    <h3 style={{ fontSize: 14, letterSpacing: "-.2px" }}>Readiness checks</h3>
+                                    <ul>
                                         {READINESS_LEGEND.map(({ verdict, label }) => (
-                                            <li key={verdict} className="flex items-start gap-2.5">
-                                                <span
-                                                    aria-hidden="true"
-                                                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${VERDICT_META[verdict].dot}`}
-                                                />
-                                                <span className="text-xs text-zinc-400">
-                                                    <span className="font-semibold text-zinc-200">
-                                                        {label}
-                                                    </span>
-                                                    {" — "}
-                                                    <span>{VERDICT_META[verdict].meaning}</span>
-                                                </span>
+                                            <li key={verdict}>
+                                                <strong>{label}</strong>
+                                                <span>{VERDICT_META[verdict].meaning}</span>
                                             </li>
                                         ))}
                                     </ul>

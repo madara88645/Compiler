@@ -6,7 +6,7 @@ import {
     ArrowRight,
     BookOpen,
     Download,
-    FlaskConical,
+    GitCompareArrows,
     FolderOpen,
     History,
     Plus,
@@ -45,7 +45,7 @@ import {
     type Workspace,
 } from "@/lib/lab/records";
 import { DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
-import { askModel, Assistant, Modal, Ribbon, StudioHeader, useAvailability } from "../components/Studio";
+import { askModel, Assistant, Modal, StudioHeader, useAvailability } from "../components/Studio";
 import { downloadFile } from "../lib/downloadFile";
 import Setup from "./Setup";
 import Guide from "./Guide";
@@ -76,8 +76,13 @@ export default function Lab() {
     const [error, setError] = useState("");
     const [version, resetEditor] = useState(0);
     const controller = useRef<AbortController | null>(null);
-    const importVersion=useRef(0);
-    useEffect(()=>()=>{importVersion.current++},[modal,input,data]);
+    const importVersion = useRef(0);
+    useEffect(
+        () => () => {
+            importVersion.current++;
+        },
+        [modal, input, data],
+    );
     const enabled = useAvailability();
     const plan = trials(input);
     const pending = plan.filter((t) => !data[t.id]?.output.trim());
@@ -197,18 +202,22 @@ export default function Lab() {
     }
     async function load(file?: File) {
         if (!file) return;
-        const version=++importVersion.current;
+        const version = ++importVersion.current;
         try {
             if (file.size > 24_000_000) throw Error("Maximum file size is 24 MB.");
-            const json=await file.text();
-            if(version!==importVersion.current)return;
+            const json = await file.text();
+            if (version !== importVersion.current) return;
             const imported = importReplies(input, json);
             if (
-                Object.keys(imported).some((id) => data[id]?.output.trim()&&data[id].output!==imported[id].output) &&
-                !window.confirm("Replace changed replies and clear their old ratings? Unchanged replies keep their ratings.")
+                Object.keys(imported).some(
+                    (id) => data[id]?.output.trim() && data[id].output !== imported[id].output,
+                ) &&
+                !window.confirm(
+                    "Replace changed replies and clear their old ratings? Unchanged replies keep their ratings.",
+                )
             )
                 return;
-            setData(mergeReplies(data,imported));
+            setData(mergeReplies(data, imported));
             setModal("");
             toast.success("Imported " + Object.keys(imported).length + " replies.");
         } catch (e) {
@@ -224,6 +233,7 @@ export default function Lab() {
             !checkReady() ||
             invalidBatch ||
             input.nativeSkills ||
+            input.agentProfile ||
             controller.current
         )
             return;
@@ -297,6 +307,8 @@ export default function Lab() {
                         skills: input.skills,
                         checks: input.checks,
                         nativeSkills: !!input.nativeSkills,
+                        agentProfile: input.agentProfile?.name,
+                        repeats: input.repeats,
                         results: report(input, data).map((r) => ({
                             agent: r.agent,
                             rows: r.rows.map(
@@ -304,6 +316,8 @@ export default function Lab() {
                                     label,
                                     estimate,
                                     scores,
+                                    mean,
+                                    passed,
                                     activated,
                                     verified,
                                     totalCost,
@@ -313,6 +327,8 @@ export default function Lab() {
                                     label,
                                     estimate,
                                     scores,
+                                    mean,
+                                    passed,
                                     activated,
                                     verified,
                                     totalCost,
@@ -386,14 +402,13 @@ export default function Lab() {
                         <h1>Agent Lab</h1>
                         <p>Measure what context and skills add to the same prompt.</p>
                     </div>
-                    <Ribbon />
                     <div className="st-flex">
                         {demo && (
                             <button
                                 className="st-btn"
                                 onClick={() => replace(compilerTask(), false, compilerOrigin())}
                             >
-                                <FlaskConical />
+                                <GitCompareArrows />
                                 Compiler task
                             </button>
                         )}
@@ -428,7 +443,10 @@ export default function Lab() {
                                 enabled={enabled}
                                 example={demo}
                                 setLive={(v) => {
-                                    if (edit({ agents: v ? models : agents, nativeSkills: false }))
+                                    if (
+                                        !input.agentProfile &&
+                                        edit({ agents: v ? models : agents, nativeSkills: false })
+                                    )
                                         setLive(v);
                                 }}
                             />
@@ -487,7 +505,13 @@ export default function Lab() {
                                         <Save />
                                         Save
                                     </button>
-                                    {!busy&&<BlindReview input={input} data={data} record={(id,o)=>setData(prev=>({...prev,[id]:o}))}/>}
+                                    {!busy && (
+                                        <BlindReview
+                                            input={input}
+                                            data={data}
+                                            record={(id, o) => setData((prev) => ({ ...prev, [id]: o }))}
+                                        />
+                                    )}
                                     <button
                                         className="st-btn quiet"
                                         onClick={() => workspace()}
@@ -598,8 +622,8 @@ export default function Lab() {
                                     Download trial kit
                                 </button>
                                 <p>
-                                    One folder per trial, with a clean input and any project skill files. Keep
-                                    the kit outside the repository. Save this experiment before leaving to run
+                                    One folder per trial, with a clean input and any project files. Keep the
+                                    kit outside the repository. Save this experiment before leaving to run
                                     your agents.
                                 </p>
                                 <button className="st-btn quiet" onClick={save}>

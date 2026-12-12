@@ -16,9 +16,11 @@
     "test:contracts": "vitest run --config vitest.contracts.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "diff-match-patch": "^1.0.5",
     "dompurify": "^3.3.3",
     "fflate": "^0.8.3",
+    "gpt-tokenizer": "^4.1.2",
     "lucide-react": "^0.575.0",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -27,10 +29,10 @@
     "sonner": "^2.0.7"
   },
   "devDependencies": {
-    "@types/diff-match-patch": "^1.0.36",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
+    "@types/diff-match-patch": "^1.0.36",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

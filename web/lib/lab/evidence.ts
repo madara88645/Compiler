@@ -1,4 +1,5 @@
-import { report } from "./experiment";
+import { contextSteps, report } from "./experiment";
+import { profileFiles } from "./agents";
 import type { RecordItem } from "./records";
 
 type Effect = {
@@ -50,9 +51,18 @@ export function evidenceAcrossTasks(records: RecordItem[]) {
                 const after = r.rows.find((row) => row.id === afterId);
                 const before = r.rows.find((row) => row.id === beforeId);
                 if (after?.mean == null || before?.mean == null) return;
-                if (detail) label = (input.nativeSkills ? "File · " : "Inline · ") + label;
+                if (detail)
+                    label =
+                        (after.withProfile ? "Agent file · " : input.nativeSkills ? "File · " : "Inline · ") +
+                        label;
                 // A skill named "All skills" or "X on context" must not hide another comparison.
-                const group = after.skillCount > 1 ? "set" : after.skillCount ? "skill" : "text";
+                const group = after.withProfile
+                    ? "agent"
+                    : after.skillCount > 1
+                      ? "set"
+                      : after.skillCount
+                        ? "skill"
+                        : "text";
                 const comparison = group + (before.id === "context" ? "-on-context" : "");
                 const key = JSON.stringify([r.agent, project, repo, source, comparison, label, detail]);
                 let row = groups.get(key);
@@ -69,7 +79,8 @@ export function evidenceAcrossTasks(records: RecordItem[]) {
                     groups.set(key, row);
                 }
                 if (row.effects.has(task)) return;
-                const native = !!input.nativeSkills && after.skillCount > before.skillCount;
+                const native =
+                    after.withProfile || (!!input.nativeSkills && after.skillCount > before.skillCount);
                 row.effects.set(task, {
                     delta: after.mean - before.mean,
                     extraTokens: after.estimate - before.estimate,
@@ -80,9 +91,17 @@ export function evidenceAcrossTasks(records: RecordItem[]) {
             };
             add("Revision", "compiled", "raw");
             add("Context", "context", base);
-            const excerpt = String(input.excerpt ?? 50) + "%";
-            add(excerpt + " context", "excerpt", base);
-            add("Full vs " + excerpt + " context", "context", "excerpt");
+            if (input.agentProfile) {
+                const detail = profileFiles(input.agentProfile, r.agent)
+                    .map((f) => f.path + "\n" + f.content)
+                    .join("\n\n");
+                add(input.agentProfile.name + " · profile", "agent", base, detail);
+                add(input.agentProfile.name + " · profile on context", "agentContext", "context", detail);
+            }
+            for (const { id, percent } of contextSteps(input)) {
+                add(percent + "% context", id, base);
+                add("Full vs " + percent + "% context", "context", id);
+            }
             const several = r.skillEffects.length > 1;
             r.skillEffects.forEach(({ skill }, i) => {
                 add(skill.name, several ? "skill" + i : "skills", base, skill.text.trim());

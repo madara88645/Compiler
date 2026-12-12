@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, ChevronRight, Copy as CopyIcon, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Copy as CopyIcon, MessageSquareText, X } from "lucide-react";
 import { copyToClipboard } from "../lib/copyToClipboard";
 import { BENCHMARK_MODELS, DEFAULT_WEB_MODEL } from "../benchmark/modelCatalog";
 import type { Observation } from "@/lib/lab/experiment";
@@ -197,7 +197,7 @@ export function Assistant({
     return (
         <>
             <button className="st-btn advisor" onClick={() => setOpen(true)}>
-                <Sparkles />
+                <MessageSquareText />
                 Assistant
             </button>
             {open && (
@@ -334,29 +334,5 @@ export function StudioHeader({ name, children }: { name: string; children: React
             </div>
             <div className="st-flex">{children}</div>
         </header>
-    );
-}
-
-export function Ribbon() {
-    return (
-        <svg aria-hidden="true" className="st-ribbon" viewBox="0 0 315 100" fill="none">
-            <defs>
-                <linearGradient id="st-wave">
-                    <stop stopColor="#71e3b4" stopOpacity="0" />
-                    <stop offset=".36" stopColor="#73ebba" />
-                    <stop offset=".68" stopColor="#8ebcfa" />
-                    <stop offset="1" stopColor="#ae96fa" stopOpacity=".02" />
-                </linearGradient>
-            </defs>
-            {Array.from({ length: 24 }, (_, i) => (
-                <path
-                    key={i}
-                    d={`M0 ${79 - i * 1.7} C98 ${88 - i * 4},93 ${-24 + i * 5},161 ${28 + i * 2} S267 ${103 - i * 5},315 ${59 - i * 0.85}`}
-                    stroke="url(#st-wave)"
-                    opacity=".65"
-                    strokeWidth=".9"
-                />
-            ))}
-        </svg>
     );
 }

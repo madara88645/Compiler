@@ -1,8 +1,9 @@
 "use client";
+import { hostOf } from "@/lib/lab/agents";
 
 import { useEffect, useRef, useState } from "react";
 import {
-    Bot,
+    Workflow,
     Braces,
     Check,
     ChevronDown,
@@ -13,8 +14,8 @@ import {
     SlidersHorizontal,
     Trash2,
     Upload,
-    WandSparkles,
-    Zap,
+    PencilLine,
+    FileSliders,
 } from "lucide-react";
 import { toast } from "sonner";
 import { compilePrompt } from "@/lib/api/promptc";
@@ -60,7 +61,7 @@ export function LoadText({ onLoad }: { onLoad: (text: string, name: string) => v
 const fields = [
     { name: "Prompt", icon: FileText },
     { name: "Context", icon: Layers },
-    { name: "Skills", icon: Zap },
+    { name: "Skills", icon: FileSliders },
 ];
 const agents = ["Codex", "Claude Code", "Cursor", "Gemini CLI", "Copilot"];
 type Props = {
@@ -100,7 +101,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
     function changeText(next: string, name?: string) {
         if (tab === 0) edit({ prompt: next, compiled: "" });
         else if (tab === 1) edit({ context: next });
-        else updateSkill({ text: next, ...(name ? { name: name.slice(0, 50) } : {}) });
+        else updateSkill({ text: next, ...(name ? { name: name.slice(0, 64) } : {}) });
     }
     async function compile() {
         setPending(true);
@@ -207,7 +208,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             <div className="st-flex lab-skill-name">
                                 <input
                                     aria-label="Skill name"
-                                    maxLength={50}
+                                    maxLength={64}
                                     value={current.name}
                                     placeholder="Name this skill"
                                     onChange={(e) => updateSkill({ name: e.target.value })}
@@ -247,10 +248,27 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             <span className="st-count">~{tokens(text)} tokens</span>
                         </div>
                     </div>
+                    {tab === 0 && v.agentProfile && (
+                        <div className="st-callout">
+                            <div className="st-flex st-between">
+                                <strong>Agent profile · {v.agentProfile.name}</strong>
+                                <button
+                                    className="st-btn small"
+                                    onClick={() => edit({ agentProfile: undefined })}
+                                >
+                                    Remove profile
+                                </button>
+                            </div>
+                            <p>
+                                Run the same request with and without the profile in clean project copies.
+                                Record the trace in each trial. Hosted model runs cannot install files.
+                            </p>
+                        </div>
+                    )}
                     {tab === 0 && (
                         <details className="st-details" open={v.compiled ? true : undefined}>
                             <summary>
-                                <WandSparkles />
+                                <PencilLine />
                                 {v.compiled ? "Compiled variant" : "Compare a revised prompt"}
                                 <ChevronDown />
                             </summary>
@@ -299,9 +317,15 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                                     aria-label="Context excerpt"
                                     value={v.excerpt ?? 50}
                                     onChange={(e) =>
-                                        edit({ excerpt: Number(e.target.value) as 25 | 50 | 75 })
+                                        edit({
+                                            excerpt:
+                                                e.target.value === "all"
+                                                    ? "all"
+                                                    : (Number(e.target.value) as 25 | 50 | 75),
+                                        })
                                     }
                                 >
+                                    <option value="all">25%, 50% and 75%</option>
                                     {[25, 50, 75].map((n) => (
                                         <option key={n} value={n}>
                                             First {n}%
@@ -310,6 +334,13 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                                 </select>
                             )}
                         </div>
+                    )}
+                    {tab === 1 && v.sweep && (
+                        <p className="st-muted">
+                            Test the start of the context up to each cutoff, alone and with any skills.
+                            Shorter versions stop at whole words. Duplicate and empty excerpts are skipped.
+                            Check the trial count before running.
+                        </p>
                     )}
                     {tab === 2 && (
                         <>
@@ -370,7 +401,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                 <div className="st-field">
                     <div className="st-flex st-between">
                         <span className="st-flex">
-                            <Bot />
+                            <Workflow />
                             Targets
                         </span>
                         <div className="st-switch">
@@ -384,6 +415,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             </button>
                             <button
                                 aria-pressed={live}
+                                disabled={!!v.agentProfile}
                                 onClick={() => {
                                     if (!live) setLive(true);
                                 }}
@@ -401,7 +433,9 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             <div className="lab-targets">
                                 {(live
                                     ? BENCHMARK_MODELS.map((m) => m.id)
-                                    : [...new Set([...agents, ...v.agents])]
+                                    : [...new Set([...agents, ...v.agents])].filter(
+                                          (a) => !v.agentProfile || hostOf(a),
+                                      )
                                 ).map((id) => (
                                     <button
                                         className="st-btn small"

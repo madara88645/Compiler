@@ -5,50 +5,53 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
     ArrowUpRight,
+    BookOpen,
     Blocks,
-    Bot,
+    Braces,
+    ChartNoAxesColumn,
     ChevronDown,
-    Code2,
-    FlaskConical,
-    FolderKanban,
+    FileSearch,
+    FolderArchive,
+    FileSliders,
+    FolderClosed,
+    GitCompareArrows,
     GitPullRequest,
     Github,
-    Layers3,
     Menu,
+    Moon,
     NotebookText,
+    PanelLeft,
     Plug,
+    ScanLine,
+    Search,
     ShieldCheck,
-    Sparkles,
-    Swords,
+    Sun,
     Terminal,
-    WandSparkles,
+    Workflow,
     X,
-    Zap,
     type LucideIcon,
 } from "lucide-react";
 
 type Item = [string, string, LucideIcon, string[]?];
 const promptTools: Item[] = [
-    ["Compiler", "/", Code2],
-    ["Agent Lab", "/lab", FlaskConical],
-    ["Token Optimizer", "/optimizer", WandSparkles],
-    ["Benchmark", "/benchmark", Swords],
+    ["Compiler", "/", Braces],
+    ["Agent Lab", "/lab", GitCompareArrows],
+    ["Token Optimizer", "/optimizer", ScanLine],
+    ["Benchmark", "/benchmark", ChartNoAxesColumn],
+];
+const generatorTools: Item[] = [
+    ["Agent Generator", "/agentic-coding/agents", Workflow, ["/agent-generator"]],
+    ["Skill Generator", "/agentic-coding/skills", FileSliders, ["/skills-generator"]],
+    ["Agent Packs", "/agent-packs", FolderArchive],
+    ["Projects", "/agentic-coding", FolderClosed, ["/agentic-coding/projects/export"]],
 ];
 const repoTools: Item[] = [
     ["Project memory", "/workspace", NotebookText],
     ["Review center", "/review", GitPullRequest],
     ["PR Safety", "/pr-safety", ShieldCheck],
+    ["Review instructions", "/agentic-coding/instructions", FileSearch],
 ];
-const generatorTools: Item[] = [
-    [
-        "Projects",
-        "/agentic-coding",
-        FolderKanban,
-        ["/agent-packs", "/agentic-coding/projects/export", "/agentic-coding/instructions"],
-    ],
-    ["Agent Generator", "/agentic-coding/agents", Bot, ["/agent-generator"]],
-    ["Skill Generator", "/agentic-coding/skills", Zap, ["/skills-generator"]],
-];
+const pages = [...promptTools, ...generatorTools, ...repoTools];
 const repo = "https://github.com/madara88645/Compiler";
 const resources: Item[] = [
     ["GitHub repo", repo, Github],
@@ -60,33 +63,85 @@ const resources: Item[] = [
 function Brand() {
     return (
         <Link href="/" className="pc-brand" aria-label="Prompt Compiler home">
-            <svg width="30" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <path d="M2 9 16 1l14 8-6 3.5L16 8l-8 4.5Z" fill="#85F0C5" />
-                <path d="M2 13l14 8 14-8v7l-14 8-14-8Z" fill="#54D6AC" />
-                <path d="m16 21 14-8v7l-14 8Z" fill="#2F9C82" />
-                <path d="m9.5 15.5 6.5-4 6.5 4-6.5 3.7Z" fill="#D0FDE7" />
+            <svg width="27" height="27" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                <path d="M1 8 14 1l13 7-5.2 2.8L14 6.6 6.2 10.8 1 8Z" />
+                <path d="M1 11.7 6.2 14.5v3.9L14 22.6l13-7V21l-13 7-13-7v-9.3Z" />
+                <path d="m9.7 12.7 4.3-2.3 4.3 2.3L14 15l-4.3-2.3Z" />
             </svg>
             Compiler
         </Link>
+    );
+}
+function ThemeToggle() {
+    function toggle() {
+        const root = document.documentElement;
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = next;
+        try {
+            localStorage.setItem("compiler.theme", next);
+        } catch {
+            /* Session-only if storage is blocked. */
+        }
+    }
+    return (
+        <button type="button" className="pc-nav-item" onClick={toggle}>
+            <span className="pc-when-light">
+                <Moon size={16} />
+                Dark theme
+            </span>
+            <span className="pc-when-dark">
+                <Sun size={16} />
+                Light theme
+            </span>
+        </button>
     );
 }
 
 export default function Sidebar() {
     const path = usePathname() ?? "/";
     const active =
-        path.startsWith("/agentic-coding") || generatorTools.some((item) => item[3]?.includes(path));
-    const [expanded, setExpanded] = useState(active);
+        path.startsWith("/agentic-coding") ||
+        generatorTools.some((item) => item[1] === path || item[3]?.includes(path));
+    const [shortcutLabel, setShortcutLabel] = useState("Ctrl K");
+    const [expanded, setExpanded] = useState(true);
+    const [showMobile, setShowMobile] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [query, setQuery] = useState("");
     const menu = useRef<HTMLDialogElement>(null);
+    const search = useRef<HTMLDialogElement>(null);
+    const input = useRef<HTMLInputElement>(null);
+    const matches = pages.filter(([name, href]) =>
+        (name + " " + href).toLowerCase().includes(query.toLowerCase().trim()),
+    );
+
+    function close() {
+        if (menu.current?.open) menu.current.close();
+        if (search.current?.open) search.current.close();
+    }
+    function find() {
+        setSearchOpen(true);
+        setQuery("");
+        if (menu.current?.open) menu.current.close();
+        search.current?.showModal();
+        input.current?.focus();
+    }
     useEffect(() => {
         if (active) queueMicrotask(() => setExpanded(true));
-        menu.current?.close();
+        close();
     }, [path, active]);
-    const group = (name: string, items: Item[]) => (
-        <div role="group" aria-label={name}>
-            <div className="pc-nav-label">{name}</div>
-            {items.map(item)}
-        </div>
-    );
+    useEffect(() => {
+        if (/mac|iphone|ipad/i.test(navigator.platform)) queueMicrotask(() => setShortcutLabel("⌘ K"));
+        function shortcut(event: KeyboardEvent) {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                if (search.current?.open) search.current.close();
+                else find();
+            }
+        }
+        window.addEventListener("keydown", shortcut);
+        return () => window.removeEventListener("keydown", shortcut);
+    }, []);
+
     function item([name, href, Icon, aliases]: Item) {
         return (
             <Link
@@ -95,75 +150,85 @@ export default function Sidebar() {
                 aria-label={name}
                 aria-current={path === href || aliases?.includes(path) ? "page" : undefined}
                 className="pc-nav-item"
-                onClick={() => menu.current?.close()}
+                onClick={close}
             >
-                <Icon aria-hidden size={17} strokeWidth={1.7} />
+                <Icon aria-hidden size={16} strokeWidth={1.7} />
                 <span>{name}</span>
-                {href === "/lab" && (
-                    <span className="pc-new" aria-hidden>
-                        NEW
-                    </span>
-                )}
             </Link>
         );
     }
+    const group = (name: string, items: Item[]) => (
+        <div role="group" aria-label={name}>
+            <div className="pc-nav-label">{name}</div>
+            {items.map(item)}
+        </div>
+    );
     const nav = (mobile: boolean) => (
         <nav aria-label="Main" className="pc-nav">
-            <div className="pc-brand-row">
-                <Brand />
-                {mobile && (
-                    <button aria-label="Close navigation" onClick={() => menu.current?.close()}>
-                        <X size={18} />
-                    </button>
-                )}
+            <div>
+                <div className="pc-brand-row">
+                    <Brand />
+                    {mobile && (
+                        <button aria-label="Close navigation" onClick={close}>
+                            <X size={18} />
+                        </button>
+                    )}
+                </div>
+                <button
+                    className="pc-nav-item pc-search-trigger"
+                    type="button"
+                    onClick={find}
+                    aria-keyshortcuts="Control+k Meta+k"
+                >
+                    <Search size={15} />
+                    Find a tool<kbd aria-hidden>{shortcutLabel}</kbd>
+                </button>
             </div>
             {group("Prompt tools", promptTools)}
-            {group("Repo checks", repoTools)}
             <div className="pc-nav-fold">
                 <button
                     type="button"
-                    className="pc-nav-item"
+                    className="pc-nav-label"
                     aria-expanded={expanded}
                     aria-controls={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}
                     onClick={() => setExpanded(!expanded)}
                 >
-                    <Layers3 size={17} aria-hidden />
-                    <span>Agentic Coding</span>
-                    <ChevronDown size={14} aria-hidden />
+                    Agentic Coding
+                    <ChevronDown size={13} aria-hidden />
                 </button>
                 {expanded && (
-                    <div
-                        className="pc-nav-sub"
-                        id={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}
-                    >
+                    <div id={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}>
                         {generatorTools.map(item)}
                     </div>
                 )}
             </div>
+            {group("Repo checks", repoTools)}
             <div className="pc-nav-footer">
-                <Link href="/lab" className="pc-nav-help" onClick={() => menu.current?.close()}>
-                    <Sparkles size={15} />
-                    Compare agents
-                    <ArrowUpRight size={14} />
-                </Link>
-                <div className="pc-resources">
+                <details>
+                    <summary className="pc-nav-item">
+                        <BookOpen size={16} />
+                        Resources
+                        <ChevronDown size={14} />
+                    </summary>
                     {resources.map(([label, url, Icon]) => (
                         <a
                             key={label}
+                            className="pc-nav-item"
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={label}
-                            title={label}
                         >
-                            <Icon size={17} />
+                            <Icon size={15} />
+                            {label}
+                            <ArrowUpRight size={13} />
                         </a>
                     ))}
-                </div>
+                </details>
+                <ThemeToggle />
             </div>
         </nav>
     );
-    const [showMobile, setShowMobile] = useState(false);
     return (
         <>
             <aside className="pc-desktop">{nav(false)}</aside>
@@ -176,19 +241,59 @@ export default function Sidebar() {
                         menu.current?.showModal();
                     }}
                 >
-                    <Menu size={22} />
+                    <Menu size={21} />
                 </button>
                 <dialog
                     ref={menu}
+                    aria-label="Navigation"
                     className="pc-drawer"
                     onClose={() => setShowMobile(false)}
                     onClick={(e) => {
-                        if (e.target === menu.current) menu.current.close();
+                        if (e.target === menu.current) close();
                     }}
                 >
                     {showMobile && nav(true)}
                 </dialog>
             </div>
+            <dialog
+                ref={search}
+                className="pc-find"
+                aria-label="Find a tool"
+                onClose={() => setSearchOpen(false)}
+                onClick={(e) => {
+                    if (e.target === search.current) close();
+                }}
+                onKeyDown={(e) => {
+                    const links = Array.from(search.current?.querySelectorAll("a") ?? []);
+                    const index = links.findIndex((el) => el === e.target);
+                    if (e.key === "Enter" && e.target === input.current) links[0]?.click();
+                    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        const next =
+                            e.key === "ArrowDown" ? index + 1 : index === -1 ? links.length - 1 : index - 1;
+                        (links[next] ?? input.current)?.focus();
+                    }
+                }}
+            >
+                <div className="pc-find-field">
+                    <PanelLeft size={18} />
+                    <input
+                        aria-label="Search tools"
+                        placeholder="Find a tool…"
+                        ref={input}
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                    />
+                    <button aria-label="Close search" onClick={close}>
+                        <X size={17} />
+                    </button>
+                </div>
+                {searchOpen && (
+                    <div className="pc-find-items">
+                        {matches.length ? matches.map(item) : <p>No tools found.</p>}
+                    </div>
+                )}
+            </dialog>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/money";
 import { tokens, type Trial } from "@/lib/lab/experiment";
 import { getBenchmarkModelById } from "../benchmark/modelCatalog";
 
@@ -38,11 +39,11 @@ export function BatchEstimate({ items }: { items: Trial[] }) {
                 instructions · up to 1,200 output tokens per call.
             </p>
             <details className="st-details">
-                <summary>Estimated USD {total.toFixed(5)} with full-length replies</summary>
+                <summary>Estimated USD {formatUsd(total, false)} with full-length replies</summary>
                 {groups.map((g) => (
                     <p key={g.id}>
                         {g.model?.label} · {g.calls} × · ~{g.input.toLocaleString("en-US")} input tokens total
-                        · USD {g.usd?.toFixed(5)} · rates from {g.model?.verifiedAt}
+                        · USD {formatUsd(g.usd, false)} · rates from {g.model?.verifiedAt}
                     </p>
                 ))}
                 <p className="st-muted">

@@ -9,7 +9,7 @@ import {
     Clock3,
     Download,
     FileText,
-    FlaskConical,
+    GitCompareArrows,
     GitBranch,
     GitCommitHorizontal,
     Github,
@@ -20,7 +20,7 @@ import {
     Save,
     Trash2,
     Upload,
-    Zap,
+    FileSliders,
 } from "lucide-react";
 import { toast } from "sonner";
 import { readReview, type Activity } from "@/lib/lab/contracts";
@@ -44,7 +44,7 @@ import {
 } from "@/lib/lab/records";
 import type { ProjectBrief } from "@/lib/projects";
 import ContractEditor from "../components/ContractEditor";
-import { Assistant, Ribbon, StudioHeader, useAvailability } from "../components/Studio";
+import { Assistant, StudioHeader, useAvailability } from "../components/Studio";
 import { useProjects } from "../hooks/useProjects";
 import { LoadText } from "../lab/Setup";
 import Configuration from "./Configuration";
@@ -319,7 +319,6 @@ export default function WorkspacePage() {
                         <h1>Project memory</h1>
                         <p>Resume a project, define a task and prepare instructions for your agents.</p>
                     </div>
-                    <Ribbon />
                     <div className="st-flex">
                         <button className="st-btn" disabled={busy} onClick={() => replace(demo())}>
                             Example
@@ -492,7 +491,7 @@ export default function WorkspacePage() {
                                 <div className="st-field">
                                     <div className="st-flex st-between">
                                         <label htmlFor="wk-skill">
-                                            <Zap />
+                                            <FileSliders />
                                             Reusable skill
                                         </label>
                                         <LoadText onLoad={(skill) => edit({ skill })} />
@@ -507,7 +506,7 @@ export default function WorkspacePage() {
                                     />
                                 </div>
                                 <button className="st-btn primary" onClick={() => go("lab")}>
-                                    <FlaskConical />
+                                    <GitCompareArrows />
                                     Compare in Agent Lab
                                 </button>
                             </div>

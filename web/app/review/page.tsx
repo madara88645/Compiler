@@ -28,7 +28,7 @@ import {
     type Queue,
 } from "@/lib/lab/contracts";
 import { emptyWorkspace, takeBridge, type TaskVersion } from "@/lib/lab/records";
-import { Assistant, Copy, Modal, Ribbon, StudioHeader, useAvailability } from "../components/Studio";
+import { Assistant, Copy, Modal, StudioHeader, useAvailability } from "../components/Studio";
 import DiffEvidence from "./DiffEvidence";
 import ContractEditor from "../components/ContractEditor";
 import { downloadFile } from "../lib/downloadFile";
@@ -231,7 +231,6 @@ export default function ReviewCenter() {
                         <h1>Review center</h1>
                         <p>Find overlapping edits and check a pull request against its task.</p>
                     </div>
-                    <Ribbon />
                     <button
                         className="st-btn"
                         onClick={() => {
@@ -501,9 +500,17 @@ export default function ReviewCenter() {
                                                     Unsupported patterns prevent a scope match.
                                                 </p>
                                             )}
-                                            <DiffEvidence key={selected.number} pull={selected} repo={queue.repository} result={result}
-        go={number=>{setFilter("");setActive(number)}}/>
-                                             <div className="st-flex st-between">
+                                            <DiffEvidence
+                                                key={selected.number}
+                                                pull={selected}
+                                                repo={queue.repository}
+                                                result={result}
+                                                go={(number) => {
+                                                    setFilter("");
+                                                    setActive(number);
+                                                }}
+                                            />
+                                            <div className="st-flex st-between">
                                                 <h3>
                                                     <ListChecks />
                                                     Acceptance evidence

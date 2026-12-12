@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsd } from "@/lib/money";
 import { useState } from "react";
 import {
     ArrowDownToLine,
@@ -8,9 +9,9 @@ import {
     ChevronRight,
     Layers,
     ListChecks,
-    Sparkles,
+    ChartNoAxesColumn,
     Table2,
-    Zap,
+    FileSliders,
 } from "lucide-react";
 import {
     report,
@@ -24,6 +25,7 @@ import {
 import { Copy } from "../components/Studio";
 import { downloadFile } from "../lib/downloadFile";
 import { InputBreakdown } from "./InputBreakdown";
+import { ContextEffects, PairedEffect } from "./ContextEffects";
 import { fromLabel } from "./labels";
 
 const pct = (n: number | null) => (n === null ? "—" : Number(n.toFixed(1)) + "%");
@@ -40,14 +42,14 @@ export function Results({
     demo: boolean;
     applySetup: (choice: { agent: string; condition: Condition }) => void;
 }) {
-    const [view,setView]=useState<"chart"|"inputs"|"table">("chart");
+    const [view, setView] = useState<"chart" | "inputs" | "table">("chart");
     const [budget, setBudget] = useState("");
     const results = report(input, data, budget ? Number(budget) : Infinity);
     const plan = trials(input);
     const base = results[0];
     const scored = results.reduce((n, r) => n + r.rows.reduce((total, row) => total + row.done, 0), 0);
     const hasData = Object.values(data).some((item) => item.output.trim());
-    const showInputs = view==="inputs" || (view==="chart" && !hasData);
+    const showInputs = view === "inputs" || (view === "chart" && !hasData);
     function exportCSV() {
         const cells = [
             [
@@ -90,9 +92,9 @@ export function Results({
                     row.reviewMinutes,
                     row.contextChars,
                     row.selected.map((s) => s.name).join(", "),
-                    input.nativeSkills ? "files" : "inline",
-                    input.nativeSkills && row.skillCount ? row.activated : null,
-                    input.nativeSkills && row.skillCount ? row.verified : null,
+                    row.withProfile ? "agent files" : input.nativeSkills ? "files" : "inline",
+                    row.withProfile || (input.nativeSkills && row.skillCount) ? row.activated : null,
+                    row.withProfile || (input.nativeSkills && row.skillCount) ? row.verified : null,
                     demo
                         ? "example"
                         : data[plan.find((t) => t.agent === r.agent && t.condition.id === row.id)?.id ?? ""]
@@ -127,19 +129,27 @@ export function Results({
                     <div className="st-flex">
                         {demo && <span className="st-chip gold">Sample data</span>}
                         <div className="st-switch">
-                            <button aria-label="Show input sizes" aria-pressed={showInputs} title="Input sizes" onClick={()=>setView(hasData?"inputs":"chart")}>
-                                <Layers/>
+                            <button
+                                aria-label="Show input sizes"
+                                aria-pressed={showInputs}
+                                title="Input sizes"
+                                onClick={() => setView(hasData ? "inputs" : "chart")}
+                            >
+                                <Layers />
                             </button>
                             <button
                                 aria-label="Show chart"
-                                aria-pressed={view==="chart"&&!showInputs} disabled={!hasData} title="Check scores"
+                                aria-pressed={view === "chart" && !showInputs}
+                                disabled={!hasData}
+                                title="Check scores"
                                 onClick={() => setView("chart")}
                             >
                                 <BarChart3 />
                             </button>
                             <button
                                 aria-label="Show usage table"
-                                aria-pressed={view==="table"} title="Usage table"
+                                aria-pressed={view === "table"}
+                                title="Usage table"
                                 onClick={() => setView("table")}
                             >
                                 <Table2 />
@@ -148,6 +158,13 @@ export function Results({
                     </div>
                 </div>
                 <div className="lab-viz">
+                    {input.agentProfile && (
+                        <p className="st-muted">
+                            Profile test · {input.agentProfile.name}. Input estimates include the full{" "}
+                            {fromLabel(base?.agent ?? "first target")} files. Trace evidence shows whether the
+                            host delegated work.
+                        </p>
+                    )}
                     {input.nativeSkills && (
                         <p className="st-muted">
                             Project skill test · Estimates include the entire file. Actual loading depends on
@@ -158,7 +175,7 @@ export function Results({
                         <div className="lab-legend">
                             {results.map((r, i) => (
                                 <span key={r.agent}>
-                                    {!showInputs&&<i className={"agent-"+i} />}
+                                    {!showInputs && <i className={"agent-" + i} />}
                                     {fromLabel(r.agent)}
                                 </span>
                             ))}
@@ -170,8 +187,8 @@ export function Results({
                     {!base ? (
                         <p className="st-muted">Choose at least one target.</p>
                     ) : showInputs ? (
-          <InputBreakdown rows={base.rows} preview={id=>choose(base.agent,id)}/>
-        ) : view==="table" ? (
+                        <InputBreakdown rows={base.rows} preview={(id) => choose(base.agent, id)} />
+                    ) : view === "table" ? (
                         <div className="st-overflow">
                             <table>
                                 <thead>
@@ -214,9 +231,7 @@ export function Results({
                                                     {row.inputTokens ?? "—"} / {row.outputTokens ?? "—"}
                                                 </td>
                                                 <td>
-                                                    {row.totalCost == null
-                                                        ? "—"
-                                                        : "$" + Number(row.totalCost.toFixed(6))}
+                                                    {row.totalCost == null ? "—" : formatUsd(row.totalCost)}
                                                 </td>
                                                 <td>
                                                     {row.elapsed == null
@@ -226,7 +241,7 @@ export function Results({
                                                 <td>
                                                     {row.costPerPass == null
                                                         ? "—"
-                                                        : "$" + Number(row.costPerPass.toFixed(6))}
+                                                        : formatUsd(row.costPerPass)}
                                                 </td>
                                                 <td>
                                                     {row.reviewMinutes == null
@@ -265,9 +280,9 @@ export function Results({
                                         <div className="lab-bars">
                                             {results.map((r, i) => {
                                                 const row = r.rows[k];
-                                                const width=row.mean??0;
-        const label=pct(row.mean);
-        return (
+                                                const width = row.mean ?? 0;
+                                                const label = pct(row.mean);
+                                                return (
                                                     <button
                                                         className="lab-bar"
                                                         key={r.agent}
@@ -282,7 +297,7 @@ export function Results({
                                                     >
                                                         <span className="lab-track">
                                                             <i
-                                                                className={"agent-"+i}
+                                                                className={"agent-" + i}
                                                                 style={{ width: width + "%" }}
                                                             />
                                                         </span>
@@ -295,7 +310,8 @@ export function Results({
                                 ))}
                             </div>
                             <p className="st-muted">
-                                Select a bar to inspect the prompt, reply and individual checks.</p>
+                                Select a bar to inspect the prompt, reply and individual checks.
+                            </p>
                         </>
                     )}
                 </div>
@@ -318,7 +334,7 @@ export function Results({
             <section className="st-card lab-insight">
                 <div className="st-card-head">
                     <h2>
-                        <Sparkles />
+                        <ChartNoAxesColumn />
                         What helped?
                     </h2>
                     <span className="st-count">Δ checks</span>
@@ -372,7 +388,7 @@ export function Results({
                                         )}
                                         {r.skillLift != null && (
                                             <span>
-                                                <Zap />
+                                                <FileSliders />
                                                 Skills <b>{signed(r.skillLift)}</b>
                                             </span>
                                         )}
@@ -404,16 +420,34 @@ export function Results({
                                             </table>
                                         </div>
                                     )}
-                                    {r.extraContext !== null && (
-                                        <p>
-                                            Full context vs. the {input.excerpt ?? 50}% excerpt was{" "}
-                                            {signed(r.extraContext)}
-                                            {r.extraContextWithSkills !== null &&
-                                                " alone and " +
-                                                    signed(r.extraContextWithSkills) +
-                                                    " with skills"}
-                                            .
-                                        </p>
+                                    <ContextEffects result={r} />
+                                    {input.agentProfile && r.agentEffect && (
+                                        <div className="st-stack">
+                                            <h3>Agent profile</h3>
+                                            <div className="lab-gains">
+                                                <span>
+                                                    Alone <b>{signed(r.agentEffect.delta)}</b>
+                                                </span>
+                                                {r.agentWithContext && (
+                                                    <span>
+                                                        On context <b>{signed(r.agentWithContext.delta)}</b>
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {r.rows
+                                                .filter((row) => row.withProfile)
+                                                .map((row) => (
+                                                    <p key={row.id}>
+                                                        {row.label} · {row.activated} delegated,{" "}
+                                                        {row.verified - row.activated} skipped,{" "}
+                                                        {input.repeats - row.verified} unknown
+                                                    </p>
+                                                ))}
+                                            <p className="st-muted">
+                                                This measures availability. A delegation counts only when
+                                                supported by a trace.
+                                            </p>
+                                        </div>
                                     )}
                                     {input.nativeSkills && (
                                         <details className="st-details" open>
@@ -427,7 +461,10 @@ export function Results({
                                                             ? c.activated +
                                                               " / " +
                                                               c.verified +
-                                                              " used at least one"
+                                                              " used at least one" +
+                                                              (c.partial
+                                                                  ? " (" + c.partial + " partial)"
+                                                                  : "")
                                                             : "No trace evidence"}{" "}
                                                         · {input.repeats - c.verified} unknown
                                                     </p>
@@ -442,6 +479,7 @@ export function Results({
                                         <>
                                             <p>
                                                 Best tested fit{r.limited ? " within budget" : ""} uses{" "}
+                                                {r.best.withProfile && input.agentProfile?.name + ", "}
                                                 {r.best.contextChars} context characters and{" "}
                                                 {r.best.skillCount} skill{r.best.skillCount === 1 ? "" : "s"}{" "}
                                                 (~{r.best.estimate} input tokens).{" "}
@@ -455,25 +493,47 @@ export function Results({
                                                     ? "One trial, repeat to verify."
                                                     : `Range ${pct(Math.min(...r.best.scores))}–${pct(Math.max(...r.best.scores))}`}
                                             </p>
+                                            {r.bestEffect && <PairedEffect effect={r.bestEffect} />}
+                                            {input.nativeSkills &&
+                                                r.best.skillCount > 0 &&
+                                                r.best.activated === 0 && (
+                                                    <p>
+                                                        {r.best.verified === input.repeats
+                                                            ? "No activation was observed in this setup. Check discovery and the skill description."
+                                                            : "Confirm activation in the agent trace before attributing this result to a skill."}
+                                                    </p>
+                                                )}
                                             {!demo && (
                                                 <div className="st-flex">
                                                     <Copy
                                                         text={r.best.prompt}
                                                         label={
-                                                            input.nativeSkills && r.best.skillCount
+                                                            r.best.withProfile ||
+                                                            (input.nativeSkills && r.best.skillCount)
                                                                 ? "Copy prompt only"
                                                                 : "Copy input"
                                                         }
                                                     />
-                                                    <button
-                                                        className="st-btn small"
-                                                        onClick={() =>
-                                                            applySetup({ agent: r.agent, condition: r.best! })
-                                                        }
-                                                    >
-                                                        Use in project
-                                                        <ArrowUpRight />
-                                                    </button>
+                                                    {r.best.withProfile ? (
+                                                        <button
+                                                            className="st-btn small"
+                                                            onClick={() => choose(r.agent, r.best!.id)}
+                                                        >
+                                                            View agent files <ArrowUpRight />
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            className="st-btn small"
+                                                            onClick={() =>
+                                                                applySetup({
+                                                                    agent: r.agent,
+                                                                    condition: r.best!,
+                                                                })
+                                                            }
+                                                        >
+                                                            Use in project <ArrowUpRight />
+                                                        </button>
+                                                    )}
                                                 </div>
                                             )}
                                         </>

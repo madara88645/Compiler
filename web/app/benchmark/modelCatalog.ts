@@ -19,6 +19,7 @@ export type BenchmarkModelDefinition = {
 };
 
 export const BENCHMARK_MODELS = benchmarkModelsData as BenchmarkModelDefinition[];
+export const DEFAULT_AUTHOR_MODEL = "openai/gpt-5.6-luna";
 export const DEFAULT_WEB_MODEL = "openai/gpt-oss-20b";
 
 export const BENCHMARK_MODEL_GROUPS = [

@@ -70,10 +70,16 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                     <Copy text={t.condition.prompt} label="Copy input" />
                 </div>
                 <pre className="lab-input">{t.condition.prompt}</pre>
-                {input.nativeSkills && (
+                {(input.nativeSkills || input.agentProfile) && (
                     <div className="st-callout">
                         <strong>
-                            {t.files.length ? "Project skill files" : "Control · no added skills"}
+                            {t.condition.withProfile
+                                ? "Agent profile files"
+                                : t.files.length
+                                  ? "Project skill files"
+                                  : input.agentProfile
+                                    ? "No trial files"
+                                    : "Control · no added skills"}
                         </strong>
                         <p>
                             {t.files.length
@@ -95,7 +101,14 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                         the material above and paste the final reply or test evidence.
                     </p>
                 )}
-                {!readOnly&&<RunFile key={t.id} target={t.agent} current={obs} save={reply=>record(t.id,mergeReplies(data,{[t.id]:reply})[t.id])}/>}
+                {!readOnly && (
+                    <RunFile
+                        key={t.id}
+                        target={t.agent}
+                        current={obs}
+                        save={(reply) => record(t.id, mergeReplies(data, { [t.id]: reply })[t.id])}
+                    />
+                )}
                 <label className="st-field">
                     {demo ? "Illustrative response" : live ? "Model output" : "Agent output"}
                     <textarea
@@ -110,7 +123,9 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                 </label>
                 {t.files.length > 0 && obs?.output.trim() && (
                     <div className="st-field">
-                        <label htmlFor="skill-use">Observed skill use</label>
+                        <label htmlFor="skill-use">
+                            {t.condition.withProfile ? "Observed delegation" : "Observed skill use"}
+                        </label>
                         <select
                             id="skill-use"
                             value={obs.skillUse ?? "unknown"}
@@ -124,7 +139,9 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                             <option value="unused">None used</option>
                         </select>
                         <input
-                            aria-label="Skill trace evidence"
+                            aria-label={
+                                t.condition.withProfile ? "Delegation trace evidence" : "Skill trace evidence"
+                            }
                             maxLength={600}
                             value={obs.skillEvidence ?? ""}
                             placeholder="Trace reference and skills loaded"
@@ -142,7 +159,11 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                         {result === null ? "Pending" : Number(result.toFixed(1)) + "%"}
                     </span>
                 </div>
-                <Checks checks={input.checks} observation={obs} rate={demo?undefined:next=>record(t.id,next)}/>
+                <Checks
+                    checks={input.checks}
+                    observation={obs}
+                    rate={demo ? undefined : (next) => record(t.id, next)}
+                />
                 {!demo && !busy && obs?.output.trim() && (
                     <details className="st-details">
                         <summary>Optional measured usage</summary>

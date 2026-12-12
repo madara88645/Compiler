@@ -176,6 +176,7 @@ export type GitHubRepoContextPayload = {
 };
 
 export type GeneratorExampleCodeMetadata = {
+  authoring?: import("../authoring").AuthoringReport | null;
   example_code_requested: boolean;
   example_code_present: boolean;
   example_code_warning: string | null;

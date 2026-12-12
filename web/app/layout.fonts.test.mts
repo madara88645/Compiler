@@ -24,8 +24,8 @@ test("brand fonts are self-hosted with no remote/CDN fetch", () => {
   assert.equal(globalsSource.includes("fonts.gstatic.com"), false);
 });
 
-test("global theme uses IBM Plex with local system fallbacks", () => {
-  // IBM Plex is primary; the original local stacks stay as offline fallbacks.
-  assert.match(globalsSource, /--font-sans:\s*"IBM Plex Sans",\s*"Segoe UI"/);
+test("global theme uses local Inter and IBM Plex Mono with local system fallbacks", () => {
+  assert.match(globalsSource, /@import "@fontsource-variable\/inter"/);
+  assert.match(globalsSource, /--font-sans:\s*"Inter Variable",\s*"Segoe UI"/);
   assert.match(globalsSource, /--font-mono:\s*"IBM Plex Mono",\s*"Cascadia Code"/);
 });

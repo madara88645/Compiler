@@ -58,14 +58,20 @@ const pull: PullResult = {
 };
 
 describe("review evidence", () => {
-    it("links changed and removed lines only for GitHub data with a file hash",()=>{
-        const hash="a".repeat(64);
-        const changed={...pull,diffIds:{"app/index.ts":hash},removedDefinitions:[{path:"app/index.ts",symbol:"oldFn",line:12}]};
-        const expected="https://github.com/user/repo/pull/3/files#diff-"+hash;
-        expect(diffUrl("user/repo",changed,"app/index.ts","+2")).toBe(expected+"R2");
-        expect(diffUrl(null,changed,"app/index.ts","+2")).toBeNull();
-        expect(diffUrl("user/repo",changed,"missing")).toBeNull();
-        expect(reviewSummary(workspace.contract,changed,{},undefined,"user/repo")).toContain(expected+"L12");
+    it("links changed and removed lines only for GitHub data with a file hash", () => {
+        const hash = "a".repeat(64);
+        const changed = {
+            ...pull,
+            diffIds: { "app/index.ts": hash },
+            removedDefinitions: [{ path: "app/index.ts", symbol: "oldFn", line: 12 }],
+        };
+        const expected = "https://github.com/user/repo/pull/3/files#diff-" + hash;
+        expect(diffUrl("user/repo", changed, "app/index.ts", "+2")).toBe(expected + "R2");
+        expect(diffUrl(null, changed, "app/index.ts", "+2")).toBeNull();
+        expect(diffUrl("user/repo", changed, "missing")).toBeNull();
+        expect(reviewSummary(workspace.contract, changed, {}, undefined, "user/repo")).toContain(
+            expected + "L12",
+        );
     });
     it("keeps the original task distinct from edits in a versioned handoff", () => {
         const original = { id: "task123", date: new Date().toISOString(), contract: workspace.contract };

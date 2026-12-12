@@ -1,16 +1,24 @@
 "use client";
 
+import { formatUsd } from "@/lib/money";
+import PairReview from "./PairReview";
+import { sensitiveDraft } from "@/lib/privacy";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChartNoAxesColumn, FileText, FlaskConical, Play, Scale } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, FileText, GitCompareArrows, Play, Scale } from "lucide-react";
 import { apiJson, TimeoutError, withTimeout } from "@/config";
 import { handOff } from "@/lib/lab/records";
 import { blank } from "@/lib/lab/experiment";
 import { starterChecks } from "@/lib/lab/advisor";
 import DiffViewer from "../components/DiffViewer";
-import { StudioHeader, Ribbon, useAvailability } from "../components/Studio";
+import { StudioHeader, useAvailability } from "../components/Studio";
 import BenchmarkResults, { type BenchmarkData as BenchmarkPayload } from "../components/BenchmarkResults";
 import { showError } from "../lib/showError";
-import { BENCHMARK_MODEL_GROUPS, DEFAULT_WEB_MODEL, getBenchmarkModelById } from "./modelCatalog";
+import {
+    BENCHMARK_MODEL_GROUPS,
+    DEFAULT_AUTHOR_MODEL,
+    DEFAULT_WEB_MODEL,
+    getBenchmarkModelById,
+} from "./modelCatalog";
 
 // Client-side safety net so the UI can never wait forever on a request that
 // the network/proxy fails to settle. The backend + proxy already enforce their
@@ -64,7 +72,20 @@ function isValidBenchmarkPayload(data: unknown): data is BenchmarkPayload {
     }
     if (
         payload.version !== 2 ||
-        !["heuristic", "llm"].includes(String(payload.judge_method)) ||
+        (payload.judge_method !== "heuristic" && payload.judge_method !== "llm") ||
+        (payload.judge_model != null && typeof payload.judge_model !== "string") ||
+        (payload.judge_first != null &&
+            payload.judge_first !== "raw" &&
+            payload.judge_first !== "compiled") ||
+        (payload.judge_limit != null && (!isFiniteNumber(payload.judge_limit) || payload.judge_limit <= 0)) ||
+        (payload.evaluation_note !== undefined && typeof payload.evaluation_note !== "string") ||
+        [payload.judge_excerpts, payload.reference_supplied].some(
+            (value) => value !== undefined && typeof value !== "boolean",
+        ) ||
+        [payload.raw_notes, payload.compiled_notes].some(
+            (notes) =>
+                notes !== undefined && (!Array.isArray(notes) || notes.some((n) => typeof n !== "string")),
+        ) ||
         typeof payload.compiled_prompt !== "string" ||
         !payload.compiled_prompt.trim() ||
         !payload.raw_output.trim() ||
@@ -75,6 +96,32 @@ function isValidBenchmarkPayload(data: unknown): data is BenchmarkPayload {
     ) {
         return false;
     }
+    if (
+        payload.order_check !== undefined &&
+        (typeof payload.order_check !== "string" ||
+            !["off", "consistent", "disagreement", "incomplete"].includes(payload.order_check))
+    )
+        return false;
+    if (
+        payload.order_deltas !== undefined &&
+        (!Array.isArray(payload.order_deltas) ||
+            payload.order_deltas.some((n) => n !== null && (!isFiniteNumber(n) || Math.abs(n) > 10)))
+    )
+        return false;
+    if (
+        payload.usage !== undefined &&
+        (!Array.isArray(payload.usage) ||
+            payload.usage.length > 4 ||
+            payload.usage.some(
+                (row) =>
+                    !row ||
+                    !["raw", "compiled", "judge", "reverse"].includes(row.stage) ||
+                    [row.input_tokens, row.output_tokens, row.cost_usd].some(
+                        (n) => n !== null && (!isFiniteNumber(n) || n < 0),
+                    ),
+            ))
+    )
+        return false;
     const metrics = payload.metrics;
     if (!metrics || typeof metrics !== "object") {
         return false;
@@ -138,6 +185,10 @@ const metricNames = { safety: "Safety", clarity: "Clarity", conciseness: "Concis
 const sign = (value: number) => (value > 0 ? "+" : "") + Number(value.toFixed(1));
 function Rubric({ data }: { data: BenchmarkPayload }) {
     const change = data.improvement_score;
+    const checked = data.order_check && data.order_check !== "off";
+    const totalCost = data.usage?.every((row) => row.cost_usd != null)
+        ? data.usage.reduce((n, row) => n + (row.cost_usd ?? 0), 0)
+        : null;
     const demo = data.model === "mock";
     return (
         <div className="st-stack">
@@ -208,11 +259,15 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                     <div className="st-callout">
                         <div className="st-between st-flex">
                             <strong>
-                                {data.winner === "tie"
-                                    ? "TIE"
-                                    : data.winner === "raw"
-                                      ? "RAW PROMPT"
-                                      : "COMPILED PROMPT"}
+                                {data.order_check === "disagreement"
+                                    ? "ORDER SENSITIVE"
+                                    : data.order_check === "incomplete"
+                                      ? "REVIEW REQUIRED"
+                                      : data.winner === "tie"
+                                        ? "TIE"
+                                        : data.winner === "raw"
+                                          ? "RAW PROMPT"
+                                          : "COMPILED PROMPT"}
                             </strong>
                             <strong>{change === null ? "—" : sign(change) + "%"}</strong>
                         </div>
@@ -223,13 +278,100 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                         </p>
                         {!demo && (
                             <p>
-                                {data.judge_method === "llm"
-                                    ? "The judge sees the first 2,000 characters of each reply."
-                                    : "The model judge was unavailable. Local rules scored structure, length and safety cues."}{" "}
-                                Check factual accuracy separately.
+                                {checked
+                                    ? data.evaluation_note
+                                    : data.judge_method === "llm"
+                                      ? "One model judgment. Verify the outcome independently."
+                                      : "Rule-based estimate only. Safety starts at a neutral 5. Formatting and repetition checks cannot establish correctness."}
+                            </p>
+                        )}
+                        {!!data.order_deltas?.length && (
+                            <p>
+                                Compiled minus original, out of 10 ·{" "}
+                                {data.order_deltas
+                                    .map(
+                                        (n, i) =>
+                                            `Order ${i + 1} · ${n == null ? "unavailable" : (n > 0 ? "+" : "") + n.toFixed(2)}`,
+                                    )
+                                    .join(" / ")}
                             </p>
                         )}
                     </div>
+                    {!!data.usage?.length && (
+                        <details className="st-details">
+                            <summary>
+                                Reported usage {totalCost != null ? "· " + formatUsd(totalCost) : ""}
+                            </summary>
+                            <div className="st-overflow">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Step</th>
+                                            <th>Input</th>
+                                            <th>Output</th>
+                                            <th>USD</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {data.usage.map((row) => (
+                                            <tr key={row.stage}>
+                                                <td>
+                                                    {
+                                                        {
+                                                            raw: "Original",
+                                                            compiled: "Compiled",
+                                                            judge: "Judge",
+                                                            reverse: "Reversed",
+                                                        }[row.stage]
+                                                    }
+                                                </td>
+                                                <td>{row.input_tokens ?? "—"}</td>
+                                                <td>{row.output_tokens ?? "—"}</td>
+                                                <td>{formatUsd(row.cost_usd, false)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="st-muted">
+                                Token counts and costs from the provider. Missing measurements are shown as
+                                dashes.
+                            </p>
+                        </details>
+                    )}
+                    {!demo && (
+                        <details className="st-details">
+                            <summary>Scoring evidence</summary>
+                            <div className="st-stack">
+                                {data.judge_model && (
+                                    <p>
+                                        Judge · {data.judge_model}
+                                        {data.judge_first && " · " + data.judge_first + " shown first"}
+                                    </p>
+                                )}
+                                {data.judge_excerpts && (
+                                    <p>
+                                        Long replies were excerpted. The judge saw the beginning and end of
+                                        each, up to {data.judge_limit} characters.
+                                    </p>
+                                )}
+                                {data.reference_supplied && (
+                                    <p>
+                                        {data.judge_method === "llm"
+                                            ? "A grading reference was supplied only to the judge."
+                                            : "The fallback could not verify the supplied reference."}
+                                    </p>
+                                )}
+                                {!checked && data.evaluation_note && <p>{data.evaluation_note}</p>}
+                                {data.raw_notes?.map((n, i) => (
+                                    <p key={"a" + i}>Original · {n}</p>
+                                ))}
+                                {data.compiled_notes?.map((n, i) => (
+                                    <p key={"b" + i}>Compiled · {n}</p>
+                                ))}
+                            </div>
+                        </details>
+                    )}
                 </div>
             </section>
             <section className="st-card">
@@ -265,6 +407,11 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
 
 export default function BenchmarkPage() {
     const enabled = useAvailability();
+    const [selectedView, setView] = useState<"run" | "pair" | null>(null);
+    const view = selectedView ?? (enabled ? "run" : "pair");
+    const [verifyOrder, setVerifyOrder] = useState(false);
+    const [judge, setJudge] = useState(DEFAULT_AUTHOR_MODEL);
+    const [reference, setReference] = useState("");
     const [prompt, setPrompt] = useState("");
     const [selected, setSelected] = useState<string>();
     const [data, setData] = useState<BenchmarkPayload | null>(null);
@@ -301,7 +448,7 @@ export default function BenchmarkPage() {
         choose(model);
         setPrompt(text);
         try {
-            if (text) localStorage.setItem(storageKey, text);
+            if (text && !sensitiveDraft(text)) localStorage.setItem(storageKey, text);
             else localStorage.removeItem(storageKey);
         } catch {
             /* The editor also works without persistent storage. */
@@ -340,7 +487,13 @@ export default function BenchmarkPage() {
                 apiJson<BenchmarkPayload>("/benchmark/lab/compare", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: prompt.trim(), model }),
+                    body: JSON.stringify({
+                        text: prompt.trim(),
+                        model,
+                        judge_model: judge,
+                        ...(verifyOrder ? { reverse_order_check: true } : {}),
+                        ...(reference.trim() ? { reference: reference.trim() } : {}),
+                    }),
                     signal: controller.signal,
                 }),
                 BENCHMARK_TIMEOUT_MS,
@@ -361,7 +514,7 @@ export default function BenchmarkPage() {
         <main className="st">
             <StudioHeader name="Benchmark">
                 <button className="st-btn quiet" disabled={loading} onClick={toLab}>
-                    <FlaskConical />
+                    <GitCompareArrows />
                     Agent Lab
                     <ArrowRight />
                 </button>
@@ -370,20 +523,43 @@ export default function BenchmarkPage() {
                 <div className="st-intro">
                     <div>
                         <h1>Prompt benchmark</h1>
-                        <p>Compare the original request with a compiled prompt on one model.</p>
+                        <p>
+                            Compare two recorded replies or benchmark a raw prompt against its compiled
+                            version.
+                        </p>
                     </div>
-                    <Ribbon />
-                    <span className="st-chip" role="status">
-                        {status}
-                    </span>
+                    <div className="st-switch">
+                        <button
+                            disabled={loading}
+                            onClick={() => setView("pair")}
+                            aria-pressed={view === "pair"}
+                        >
+                            Recorded replies
+                        </button>
+                        <button
+                            disabled={loading}
+                            onClick={() => setView("run")}
+                            aria-pressed={view !== "pair"}
+                        >
+                            {enabled ? "Model run" : "Worked example"}
+                        </button>
+                    </div>
                 </div>
-                <div className="st-grid">
+                {view && (
+                    <div hidden={view !== "pair"}>
+                        <PairReview initialTask={prompt} />
+                    </div>
+                )}
+                <div className="st-grid" style={view === "pair" ? { display: "none" } : undefined}>
                     <section className="st-card">
                         <div className="st-card-head">
                             <h2>
                                 <Scale />
                                 Comparison setup
                             </h2>
+                            <span className="st-muted" role="status">
+                                {status}
+                            </span>
                         </div>
                         <fieldset className="st-stack" disabled={loading}>
                             <label className="st-field">
@@ -393,7 +569,7 @@ export default function BenchmarkPage() {
                                     value={model}
                                     onChange={(e) => choose(e.target.value)}
                                 >
-                                    <option value="mock">Mock Engine · fixed demo</option>
+                                    <option value="mock">Worked example · fixed sample</option>
                                     {BENCHMARK_MODEL_GROUPS.map((group) => (
                                         <optgroup key={group.label} label={group.label} disabled={!enabled}>
                                             {group.options.map((m) => (
@@ -450,17 +626,79 @@ export default function BenchmarkPage() {
                                 </span>
                             </div>
                             {!isDemo && (
-                                <p>
-                                    Running sends your prompt to OpenRouter for two answers and one model
-                                    evaluation. Up to three billable calls. Remove sensitive information
-                                    first.
-                                </p>
+                                <>
+                                    <label className="st-field">
+                                        Judge model
+                                        <select
+                                            value={judge}
+                                            onChange={(e) => {
+                                                setJudge(e.target.value);
+                                                choose(model);
+                                            }}
+                                        >
+                                            {BENCHMARK_MODEL_GROUPS.flatMap((group) =>
+                                                group.options.map((m) => (
+                                                    <option value={m.id} key={m.id}>
+                                                        {m.label}
+                                                    </option>
+                                                )),
+                                            )}
+                                        </select>
+                                    </label>
+                                    {judge === model && (
+                                        <p className="st-muted">
+                                            The judge is the same model as the respondent. Consider an
+                                            independent model to reduce self-preference.
+                                        </p>
+                                    )}
+                                    <details className="st-details">
+                                        <summary>Add a reference for the judge</summary>
+                                        <label className="st-field">
+                                            Expected answer or acceptance criteria
+                                            <textarea
+                                                maxLength={2000}
+                                                value={reference}
+                                                rows={4}
+                                                onChange={(e) => {
+                                                    setReference(e.target.value);
+                                                    choose(model);
+                                                }}
+                                                placeholder="State the facts and constraints a good answer must preserve…"
+                                            />
+                                        </label>
+                                        <p className="st-muted">
+                                            Only sent to the judge. Excluded from the generated prompts.
+                                        </p>
+                                    </details>
+                                    <label className="st-check">
+                                        <input
+                                            type="checkbox"
+                                            checked={verifyOrder}
+                                            onChange={(e) => {
+                                                setVerifyOrder(e.target.checked);
+                                                choose(model);
+                                            }}
+                                        />
+                                        Check both answer orders
+                                    </label>
+                                    <p className="st-muted">
+                                        {verifyOrder
+                                            ? "Up to four billable OpenRouter calls. Two answers and two judgments in opposite orders."
+                                            : "Up to three billable OpenRouter calls. Two answers and one comparison in randomized order."}{" "}
+                                        Remove sensitive information first.
+                                    </p>
+                                </>
                             )}
                             {!enabled && (
-                                <p>
-                                    Live models are off on this server. To compare your own outputs, use Agent
-                                    Lab.
-                                </p>
+                                <div className="st-stack">
+                                    <p className="st-muted">
+                                        Live models are off on this server. You can still evaluate your own
+                                        replies.
+                                    </p>
+                                    <button className="st-btn" onClick={() => setView("pair")}>
+                                        Compare recorded replies <ArrowRight />
+                                    </button>
+                                </div>
                             )}
                             <button
                                 className="st-btn primary"
@@ -487,7 +725,7 @@ export default function BenchmarkPage() {
                                     </p>
                                     {configIssue && (
                                         <button className="st-btn" onClick={() => choose("mock")}>
-                                            Switch to Mock Engine (Demo Trial)
+                                            View worked example
                                         </button>
                                     )}
                                 </div>
