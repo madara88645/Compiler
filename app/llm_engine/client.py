@@ -733,7 +733,12 @@ class WorkerClient:
         return QualityReport.model_validate_json(content)
 
     def optimize_prompt(
-        self, user_text: str, max_tokens: int = None, max_chars: int = None
+        self,
+        user_text: str,
+        max_tokens: int = None,
+        max_chars: int = None,
+        *,
+        model_override: str | None = None,
     ) -> tuple[str, Optional[Dict[str, Any]]]:
         """Optimize prompt for token usage directly via Worker LLM.
 
@@ -745,15 +750,15 @@ class WorkerClient:
 
         if not self.optimizer_prompt:
             # Fallback if file missing
-            self.optimizer_prompt = "You are a specialized Prompt Optimizer. Your goal is to reduce token usage by at least 20% while preserving the exact intent, core constraints, and variables. Remove fluff, conversational filler, and redundancy. Return ONLY the optimized prompt text."
+            self.optimizer_prompt = "You are a specialized Prompt Optimizer. Your goal is to remove redundant wording while preserving the exact intent, core constraints, and variables. Remove fluff, conversational filler, and redundancy. Return ONLY the optimized prompt text."
 
         # Dynamically append constraints
         sys_prompt = self.optimizer_prompt
         constraints = []
         if max_tokens:
-            constraints.append(f"TARGET: Strict maximum of {max_tokens} tokens.")
+            constraints.append(f"TARGET: Prefer at most {max_tokens} tokens.")
         if max_chars:
-            constraints.append(f"TARGET: Strict maximum of {max_chars} characters.")
+            constraints.append(f"TARGET: Prefer at most {max_chars} characters.")
 
         if constraints:
             sys_prompt += "\n\n" + "\n".join(constraints)
@@ -764,7 +769,7 @@ class WorkerClient:
         ]
 
         usage_sink: Dict[str, Any] = {}
-        api_max_tokens = max_tokens if max_tokens else 2048
+        api_max_tokens = min(8192, max(2048, (max_tokens or 0) + 256))
         try:
             content = self._call_api_with_timeout(
                 messages,
@@ -772,6 +777,8 @@ class WorkerClient:
                 timeout_seconds=COACH_TIMEOUT_SECONDS,
                 json_mode=False,
                 usage_sink=usage_sink,
+                reject_truncated=True,
+                model_override=model_override,
             )
             return content.strip(), (usage_sink or None)
         except FuturesTimeoutError:
@@ -806,7 +813,12 @@ class WorkerClient:
         return LLMFixResponse.model_validate_json(content)
 
     def optimize_prompt_english_variant(
-        self, user_text: str, max_tokens: int = None, max_chars: int = None
+        self,
+        user_text: str,
+        max_tokens: int = None,
+        max_chars: int = None,
+        *,
+        model_override: str | None = None,
     ) -> tuple[str, Optional[Dict[str, Any]]]:
         """Create an optional compact English variant without replacing the main optimized prompt.
 
@@ -827,9 +839,9 @@ class WorkerClient:
 
         constraints = []
         if max_tokens:
-            constraints.append(f"TARGET: Strict maximum of {max_tokens} tokens.")
+            constraints.append(f"TARGET: Prefer at most {max_tokens} tokens.")
         if max_chars:
-            constraints.append(f"TARGET: Strict maximum of {max_chars} characters.")
+            constraints.append(f"TARGET: Prefer at most {max_chars} characters.")
         if constraints:
             sys_prompt += "\n\n" + "\n".join(constraints)
 
@@ -842,7 +854,7 @@ class WorkerClient:
         ]
 
         usage_sink: Dict[str, Any] = {}
-        api_max_tokens = max_tokens if max_tokens else 2048
+        api_max_tokens = min(8192, max(2048, (max_tokens or 0) + 256))
         try:
             content = self._call_api_with_timeout(
                 messages,
@@ -850,6 +862,8 @@ class WorkerClient:
                 timeout_seconds=COACH_TIMEOUT_SECONDS,
                 json_mode=False,
                 usage_sink=usage_sink,
+                reject_truncated=True,
+                model_override=model_override,
             )
             return content.strip(), (usage_sink or None)
         except FuturesTimeoutError:
@@ -889,12 +903,40 @@ class WorkerClient:
             logger.debug("Query expansion failed: %s", e)
             return {"queries": [user_text]}
 
+    def author_instructions(
+        self,
+        brief: str,
+        *,
+        model: str,
+        references: list[str],
+        usage: dict,
+    ) -> str:
+        """Send one bounded brief. The legacy function/schema prompts are separate."""
+        system = self._load_prompt(PROMPTS_DIR / "authoring.md")
+        if not system or not self.is_configured:
+            raise RuntimeError("Instruction authoring is not configured.")
+        request = self._tagged_block("generator_request", brief)
+        if references:
+            request += "\n" + self._tagged_block(
+                "reference_material", json.dumps(references, ensure_ascii=False)
+            )
+        return self._call_api_with_timeout(
+            [{"role": "system", "content": system}, {"role": "user", "content": request}],
+            model_override=model,
+            max_tokens=4000,
+            timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+            json_mode=False,
+            reject_truncated=True,
+            usage_sink=usage,
+        )
+
     def generate_agent(
         self,
         user_text: str,
         context: Optional[Dict[str, Any]] = None,
         multi_agent: bool = False,
         include_example_code: bool = False,
+        model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Agent system prompt."""
         if not self.is_configured:
@@ -956,10 +998,11 @@ class WorkerClient:
                 messages,
                 max_tokens=4000,
                 timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+                **({"model_override": model_override} if model_override else {}),
                 json_mode=False,
                 reasoning_effort=(
                     SWARM_REASONING_EFFORT
-                    if multi_agent and self._supports_swarm_reasoning_control()
+                    if multi_agent and self._supports_swarm_reasoning_control(model_override)
                     else None
                 ),
                 reject_truncated=True,
@@ -995,6 +1038,7 @@ class WorkerClient:
         user_text: str,
         context: Optional[Dict[str, Any]] = None,
         include_example_code: bool = False,
+        model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Skill definition."""
         if not self.is_configured:
@@ -1055,6 +1099,7 @@ class WorkerClient:
                 messages,
                 max_tokens=3000,
                 timeout_seconds=GENERATOR_TIMEOUT_SECONDS,
+                **({"model_override": model_override} if model_override else {}),
                 json_mode=False,
                 reject_truncated=True,
             )
