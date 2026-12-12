@@ -268,6 +268,13 @@ export default function Home() {
         }
     };
 
+    const outputStatus =
+        result && submitted && !fresh
+            ? msg("Input changed · previous output")
+            : result && status.startsWith("Done in ")
+              ? msg("Done in {time}ms", { time: result.processing_ms })
+              : msg(status);
+
     return (
         <main className="st pc-compiler">
             <StudioHeader name="Compiler">
@@ -620,11 +627,9 @@ export default function Home() {
                                 {msg("Output")}
                             </h2>
                             <span className="st-count" role="status">
-                                {result && submitted && !fresh
-                                    ? msg("Input changed · previous output")
-                                    : result && status.startsWith("Done in ")
-                                      ? msg("Done in {time}ms", { time: result.processing_ms })
-                                      : msg(status)}
+                                <span key={outputStatus} className="pc-swap">
+                                    {outputStatus}
+                                </span>
                             </span>
                         </div>
                         {/* ── Compiler Output View ── */}
@@ -707,7 +712,7 @@ export default function Home() {
                                         <ArrowRight size={14} aria-hidden />
                                     </button>
                                 </div>
-                                <div>
+                                <div className="pc-legend">
                                     <h3>{msg("Readiness checks")}</h3>
                                     <ul>
                                         {READINESS_LEGEND.map(({ verdict, label }) => (

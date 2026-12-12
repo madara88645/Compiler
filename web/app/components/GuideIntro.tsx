@@ -83,7 +83,8 @@ export default function GuideIntro({
 }) {
     return (
         <div className="pc-guide">
-            <div>
+            {/* Keyed by title so the copy eases in when the Prompt / Context / Skill tab changes. */}
+            <div key={title} className="pc-guide-copy">
                 <h3>{title}</h3>
                 <p>{children}</p>
             </div>

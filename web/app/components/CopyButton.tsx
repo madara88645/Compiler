@@ -55,6 +55,7 @@ export default function CopyButton({
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
+            className="pc-pop"
           >
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>

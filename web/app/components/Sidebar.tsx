@@ -109,11 +109,27 @@ function ThemeToggle() {
     function toggle() {
         const root = document.documentElement;
         const next = root.dataset.theme === "dark" ? "light" : "dark";
-        root.dataset.theme = next;
-        try {
-            localStorage.setItem("compiler.theme", next);
-        } catch {
-            /* Session-only if storage is blocked. */
+        const apply = () => {
+            root.dataset.theme = next;
+            try {
+                localStorage.setItem("compiler.theme", next);
+            } catch {
+                /* Session-only if storage is blocked. */
+            }
+        };
+        // motion.css turns off per-element color transitions while this flag is set, so the
+        // page never shows a half-switched frame. Browsers with view transitions cross-fade
+        // the whole page instead; the rest switch in one step.
+        root.dataset.themeSwitching = "";
+        const done = () => delete root.dataset.themeSwitching;
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if ("startViewTransition" in document && !reduce) {
+            document.startViewTransition(apply).finished.finally(done);
+            // Throttled or background tabs can hold a transition open; never leave the flag set.
+            setTimeout(done, 1000);
+        } else {
+            apply();
+            requestAnimationFrame(() => requestAnimationFrame(done));
         }
     }
     return (
