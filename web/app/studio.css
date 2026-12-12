@@ -1489,9 +1489,6 @@ main.st {
     text-align: left;
     font-weight: 480;
     cursor: pointer;
-    transition:
-        background-color 0.16s,
-        color 0.16s;
 }
 .pc-examples :is(button, a) + :is(button, a) {
     border-top: 1px solid var(--pc-line);
@@ -1522,10 +1519,6 @@ main.st {
 }
 .pc-examples :is(button, a):hover svg:last-child {
     color: inherit;
-    translate: 2px 0;
-}
-.pc-examples svg:last-child {
-    transition: translate 0.2s var(--pc-ease);
 }
 .st .pc-legend h3 {
     font-size: 13px;

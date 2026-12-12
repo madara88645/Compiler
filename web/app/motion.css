@@ -26,6 +26,28 @@
         background-position: -200% 0;
     }
 }
+@keyframes pc-pop {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+    60% {
+        scale: 1.12;
+    }
+}
+
+/* Theme changes swap every color at once. Per-element color transitions would otherwise
+   leave a half-switched frame (backgrounds still fading while text has already flipped). */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+    transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 260ms;
+    animation-timing-function: ease-out;
+}
 @media (prefers-reduced-motion: no-preference) {
     .pc-inlet[data-active="true"] > path,
     .pc-link-line {
@@ -67,6 +89,41 @@
     }
     .st-page > :is(.st-grid, .lab-grid, .pc-compiler-grid) {
         animation: pc-fade 250ms ease-out;
+    }
+    /* A finished result lands in reading order: summary first, then details and actions. */
+    .pc-compiled > *,
+    .pc-reveal > * {
+        animation: pc-arrive 300ms var(--pc-ease) backwards;
+    }
+    :is(.pc-compiled, .pc-reveal) > :nth-child(2) {
+        animation-delay: 45ms;
+    }
+    :is(.pc-compiled, .pc-reveal) > :nth-child(3) {
+        animation-delay: 90ms;
+    }
+    :is(.pc-compiled, .pc-reveal) > :nth-child(4) {
+        animation-delay: 135ms;
+    }
+    :is(.pc-compiled, .pc-reveal) > :nth-child(n + 5) {
+        animation-delay: 180ms;
+    }
+    /* Switching output tabs must fade at once, without the reveal delay. */
+    .pc-compiled > .pc-view:not([hidden]) {
+        animation: pc-fade 190ms ease-out;
+    }
+    .st [role="alert"] {
+        --pc-scale: 0.985;
+        animation: pc-arrive 260ms var(--pc-ease) backwards;
+    }
+    .pc-guide-copy {
+        --pc-from: 0 4px;
+        animation: pc-arrive 240ms var(--pc-ease) backwards;
+    }
+    .pc-swap {
+        animation: pc-fade 220ms ease-out;
+    }
+    .pc-pop {
+        animation: pc-pop 320ms var(--pc-ease);
     }
     .pc-nav a[aria-current="page"]::after {
         --pc-scale: 1 0.3;

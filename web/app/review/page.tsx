@@ -405,7 +405,7 @@ export default function ReviewCenter() {
                         {!queue.results.length ? (
                             <p>{msg("No open pull requests on this page.")}</p>
                         ) : (
-                            <div className="st-grid review-grid">
+                            <div className="st-grid review-grid pc-reveal">
                                 <section className="st-card">
                                     <div className="st-card-head">
                                         <h2>
