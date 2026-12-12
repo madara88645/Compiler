@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { initialLanguage } from "@/lib/i18n/locale";
+import { Message, useMessages, useLanguage } from "@/lib/i18n/Language";
 import { useRouter } from "next/navigation";
 import {
     ArrowRight,
@@ -54,7 +56,7 @@ import { BatchEstimate } from "./BatchEstimate";
 import BlindReview from "./BlindReview";
 import { Results } from "./Results";
 import { TrialPanel } from "./TrialPanel";
-import { fromLabel } from "./labels";
+import { conditionLabel, fromLabel } from "./labels";
 
 const agents = ["Codex", "Claude Code"];
 const compilerOrigin = (): Workspace => ({
@@ -63,10 +65,18 @@ const compilerOrigin = (): Workspace => ({
     repo: "madara88645/Compiler",
 });
 export default function Lab() {
+    const msg = useMessages();
     const router = useRouter();
-    const [input, setInput] = useState(example);
-    const [data, setData] = useState<Observations>(sampleReplies);
+    const { language } = useLanguage();
+    const [draft, setInput] = useState(blank);
+    const [observations, setData] = useState<Observations>({});
     const [demo, setDemo] = useState(true);
+    // The built-in example can follow the UI. Real drafts and replies stay verbatim.
+    const input = useMemo(() => (demo ? example(language) : draft), [demo, language, draft]);
+    const data = useMemo(
+        () => (demo ? sampleReplies(language) : observations),
+        [demo, language, observations],
+    );
     const [live, setLive] = useState(false);
     const [origin, setOrigin] = useState<Workspace>();
     const [selected, select] = useState("");
@@ -92,14 +102,14 @@ export default function Lab() {
         !Number.isInteger(batchSize) ||
         batchSize < 1 ||
         batchSize > pending.length ||
-        batchItems.some((t) => !models.some(m => m.id === t.agent));
+        batchItems.some((t) => !models.some((m) => m.id === t.agent));
     const incomplete = plan.find((t) => score(input.checks, data[t.id]) == null);
-    const validation = validate(input);
+    const validation = msg(validate(input));
     const hasReplies = Object.values(data).some((o) => o.output.trim());
     const suggestions = demo
         ? [
               "This is a worked example. Choose “Use setup” to replace both fictional agents and clear the sample replies.",
-              ...conclusions(input, data),
+              ...conclusions(input, data, msg),
           ]
         : validation
           ? [
@@ -107,7 +117,7 @@ export default function Lab() {
                 "Use project-specific success checks. Keep them out of the shared prompt when testing what the extra context contributes.",
             ]
           : [
-                ...conclusions(input, data),
+                ...conclusions(input, data, msg),
                 input.repeats === 1
                     ? "Repeat each trial to see whether a gain persists."
                     : "Inspect individual replies for variation across trials.",
@@ -131,7 +141,8 @@ export default function Lab() {
                 });
             else {
                 const task = new URLSearchParams(location.search).get("task");
-                const starter = task === "compiler" ? compilerTask() : practiceTask(task);
+                const locale = initialLanguage();
+                const starter = task === "compiler" ? compilerTask(locale) : practiceTask(task, locale);
                 if (starter)
                     queueMicrotask(() => {
                         setInput(starter);
@@ -141,7 +152,7 @@ export default function Lab() {
                     });
             }
         } catch {
-            toast.error("Unable to load the saved experiment.");
+            toast.error(<Message>Unable to load the saved experiment.</Message>);
         }
         return () => controller.current?.abort();
     }, []);
@@ -151,7 +162,9 @@ export default function Lab() {
             demo ||
             !hasReplies ||
             window.confirm(
-                "This will clear the current replies and ratings. Save a snapshot first if you want to keep them. Continue?",
+                msg(
+                    "This will clear the current replies and ratings. Save a snapshot first if you want to keep them. Continue?",
+                ),
             )
         );
     }
@@ -162,7 +175,7 @@ export default function Lab() {
         setLive(false);
         setError("");
         setOrigin(project);
-        setData(isExample ? sampleReplies() : {});
+        setData({});
         select("");
         resetEditor((i) => i + 1);
     }
@@ -181,7 +194,7 @@ export default function Lab() {
     }
     function checkReady() {
         if (validation) {
-            toast.error(validation);
+            toast.error(msg(validation));
             return false;
         }
         return true;
@@ -199,9 +212,9 @@ export default function Lab() {
         if (!checkReady() || demo) return;
         try {
             saveRecord(snapshot());
-            toast.success("Snapshot saved in Project memory on this device.");
+            toast.success(msg("Snapshot saved in Project memory on this device."));
         } catch {
-            toast.error("Could not save. Check storage or download the JSON instead.");
+            toast.error(msg("Could not save. Check storage or download the JSON instead."));
         }
     }
     async function load(file?: File) {
@@ -217,15 +230,17 @@ export default function Lab() {
                     (id) => data[id]?.output.trim() && data[id].output !== imported[id].output,
                 ) &&
                 !window.confirm(
-                    "Replace changed replies and clear their old ratings? Unchanged replies keep their ratings.",
+                    msg(
+                        "Replace changed replies and clear their old ratings? Unchanged replies keep their ratings.",
+                    ),
                 )
             )
                 return;
             setData(mergeReplies(data, imported));
             setModal("");
-            toast.success("Imported " + Object.keys(imported).length + " replies.");
+            toast.success(msg("Imported {count} replies.", { count: Object.keys(imported).length }));
         } catch (e) {
-            toast.error(e instanceof SyntaxError ? "Invalid JSON." : (e as Error).message);
+            toast.error(msg(e instanceof SyntaxError ? "Invalid JSON." : (e as Error).message));
         }
     }
     async function batch() {
@@ -255,7 +270,7 @@ export default function Lab() {
             }
         } catch (e) {
             if (!ctrl.signal.aborted)
-                setError((e as Error).message + " Batch paused. Completed trials are preserved.");
+                setError(msg((e as Error).message) + msg(" Batch paused. Completed trials are preserved."));
         } finally {
             if (controller.current === ctrl) {
                 setBusy(false);
@@ -281,7 +296,7 @@ export default function Lab() {
             const w = toWorkspace({ input, observations: data, origin }, choice);
             router.push(handOff({ to: "workspace", workspace: w }));
         } catch {
-            toast.error("Browser storage unavailable. Export your results instead.");
+            toast.error(msg("Browser storage unavailable. Export your results instead."));
         }
     }
     return (
@@ -289,7 +304,7 @@ export default function Lab() {
             <StudioHeader name="Agent Lab">
                 <button className="st-btn quiet" onClick={() => setModal("guide")}>
                     <BookOpen />
-                    Guide
+                    {msg("Guide")}
                 </button>
                 <button
                     className="st-btn quiet"
@@ -297,7 +312,7 @@ export default function Lab() {
                     disabled={busy}
                 >
                     <History />
-                    History
+                    {msg("History")}
                 </button>
                 <Assistant
                     models={models}
@@ -398,44 +413,46 @@ export default function Lab() {
                               ]
                     }
                     tips={suggestions}
-                    initial="Which setup should I keep, and what should I test next?"
+                    initial={msg("Which setup should I keep, and what should I test next?")}
                 />
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro lab-intro">
                     <div>
-                        <h1>Agent Lab</h1>
-                        <p>Measure what context and skills add to the same prompt.</p>
+                        <h1>{msg("Agent Lab")}</h1>
+                        <p>{msg("Measure what context and skills add to the same prompt.")}</p>
                     </div>
                     <div className="st-flex">
                         {demo && (
                             <button
                                 className="st-btn"
-                                onClick={() => replace(compilerTask(), false, compilerOrigin())}
+                                onClick={() => replace(compilerTask(language), false, compilerOrigin())}
                             >
                                 <GitCompareArrows />
-                                Compiler task
+                                {msg("Compiler task")}
                             </button>
                         )}
                         {!demo && (
-                            <button
-                                className="st-btn"
-                                disabled={busy}
-                                onClick={() => replace(example(), true)}
-                            >
-                                Example
+                            <button className="st-btn" disabled={busy} onClick={() => replace(blank(), true)}>
+                                {msg("Example")}
                             </button>
                         )}
-                        <button className="st-btn primary" disabled={busy} onClick={() => replace(blank())}>
+                        <button
+                            className="st-btn primary"
+                            disabled={busy}
+                            onClick={() =>
+                                replace({ ...blank(), skills: [{ name: msg("Skill 1"), text: "" }] })
+                            }
+                        >
                             <Plus />
-                            New experiment
+                            {msg("New experiment")}
                         </button>
                     </div>
                 </div>
                 <div className="lab-jump">
-                    <a href="#experiment">Setup</a>
-                    <a href="#trials">Run trials</a>
-                    <a href="#results">Comparison</a>
+                    <a href="#experiment">{msg("Setup")}</a>
+                    <a href="#trials">{msg("Run trials")}</a>
+                    <a href="#results">{msg("Comparison")}</a>
                 </div>
                 <div className="lab-grid" id="experiment">
                     <div className="st-stack">
@@ -451,19 +468,25 @@ export default function Lab() {
                                 setLive={(v) => {
                                     if (
                                         !input.agentProfile &&
-                                        edit({ agents: v ? [choice(models, DEFAULT_WEB_MODEL).id] : agents, nativeSkills: false })
+                                        edit({
+                                            agents: v ? [choice(models, DEFAULT_WEB_MODEL).id] : agents,
+                                            nativeSkills: false,
+                                        })
                                     )
                                         setLive(v);
                                 }}
                             />
                         </fieldset>
                         <section className="st-card lab-actions st-stack" id="trials">
-                            {error && <p role="alert">{error}</p>}
+                            {error && <p role="alert">{msg(error)}</p>}
                             <div className="st-flex st-between">
                                 <span aria-live="polite">
                                     {demo
-                                        ? "Try your own agents"
-                                        : `${input.agents.length} targets · ${plan.length} trials`}
+                                        ? msg("Try your own agents")
+                                        : msg("{n} targets · {count} trials", {
+                                              n: input.agents.length,
+                                              count: plan.length,
+                                          })}
                                 </span>
                                 {busy ? (
                                     <button
@@ -474,7 +497,7 @@ export default function Lab() {
                                         }}
                                     >
                                         <Square />
-                                        Stop batch
+                                        {msg("Stop batch")}
                                     </button>
                                 ) : (
                                     <button
@@ -483,14 +506,14 @@ export default function Lab() {
                                         onClick={start}
                                     >
                                         {demo
-                                            ? "Use setup"
+                                            ? msg("Use setup")
                                             : live && pending.length
-                                              ? `Run ${pending.length} calls`
+                                              ? msg("Run {count} calls", { count: pending.length })
                                               : incomplete
                                                 ? live
-                                                    ? "Rate replies"
-                                                    : "Record outputs"
-                                                : "Review trials"}
+                                                    ? msg("Rate replies")
+                                                    : msg("Record outputs")
+                                                : msg("Review trials")}
                                         <ArrowRight />
                                     </button>
                                 )}
@@ -505,11 +528,11 @@ export default function Lab() {
                                         disabled={busy}
                                     >
                                         <FolderOpen />
-                                        Trial files
+                                        {msg("Trial files")}
                                     </button>
                                     <button className="st-btn quiet" onClick={save}>
                                         <Save />
-                                        Save
+                                        {msg("Save")}
                                     </button>
                                     {!busy && (
                                         <BlindReview
@@ -523,7 +546,7 @@ export default function Lab() {
                                         onClick={() => workspace()}
                                         disabled={!input.prompt.trim() || busy}
                                     >
-                                        Create task
+                                        {msg("Create task")}
                                         <ArrowRight />
                                     </button>
                                 </div>
@@ -555,50 +578,54 @@ export default function Lab() {
                 />
             )}
             {modal === "batch" && (
-                <Modal title="Confirm model runs" close={() => setModal("")}>
+                <Modal title={msg("Confirm model runs")} close={() => setModal("")}>
                     <div className="st-stack">
                         <label className="st-field">
-                            Calls in this batch · {pending.length} pending
+                            {msg("Calls in this batch ·")} {pending.length} {msg("pending")}
                             <input
-                                aria-label="Calls in this batch"
+                                aria-label={msg("Calls in this batch")}
                                 type="number"
                                 min="1"
                                 step="1"
                                 max={pending.length}
                                 value={callLimit}
                                 onChange={(e) => setCallLimit(e.target.value)}
-                                placeholder={"All " + pending.length}
+                                placeholder={msg("All {count}", { count: pending.length })}
                             />
                         </label>
                         <BatchEstimate items={batchItems} models={models} />
                         <p>
-                            All inputs below go to the selected providers. Remove private information first.
-                            Usage may incur charges. A stopped or failed request can still be billed.
+                            {msg(
+                                "All inputs below go to the selected providers. Remove private information first. Usage may incur charges. A stopped or failed request can still be billed.",
+                            )}
                         </p>
                         <details className="st-details">
-                            <summary>Review all inputs</summary>
+                            <summary>{msg("Review all inputs")}</summary>
                             {batchItems.map((t) => (
                                 <div key={t.id}>
                                     <strong>
-                                        {fromLabel(t.agent)} · {t.condition.label} · {t.repeat}
+                                        {fromLabel(t.agent)} · {conditionLabel(msg, t.condition.label)} ·{" "}
+                                        {t.repeat}
                                     </strong>
                                     <pre>{t.condition.prompt}</pre>
                                 </div>
                             ))}
                         </details>
                         <button className="st-btn primary" onClick={batch} disabled={invalidBatch}>
-                            Send {batchItems.length} request{batchItems.length === 1 ? "" : "s"}
+                            {msg(batchItems.length === 1 ? "Send {count} request" : "Send {count} requests", {
+                                count: batchItems.length,
+                            })}
                         </button>
                     </div>
                 </Modal>
             )}
             {modal === "files" && (
-                <Modal title="Trial files" close={() => setModal("")}>
+                <Modal title={msg("Trial files")} close={() => setModal("")}>
                     <div className="st-stack">
                         <p>
-                            Download a JSON plan with exact inputs and any replies. Treat it as private. For
-                            agent runs, fill in each output and optional usage fields. Keep the prompts and
-                            trial IDs intact.
+                            {msg(
+                                "Download a JSON plan with exact inputs and any replies. Treat it as private. For agent runs, fill in each output and optional usage fields. Keep the prompts and trial IDs intact.",
+                            )}
                         </p>
                         <button
                             className="st-btn"
@@ -611,7 +638,7 @@ export default function Lab() {
                             }
                         >
                             <Download />
-                            Download JSON plan
+                            {msg("Download JSON plan")}
                         </button>
                         {!live && (
                             <>
@@ -625,25 +652,25 @@ export default function Lab() {
                                     }
                                 >
                                     <Download />
-                                    Download trial kit
+                                    {msg("Download trial kit")}
                                 </button>
                                 <p>
-                                    One folder per trial, with a clean input and any project files. Keep the
-                                    kit outside the repository. Save this experiment before leaving to run
-                                    your agents.
+                                    {msg(
+                                        "One folder per trial, with a clean input and any project files. Keep the kit outside the repository. Save this experiment before leaving to run your agents.",
+                                    )}
                                 </p>
                                 <button className="st-btn quiet" onClick={save}>
                                     <Save />
-                                    Save experiment
+                                    {msg("Save experiment")}
                                 </button>
                             </>
                         )}
                         {!live && (
                             <label className="st-btn file-action">
                                 <Upload />
-                                Import recorded replies
+                                {msg("Import recorded replies")}
                                 <input
-                                    aria-label="Import recorded replies"
+                                    aria-label={msg("Import recorded replies")}
                                     type="file"
                                     accept=".json"
                                     onChange={(e) => {
@@ -664,24 +691,25 @@ export default function Lab() {
                             }
                         >
                             <Download />
-                            Download experiment backup
+                            {msg("Download experiment backup")}
                         </button>
                         <p className="st-muted">
-                            Backups include your manual ratings, setup and any project notes. Keep them
-                            private. Restore from Project memory → Saved sessions.
+                            {msg(
+                                "Backups include your manual ratings, setup and any project notes. Keep them private. Restore from Project memory → Saved sessions.",
+                            )}
                         </p>
                     </div>
                 </Modal>
             )}
             {modal === "guide" && (
                 <Guide
-                    turkish={input.project === "Compiler" || /[ğışçöü]/i.test(input.prompt)}
+                    language={language}
                     close={() => setModal("")}
                     start={
                         demo
-                            ? () => {
+                            ? (locale) => {
                                   setModal("");
-                                  replace(compilerTask(), false, compilerOrigin());
+                                  replace(compilerTask(locale), false, compilerOrigin());
                               }
                             : undefined
                     }

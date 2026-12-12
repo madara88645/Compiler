@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { formatUsd } from "@/lib/money";
 import { useState } from "react";
 import {
@@ -26,7 +27,7 @@ import { Copy } from "../components/Studio";
 import { downloadFile } from "../lib/downloadFile";
 import { InputBreakdown } from "./InputBreakdown";
 import { ContextEffects, PairedEffect } from "./ContextEffects";
-import { fromLabel } from "./labels";
+import { conditionLabel, fromLabel } from "./labels";
 
 const pct = (n: number | null) => (n === null ? "—" : Number(n.toFixed(1)) + "%");
 export function Results({
@@ -42,6 +43,7 @@ export function Results({
     demo: boolean;
     applySetup: (choice: { agent: string; condition: Condition }) => void;
 }) {
+    const msg = useMessages();
     const [view, setView] = useState<"chart" | "inputs" | "table">("chart");
     const [budget, setBudget] = useState("");
     const results = report(input, data, budget ? Number(budget) : Infinity);
@@ -124,32 +126,32 @@ export function Results({
                 <div className="st-card-head">
                     <h2>
                         <BarChart3 />
-                        Comparison
+                        {msg("Comparison")}
                     </h2>
                     <div className="st-flex">
-                        {demo && <span className="st-chip gold">Sample data</span>}
+                        {demo && <span className="st-chip gold">{msg("Sample data")}</span>}
                         <div className="st-switch">
                             <button
-                                aria-label="Show input sizes"
+                                aria-label={msg("Show input sizes")}
                                 aria-pressed={showInputs}
-                                title="Input sizes"
+                                title={msg("Input sizes")}
                                 onClick={() => setView(hasData ? "inputs" : "chart")}
                             >
                                 <Layers />
                             </button>
                             <button
-                                aria-label="Show chart"
+                                aria-label={msg("Show chart")}
                                 aria-pressed={view === "chart" && !showInputs}
                                 disabled={!hasData}
-                                title="Check scores"
+                                title={msg("Check scores")}
                                 onClick={() => setView("chart")}
                             >
                                 <BarChart3 />
                             </button>
                             <button
-                                aria-label="Show usage table"
+                                aria-label={msg("Show usage table")}
                                 aria-pressed={view === "table"}
-                                title="Usage table"
+                                title={msg("Usage table")}
                                 onClick={() => setView("table")}
                             >
                                 <Table2 />
@@ -160,15 +162,17 @@ export function Results({
                 <div className="lab-viz">
                     {input.agentProfile && (
                         <p className="st-muted">
-                            Profile test · {input.agentProfile.name}. Input estimates include the full{" "}
-                            {fromLabel(base?.agent ?? "first target")} files. Trace evidence shows whether the
-                            host delegated work.
+                            {msg("Profile test ·")} {input.agentProfile.name}
+                            {msg(". Input estimates include the full")}{" "}
+                            {fromLabel(base?.agent ?? "first target")}{" "}
+                            {msg("files. Trace evidence shows whether the host delegated work.")}
                         </p>
                     )}
                     {input.nativeSkills && (
                         <p className="st-muted">
-                            Project skill test · Estimates include the entire file. Actual loading depends on
-                            the agent. Record trace evidence for each trial.
+                            {msg(
+                                "Project skill test · Estimates include the entire file. Actual loading depends on the agent. Record trace evidence for each trial.",
+                            )}
                         </p>
                     )}
                     <div className="st-flex st-between">
@@ -181,11 +185,11 @@ export function Results({
                             ))}
                         </div>
                         <span className="st-count">
-                            {scored} / {plan.length} scored
+                            {scored} / {plan.length} {msg("scored")}
                         </span>
                     </div>
                     {!base ? (
-                        <p className="st-muted">Choose at least one target.</p>
+                        <p className="st-muted">{msg("Choose at least one target.")}</p>
                     ) : showInputs ? (
                         <InputBreakdown rows={base.rows} preview={(id) => choose(base.agent, id)} />
                     ) : view === "table" ? (
@@ -193,14 +197,14 @@ export function Results({
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Setup</th>
-                                        <th>Checks</th>
-                                        <th>All pass</th>
-                                        <th>In / out</th>
-                                        <th>Cost</th>
-                                        <th>Time</th>
-                                        <th>USD / pass</th>
-                                        <th>Edits</th>
+                                        <th>{msg("Setup")}</th>
+                                        <th>{msg("Checks")}</th>
+                                        <th>{msg("All pass")}</th>
+                                        <th>{msg("In / out")}</th>
+                                        <th>{msg("Cost")}</th>
+                                        <th>{msg("Time")}</th>
+                                        <th>{msg("USD / pass")}</th>
+                                        <th>{msg("Edits")}</th>
                                     </tr>
                                 </thead>
                                 {results.map((r) => (
@@ -212,7 +216,7 @@ export function Results({
                                             <tr key={row.id}>
                                                 <td>
                                                     <button onClick={() => choose(r.agent, row.id)}>
-                                                        {row.label}
+                                                        {conditionLabel(msg, row.label)}
                                                     </button>
                                                 </td>
                                                 <td>
@@ -246,7 +250,9 @@ export function Results({
                                                 <td>
                                                     {row.reviewMinutes == null
                                                         ? "—"
-                                                        : Number(row.reviewMinutes.toFixed(2)) + " min"}
+                                                        : Number(row.reviewMinutes.toFixed(2)) +
+                                                          " " +
+                                                          msg("min")}
                                                 </td>
                                             </tr>
                                         ))}
@@ -254,15 +260,15 @@ export function Results({
                                 ))}
                             </table>
                             <p className="st-muted">
-                                Totals per setup. USD per pass divides total measured cost by the number of
-                                trials that passed every check. Edits are human correction time. Unknown
-                                values and zero-pass costs show a dash.
+                                {msg(
+                                    "Totals per setup. USD per pass divides total measured cost by the number of trials that passed every check. Edits are human correction time. Unknown values and zero-pass costs show a dash.",
+                                )}
                             </p>
                         </div>
                     ) : (
                         <>
                             <div className="lab-axis">
-                                <span>Checks met</span>
+                                <span>{msg("Checks met")}</span>
                                 <div>
                                     {["0", "25", "50", "75", "100"].map((t) => (
                                         <span key={t}>{t}%</span>
@@ -274,8 +280,10 @@ export function Results({
                                 {base.rows.map((c, k) => (
                                     <div key={c.id} className="lab-chart-row">
                                         <div>
-                                            <strong>{c.label}</strong>
-                                            <small>~{c.estimate} tokens</small>
+                                            <strong>{conditionLabel(msg, c.label)}</strong>
+                                            <small>
+                                                ~{c.estimate} {msg("tokens")}
+                                            </small>
                                         </div>
                                         <div className="lab-bars">
                                             {results.map((r, i) => {
@@ -290,7 +298,7 @@ export function Results({
                                                         aria-label={
                                                             fromLabel(r.agent) +
                                                             " · " +
-                                                            c.label +
+                                                            conditionLabel(msg, c.label) +
                                                             " · " +
                                                             label
                                                         }
@@ -310,7 +318,7 @@ export function Results({
                                 ))}
                             </div>
                             <p className="st-muted">
-                                Select a bar to inspect the prompt, reply and individual checks.
+                                {msg("Select a bar to inspect the prompt, reply and individual checks.")}
                             </p>
                         </>
                     )}
@@ -318,7 +326,7 @@ export function Results({
                 <div className="lab-viz-footer st-flex st-between">
                     <button className="st-btn quiet" onClick={exportCSV} disabled={!hasData}>
                         <ArrowDownToLine />
-                        Export CSV
+                        {msg("Export CSV")}
                     </button>
                     <button
                         className="st-btn quiet link"
@@ -326,7 +334,7 @@ export function Results({
                         onClick={() => inspect(plan[0].id)}
                     >
                         <ListChecks />
-                        View trials
+                        {msg("View trials")}
                         <ChevronRight />
                     </button>
                 </div>
@@ -335,21 +343,23 @@ export function Results({
                 <div className="st-card-head">
                     <h2>
                         <ChartNoAxesColumn />
-                        What helped?
+                        {msg("What helped?")}
                     </h2>
-                    <span className="st-count">Δ checks</span>
+                    <span className="st-count">{msg("Δ checks")}</span>
                 </div>
                 <div className="st-stack">
                     {results.some((r) => r.complete) && (
                         <details className="st-details">
-                            <summary>Input budget {budget && "· ~" + budget + " tokens"}</summary>
+                            <summary>
+                                {msg("Input budget")} {budget && "· ~" + budget + " " + msg("tokens")}
+                            </summary>
                             <label className="st-field">
-                                Maximum estimated tokens per input
+                                {msg("Maximum estimated tokens per input")}
                                 <input
                                     type="number"
                                     min="1"
                                     step="1"
-                                    placeholder="No limit"
+                                    placeholder={msg("No limit")}
                                     value={budget}
                                     onChange={(e) => {
                                         if (e.target.validity.valid) setBudget(e.target.value);
@@ -357,8 +367,9 @@ export function Results({
                                 />
                             </label>
                             <p>
-                                Filters the recommendations below using the same measurements. This does not
-                                limit model runs or spending.
+                                {msg(
+                                    "Filters the recommendations below using the same measurements. This does not limit model runs or spending.",
+                                )}
                             </p>
                         </details>
                     )}
@@ -368,7 +379,7 @@ export function Results({
                                 <strong>{fromLabel(r.agent)}</strong>
                                 {r.best && (
                                     <span className="lab-best">
-                                        {r.best.label} <ArrowUpRight size={14} />
+                                        {conditionLabel(msg, r.best.label)} <ArrowUpRight size={14} />
                                     </span>
                                 )}
                             </div>
@@ -377,24 +388,24 @@ export function Results({
                                     <div className="lab-gains">
                                         {r.promptLift != null && (
                                             <span>
-                                                Revision <b>{signed(r.promptLift)}</b>
+                                                {msg("Revision")} <b>{signed(r.promptLift, msg)}</b>
                                             </span>
                                         )}
                                         {r.contextLift != null && (
                                             <span>
                                                 <Layers />
-                                                Context <b>{signed(r.contextLift)}</b>
+                                                {msg("Context")} <b>{signed(r.contextLift, msg)}</b>
                                             </span>
                                         )}
                                         {r.skillLift != null && (
                                             <span>
                                                 <FileSliders />
-                                                Skills <b>{signed(r.skillLift)}</b>
+                                                {msg("Skills")} <b>{signed(r.skillLift, msg)}</b>
                                             </span>
                                         )}
                                         {r.combinedLift != null && (
                                             <span>
-                                                Both <b>{signed(r.combinedLift)}</b>
+                                                {msg("Both")} <b>{signed(r.combinedLift, msg)}</b>
                                             </span>
                                         )}
                                     </div>
@@ -403,17 +414,17 @@ export function Results({
                                             <table>
                                                 <thead>
                                                     <tr>
-                                                        <th>Skill</th>
-                                                        <th>Alone</th>
-                                                        <th>With context</th>
+                                                        <th>{msg("Skill")}</th>
+                                                        <th>{msg("Alone")}</th>
+                                                        <th>{msg("With context")}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {r.skillEffects.map((s) => (
                                                         <tr key={s.skill.name}>
                                                             <td>{s.skill.name}</td>
-                                                            <td>{signed(s.alone)}</td>
-                                                            <td>{signed(s.withContext)}</td>
+                                                            <td>{signed(s.alone, msg)}</td>
+                                                            <td>{signed(s.withContext, msg)}</td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -423,14 +434,15 @@ export function Results({
                                     <ContextEffects result={r} />
                                     {input.agentProfile && r.agentEffect && (
                                         <div className="st-stack">
-                                            <h3>Agent profile</h3>
+                                            <h3>{msg("Agent profile")}</h3>
                                             <div className="lab-gains">
                                                 <span>
-                                                    Alone <b>{signed(r.agentEffect.delta)}</b>
+                                                    {msg("Alone")} <b>{signed(r.agentEffect.delta, msg)}</b>
                                                 </span>
                                                 {r.agentWithContext && (
                                                     <span>
-                                                        On context <b>{signed(r.agentWithContext.delta)}</b>
+                                                        {msg("On context")}{" "}
+                                                        <b>{signed(r.agentWithContext.delta, msg)}</b>
                                                     </span>
                                                 )}
                                             </div>
@@ -438,60 +450,78 @@ export function Results({
                                                 .filter((row) => row.withProfile)
                                                 .map((row) => (
                                                     <p key={row.id}>
-                                                        {row.label} · {row.activated} delegated,{" "}
-                                                        {row.verified - row.activated} skipped,{" "}
-                                                        {input.repeats - row.verified} unknown
+                                                        {conditionLabel(msg, row.label)} · {row.activated}{" "}
+                                                        {msg("delegated,")} {row.verified - row.activated}{" "}
+                                                        {msg("skipped,")} {input.repeats - row.verified}{" "}
+                                                        {msg("unknown")}
                                                     </p>
                                                 ))}
                                             <p className="st-muted">
-                                                This measures availability. A delegation counts only when
-                                                supported by a trace.
+                                                {msg(
+                                                    "This measures availability. A delegation counts only when supported by a trace.",
+                                                )}
                                             </p>
                                         </div>
                                     )}
                                     {input.nativeSkills && (
                                         <details className="st-details" open>
-                                            <summary>Observed skill activation</summary>
+                                            <summary>{msg("Observed skill activation")}</summary>
                                             {r.rows
                                                 .filter((c) => c.skillCount)
                                                 .map((c) => (
                                                     <p key={c.id}>
-                                                        {c.label} ·{" "}
+                                                        {conditionLabel(msg, c.label)} ·{" "}
                                                         {c.verified
-                                                            ? c.activated +
-                                                              " / " +
-                                                              c.verified +
-                                                              " used at least one" +
+                                                            ? msg("{used} / {total} used at least one", {
+                                                                  used: c.activated,
+                                                                  total: c.verified,
+                                                              }) +
                                                               (c.partial
-                                                                  ? " (" + c.partial + " partial)"
+                                                                  ? " " +
+                                                                    msg("({count} partial)", {
+                                                                        count: c.partial,
+                                                                    })
                                                                   : "")
-                                                            : "No trace evidence"}{" "}
-                                                        · {input.repeats - c.verified} unknown
+                                                            : msg("No trace evidence")}{" "}
+                                                        · {input.repeats - c.verified} {msg("unknown")}
                                                     </p>
                                                 ))}
                                             <p className="st-muted">
-                                                Score changes measure availability. Only a trace reference
-                                                counts as evidence of use.
+                                                {msg(
+                                                    "Score changes measure availability. Only a trace reference counts as evidence of use.",
+                                                )}
                                             </p>
                                         </details>
                                     )}
                                     {r.best ? (
                                         <>
                                             <p>
-                                                Best tested fit{r.limited ? " within budget" : ""} uses{" "}
+                                                {msg("Best tested fit")}
+                                                {r.limited ? " " + msg("within budget") : ""} {msg("uses")}{" "}
                                                 {r.best.withProfile && input.agentProfile?.name + ", "}
-                                                {r.best.contextChars} context characters and{" "}
-                                                {r.best.skillCount} skill{r.best.skillCount === 1 ? "" : "s"}{" "}
-                                                (~{r.best.estimate} input tokens).{" "}
+                                                {r.best.contextChars} {msg("context characters and")}{" "}
+                                                {msg(
+                                                    r.best.skillCount === 1
+                                                        ? "{count} skill"
+                                                        : "{count} skills",
+                                                    { count: r.best.skillCount },
+                                                )}{" "}
+                                                (~{r.best.estimate} {msg("input tokens).")}{" "}
                                                 {r.skillWithContext != null &&
-                                                    `Adding skills to context changed the score by ${signed(r.skillWithContext)}.`}
+                                                    msg(
+                                                        "Adding skills to context changed the score by {change}.",
+                                                        { change: signed(r.skillWithContext, msg) },
+                                                    )}
                                             </p>
                                             <p className="st-muted">
-                                                {pct(r.best.mean)} average · {r.best.passed}/{input.repeats}{" "}
-                                                fully passed ·{" "}
+                                                {pct(r.best.mean)} {msg("average ·")} {r.best.passed}/
+                                                {input.repeats} {msg("fully passed ·")}{" "}
                                                 {input.repeats === 1
-                                                    ? "One trial, repeat to verify."
-                                                    : `Range ${pct(Math.min(...r.best.scores))}–${pct(Math.max(...r.best.scores))}`}
+                                                    ? msg("One trial, repeat to verify.")
+                                                    : msg("Range {min}–{max}", {
+                                                          min: pct(Math.min(...r.best.scores)),
+                                                          max: pct(Math.max(...r.best.scores)),
+                                                      })}
                                             </p>
                                             {r.bestEffect && <PairedEffect effect={r.bestEffect} />}
                                             {input.nativeSkills &&
@@ -499,8 +529,12 @@ export function Results({
                                                 r.best.activated === 0 && (
                                                     <p>
                                                         {r.best.verified === input.repeats
-                                                            ? "No activation was observed in this setup. Check discovery and the skill description."
-                                                            : "Confirm activation in the agent trace before attributing this result to a skill."}
+                                                            ? msg(
+                                                                  "No activation was observed in this setup. Check discovery and the skill description.",
+                                                              )
+                                                            : msg(
+                                                                  "Confirm activation in the agent trace before attributing this result to a skill.",
+                                                              )}
                                                     </p>
                                                 )}
                                             {!demo && (
@@ -510,8 +544,8 @@ export function Results({
                                                         label={
                                                             r.best.withProfile ||
                                                             (input.nativeSkills && r.best.skillCount)
-                                                                ? "Copy prompt only"
-                                                                : "Copy input"
+                                                                ? msg("Copy prompt only")
+                                                                : msg("Copy input")
                                                         }
                                                     />
                                                     {r.best.withProfile ? (
@@ -519,7 +553,7 @@ export function Results({
                                                             className="st-btn small"
                                                             onClick={() => choose(r.agent, r.best!.id)}
                                                         >
-                                                            View agent files <ArrowUpRight />
+                                                            {msg("View agent files")} <ArrowUpRight />
                                                         </button>
                                                     ) : (
                                                         <button
@@ -531,7 +565,7 @@ export function Results({
                                                                 })
                                                             }
                                                         >
-                                                            Use in project <ArrowUpRight />
+                                                            {msg("Use in project")} <ArrowUpRight />
                                                         </button>
                                                     )}
                                                 </div>
@@ -540,35 +574,43 @@ export function Results({
                                     ) : (
                                         <p>
                                             {r.limited
-                                                ? "No scoring setup fits this budget. Try a larger limit."
-                                                : "No checks passed. Review the task and criteria before adding more input."}
+                                                ? msg(
+                                                      "No scoring setup fits this budget. Try a larger limit.",
+                                                  )
+                                                : msg(
+                                                      "No checks passed. Review the task and criteria before adding more input.",
+                                                  )}
                                         </p>
                                     )}
                                 </>
                             ) : (
                                 <p>
-                                    Complete {r.rows.reduce((n, row) => n + input.repeats - row.done, 0)}{" "}
-                                    remaining trials or manual checks to see the effect.
+                                    {msg(
+                                        "Complete {count} remaining trials or manual checks to see the effect.",
+                                        { count: r.rows.reduce((n, row) => n + input.repeats - row.done, 0) },
+                                    )}
                                 </p>
                             )}
                         </div>
                     ))}
                     <details className="st-details">
-                        <summary>How to read these numbers</summary>
+                        <summary>{msg("How to read these numbers")}</summary>
                         <p>
-                            Each check has equal weight. Scores average completed repeats. The chart shows no
-                            score until every repeat of a setup is rated. Deltas are percentage points versus{" "}
+                            {msg(
+                                "Each check has equal weight. Scores average completed repeats. The chart shows no score until every repeat of a setup is rated. Deltas are percentage points versus",
+                            )}{" "}
                             {input.compiled.trim()
-                                ? "the revised prompt, with revision compared to the original"
-                                : "the prompt alone"}
-                            . A tie favors fewer estimated input tokens. Estimates use UTF-8 bytes divided by
-                            four.
+                                ? msg("the revised prompt, with revision compared to the original")
+                                : msg("the prompt alone")}
+                            {msg(
+                                ". A tie favors fewer estimated input tokens. Estimates use UTF-8 bytes divided by four.",
+                            )}
                         </p>
                         <p>
-                            “With context” measures the change from context alone. A dash means the comparison
-                            was unavailable. Text matches do not establish correctness. Repeat on different
-                            tasks with the same agent version, budget, tools and a fresh session.{" "}
-                            {demo ? "Sample replies were written to demonstrate the calculation." : ""}
+                            {msg(
+                                "“With context” measures the change from context alone. A dash means the comparison was unavailable. Text matches do not establish correctness. Repeat on different tasks with the same agent version, budget, tools and a fresh session.",
+                            )}{" "}
+                            {demo ? msg("Sample replies were written to demonstrate the calculation.") : ""}
                         </p>
                     </details>
                 </div>

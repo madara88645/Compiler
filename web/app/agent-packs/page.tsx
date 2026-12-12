@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Download, FileCode2, FolderArchive, Loader2, ShieldCheck, NotebookPen, X } from "lucide-react";
 
@@ -68,6 +69,7 @@ function bundleFiles(files: AgentPackFile[]): string {
 }
 
 export default function AgentPacksPage() {
+    const msg = useMessages();
     const [engine, setEngine] = useState<"local" | "model">("local");
     const { enabled: available, models } = useServerFeatures();
     const [model, setModel] = useModel(models, DEFAULT_AUTHOR_MODEL);
@@ -115,8 +117,8 @@ export default function AgentPacksPage() {
 
     const installChecklist = useMemo(() => {
         if (!manifest) return [];
-        return buildInstallChecklist(manifest, { downloaded });
-    }, [manifest, downloaded]);
+        return buildInstallChecklist(manifest, { downloaded, msg });
+    }, [manifest, downloaded, msg]);
 
     const handleFieldChange = <K extends keyof AgentPackRequest>(key: K, value: AgentPackRequest[K]) => {
         setRequest((prev) => ({ ...prev, [key]: value }));
@@ -238,24 +240,25 @@ export default function AgentPacksPage() {
         <main className="pc-tool st">
             <StudioHeader name="Agent Packs">
                 <a className="st-btn" href="/agentic-coding/agents">
-                    Agent Generator
+                    {msg("Agent Generator")}
                 </a>
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Agent Packs</h1>
+                        <h1>{msg("Agent Packs")}</h1>
                         <p>
-                            Prepare a set of Claude configuration files for a repository. Review the bundle
-                            before installing.
+                            {msg(
+                                "Prepare a set of Claude configuration files for a repository. Review the bundle before installing.",
+                            )}
                         </p>
                     </div>
-                    <span className="st-chip">Beta</span>
+                    <span className="st-chip">{msg("Beta")}</span>
                 </div>
                 <div className="st-grid">
                     <section className="st-card">
                         <div className="st-card-head">
-                            <h2>Project brief</h2>
+                            <h2>{msg("Project brief")}</h2>
                             {!request.goal.trim() && (
                                 <button
                                     className="st-btn quiet link"
@@ -263,12 +266,14 @@ export default function AgentPacksPage() {
                                     onClick={() => {
                                         handleFieldChange(
                                             "goal",
-                                            "Review PRs for prompt leakage, unsafe settings, and missing regression tests.",
+                                            msg(
+                                                "Review PRs for prompt leakage, unsafe settings, and missing regression tests.",
+                                            ),
                                         );
                                         document.getElementById("agent-pack-goal")?.focus();
                                     }}
                                 >
-                                    Use example
+                                    {msg("Use example")}
                                 </button>
                             )}
                         </div>
@@ -276,8 +281,9 @@ export default function AgentPacksPage() {
                             <ProjectContextPicker onChange={setProjectContext} disabled={loading} />
                             {projectContext && (
                                 <p className="text-xs text-blue-200">
-                                    Saved project type and stack are used below when provided. Detach the
-                                    project to use your manual values. Your task stays unchanged.
+                                    {msg(
+                                        "Saved project type and stack are used below when provided. Detach the project to use your manual values. Your task stays unchanged.",
+                                    )}
                                 </p>
                             )}
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -286,14 +292,15 @@ export default function AgentPacksPage() {
                                         htmlFor="agent-pack-project-type"
                                         className="text-sm font-medium text-zinc-300"
                                     >
-                                        Project Type
+                                        {msg("Project Type")}
                                     </label>
                                     <p
                                         id="agent-pack-project-type-hint"
                                         className="text-xs leading-relaxed text-zinc-500"
                                     >
-                                        The kind of app you&apos;re building — this shapes the tone and
-                                        sensible defaults of the generated files.
+                                        {msg(
+                                            "The kind of app you're building — this shapes the tone and sensible defaults of the generated files.",
+                                        )}
                                     </p>
                                     <input
                                         id="agent-pack-project-type"
@@ -304,7 +311,7 @@ export default function AgentPacksPage() {
                                             handleFieldChange("project_type", event.target.value)
                                         }
                                         className="rounded-lg border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition focus:ring-1 focus:ring-blue-500/50"
-                                        placeholder="SaaS, CLI, internal tool..."
+                                        placeholder={msg("SaaS, CLI, internal tool...")}
                                     />
                                 </div>
 
@@ -313,14 +320,15 @@ export default function AgentPacksPage() {
                                         htmlFor="agent-pack-stack"
                                         className="text-sm font-medium text-zinc-300"
                                     >
-                                        Stack
+                                        {msg("Stack")}
                                     </label>
                                     <p
                                         id="agent-pack-stack-hint"
                                         className="text-xs leading-relaxed text-zinc-500"
                                     >
-                                        Your main languages or frameworks, so the generated files match your
-                                        setup.
+                                        {msg(
+                                            "Your main languages or frameworks, so the generated files match your setup.",
+                                        )}
                                     </p>
                                     <input
                                         id="agent-pack-stack"
@@ -329,7 +337,7 @@ export default function AgentPacksPage() {
                                         readOnly={Boolean(projectContext?.stack)}
                                         onChange={(event) => handleFieldChange("stack", event.target.value)}
                                         className="rounded-lg border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-200 outline-none transition focus:ring-1 focus:ring-blue-500/50"
-                                        placeholder="React, FastAPI, Node..."
+                                        placeholder={msg("React, FastAPI, Node...")}
                                     />
                                 </div>
                             </div>
@@ -340,11 +348,12 @@ export default function AgentPacksPage() {
                                     className="text-sm font-medium text-zinc-300"
                                     id="agent-pack-goal-label"
                                 >
-                                    What should Claude do?
+                                    {msg("What should Claude do?")}
                                 </label>
                                 <p id="agent-pack-goal-help" className="sr-only">
-                                    Enter the primary goal, task, or role that you want the agent pack to
-                                    accomplish.
+                                    {msg(
+                                        "Enter the primary goal, task, or role that you want the agent pack to accomplish.",
+                                    )}
                                 </p>
                                 <div className="relative group">
                                     <textarea
@@ -354,7 +363,9 @@ export default function AgentPacksPage() {
                                         value={request.goal}
                                         onChange={(event) => handleFieldChange("goal", event.target.value)}
                                         className="min-h-36 rounded-lg border border-white/10 bg-black/20 p-4 pr-14 font-mono text-sm leading-relaxed text-zinc-200  transition placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
-                                        placeholder="e.g. Review PRs for prompt leakage, unsafe settings, and missing regression tests."
+                                        placeholder={msg(
+                                            "e.g. Review PRs for prompt leakage, unsafe settings, and missing regression tests.",
+                                        )}
                                     />
 
                                     {request.goal && (
@@ -362,18 +373,18 @@ export default function AgentPacksPage() {
                                             type="button"
                                             onClick={() => handleFieldChange("goal", "")}
                                             className="absolute top-2 right-2 text-xs text-zinc-500 hover:text-zinc-300 bg-black/40 hover:bg-black/60 px-2 py-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500/50"
-                                            title="Clear input"
-                                            aria-label="Clear input"
+                                            title={msg("Clear input")}
+                                            aria-label={msg("Clear input")}
                                         >
-                                            Clear
+                                            {msg("Clear")}
                                         </button>
                                     )}
                                 </div>
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <span className="text-sm font-medium text-zinc-300">Pack Type</span>
-                                <div className="grid gap-2" role="radiogroup" aria-label="Pack Type">
+                                <span className="text-sm font-medium text-zinc-300">{msg("Pack Type")}</span>
+                                <div className="grid gap-2" role="radiogroup" aria-label={msg("Pack Type")}>
                                     {PACK_OPTIONS.map((option) => {
                                         const active = request.pack_type === option.id;
                                         return (
@@ -390,10 +401,10 @@ export default function AgentPacksPage() {
                                                 }`}
                                             >
                                                 <div className="mb-1 text-sm font-semibold">
-                                                    {option.label}
+                                                    {msg(option.label)}
                                                 </div>
                                                 <div className="text-xs leading-relaxed text-inherit/80">
-                                                    {option.detail}
+                                                    {msg(option.detail)}
                                                 </div>
                                             </button>
                                         );
@@ -402,11 +413,11 @@ export default function AgentPacksPage() {
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <span className="text-sm font-medium text-zinc-300">Risk Mode</span>
+                                <span className="text-sm font-medium text-zinc-300">{msg("Risk Mode")}</span>
                                 <div
                                     className="grid gap-2 sm:grid-cols-2"
                                     role="radiogroup"
-                                    aria-label="Risk Mode"
+                                    aria-label={msg("Risk Mode")}
                                 >
                                     {RISK_OPTIONS.map((option) => {
                                         const active = request.risk_mode === option.id;
@@ -429,10 +440,10 @@ export default function AgentPacksPage() {
                                                     ) : (
                                                         <NotebookPen size={15} aria-hidden="true" />
                                                     )}
-                                                    {option.label}
+                                                    {msg(option.label)}
                                                 </div>
                                                 <div className="mt-1 text-xs text-inherit/80">
-                                                    {option.detail}
+                                                    {msg(option.detail)}
                                                 </div>
                                             </button>
                                         );
@@ -458,17 +469,17 @@ export default function AgentPacksPage() {
                                 aria-busy={loading}
                                 title={
                                     !request.goal.trim()
-                                        ? "Enter a goal first to generate"
-                                        : provider.ctaLabel
+                                        ? msg("Enter a goal first to generate")
+                                        : msg(provider.ctaLabel)
                                 }
                                 className="st-btn primary"
                             >
-                                {loading ? "Generating..." : provider.ctaLabel}
+                                {loading ? msg("Generating...") : msg(provider.ctaLabel)}
                             </button>
 
                             {error && (
                                 <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300">
-                                    {error}
+                                    {msg(error)}
                                 </div>
                             )}
                         </div>
@@ -478,7 +489,7 @@ export default function AgentPacksPage() {
                         <div className="st-card-head">
                             <h2>
                                 <FolderArchive />
-                                Configuration files
+                                {msg("Configuration files")}
                             </h2>
                             <span className="st-muted">{provider.name}</span>
                         </div>
@@ -491,10 +502,10 @@ export default function AgentPacksPage() {
                                 <Loader2 size={20} className="animate-spin" aria-hidden="true" />
                                 <div className="max-w-sm space-y-2">
                                     <h3 className="text-lg font-medium text-zinc-200">
-                                        Generating your agent pack…
+                                        {msg("Generating your agent pack…")}
                                     </h3>
                                     <p className="text-sm leading-relaxed text-zinc-500">
-                                        Keep this tab open until the files are ready for review.
+                                        {msg("Keep this tab open until the files are ready for review.")}
                                     </p>
                                 </div>
                             </div>
@@ -503,11 +514,11 @@ export default function AgentPacksPage() {
                                 <div className="flex flex-col gap-3 border-b border-white/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                     <div>
                                         <h2 className="text-sm font-semibold tracking-tight text-zinc-100">
-                                            Pack Preview
+                                            {msg("Pack Preview")}
                                         </h2>
                                         <p className="mt-1 text-xs text-zinc-500">
-                                            {manifest.files.length} files grouped for quick review, copy, or
-                                            download.
+                                            {manifest.files.length}{" "}
+                                            {msg("files grouped for quick review, copy, or download.")}
                                         </p>
                                     </div>
 
@@ -518,10 +529,10 @@ export default function AgentPacksPage() {
                                             className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
                                             <span className="sr-only" aria-live="polite">
-                                                {copiedState === "single" ? "Copied to clipboard" : ""}
+                                                {copiedState === "single" ? msg("Copied to clipboard") : ""}
                                             </span>
                                             <Copy size={14} aria-hidden="true" />
-                                            {copiedState === "single" ? "Copied" : "Copy"}
+                                            {copiedState === "single" ? msg("Copied") : msg("Copy")}
                                         </button>
                                         <button
                                             type="button"
@@ -529,10 +540,10 @@ export default function AgentPacksPage() {
                                             className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
                                             <span className="sr-only" aria-live="polite">
-                                                {copiedState === "all" ? "Copied All to clipboard" : ""}
+                                                {copiedState === "all" ? msg("Copied All to clipboard") : ""}
                                             </span>
                                             <FileCode2 size={14} aria-hidden="true" />
-                                            {copiedState === "all" ? "Copied All" : "Copy All"}
+                                            {copiedState === "all" ? msg("Copied All") : msg("Copy All")}
                                         </button>
                                         <button
                                             type="button"
@@ -541,22 +552,22 @@ export default function AgentPacksPage() {
                                             aria-busy={downloading}
                                             title={
                                                 downloading
-                                                    ? "Preparing your pack for download..."
-                                                    : "Download Pack"
+                                                    ? msg("Preparing your pack for download...")
+                                                    : msg("Download Pack")
                                             }
                                             className="inline-flex items-center gap-2 rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-100 transition hover:bg-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
                                             <Download size={14} aria-hidden="true" />
-                                            {downloading ? "Preparing..." : "Download Pack"}
+                                            {downloading ? msg("Preparing...") : msg("Download Pack")}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleClosePreview}
-                                            aria-label="Close pack preview"
+                                            aria-label={msg("Close pack preview")}
                                             className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
                                             <X size={14} aria-hidden="true" />
-                                            Close
+                                            {msg("Close")}
                                         </button>
                                     </div>
                                 </div>
@@ -570,7 +581,7 @@ export default function AgentPacksPage() {
 
                                 <div className="border-b border-white/5 px-4 py-3 sm:px-6">
                                     <div className="mb-2 text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
-                                        Files
+                                        {msg("Files")}
                                     </div>
                                     <FileTree
                                         files={manifest.files}
@@ -584,7 +595,7 @@ export default function AgentPacksPage() {
                                     <div className="relative h-full overflow-hidden rounded-lg border border-white/8 bg-black/35">
                                         <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
                                             <div className="text-xs font-medium text-zinc-300">
-                                                {currentFile?.path || "Generated file"}
+                                                {currentFile?.path || msg("Generated file")}
                                             </div>
                                             <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
                                                 {manifest.provider}
@@ -593,7 +604,7 @@ export default function AgentPacksPage() {
                                         <pre className="custom-scrollbar h-full overflow-auto p-4 pb-12 font-mono text-[11px] leading-relaxed text-zinc-300 whitespace-pre">
                                             <code>
                                                 {currentFile?.content ||
-                                                    "Choose a generated file to preview it here."}
+                                                    msg("Choose a generated file to preview it here.")}
                                             </code>
                                         </pre>
                                     </div>
@@ -601,28 +612,34 @@ export default function AgentPacksPage() {
                             </div>
                         ) : (
                             <div className="st-stack gen-guide">
-                                <h3>Review before installing</h3>
+                                <h3>{msg("Review before installing")}</h3>
                                 <p>
-                                    Describe the work and select a pack. Each file will appear here with its
-                                    destination in the project.
+                                    {msg(
+                                        "Describe the work and select a pack. Each file will appear here with its destination in the project.",
+                                    )}
                                 </p>
                                 <dl>
                                     <div>
-                                        <dt>Instructions</dt>
-                                        <dd>Check for conflicts with the existing project rules.</dd>
+                                        <dt>{msg("Instructions")}</dt>
+                                        <dd>{msg("Check for conflicts with the existing project rules.")}</dd>
                                     </div>
                                     <div>
-                                        <dt>Permissions</dt>
-                                        <dd>Review writes, shell access and external connections.</dd>
+                                        <dt>{msg("Permissions")}</dt>
+                                        <dd>
+                                            {msg("Review writes, shell access and external connections.")}
+                                        </dd>
                                     </div>
                                     <div>
-                                        <dt>Installation</dt>
-                                        <dd>Preview each file and merge only the settings you need.</dd>
+                                        <dt>{msg("Installation")}</dt>
+                                        <dd>
+                                            {msg("Preview each file and merge only the settings you need.")}
+                                        </dd>
                                     </div>
                                 </dl>
                                 <p className="st-muted">
-                                    For a single role or a reusable skill, use Agent Generator or Skill
-                                    Generator. Both can generate a local draft without an API key.
+                                    {msg(
+                                        "For a single role or a reusable skill, use Agent Generator or Skill Generator. Both can generate a local draft without an API key.",
+                                    )}
                                 </p>
                             </div>
                         )}

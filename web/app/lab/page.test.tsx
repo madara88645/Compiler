@@ -36,8 +36,10 @@ describe("Agent Lab", () => {
     });
 
     it.each([
-        ["meeting-notes", "Ece", "AT-42", "Toplantı takibi"],
-        ["mobile-menu", "menü açık kalıyor", "Sidebar.tsx", "Arayüz kontrolü"],
+        ["meeting-notes", "meeting notes", "AT-42", "Meeting follow-up"],
+        ["mobile-menu", "menu stays open", "Sidebar.tsx", "Interface review"],
+        ["meeting-notes&lang=tr", "Toplantı notlarını", "AT-42", "Toplantı takibi"],
+        ["mobile-menu&lang=tr", "menü açık kalıyor", "Sidebar.tsx", "Arayüz kontrolü"],
     ])(
         "opens the %s practice task without sample scores or model calls",
         async (task, prompt, fact, skill) => {
@@ -57,7 +59,25 @@ describe("Agent Lab", () => {
         },
     );
 
-    it("opens the Turkish task unscored and waits for each manual check before saving a result", async () => {
+    it("offers both languages for starter tasks without guessing from the current prompt", () => {
+        render(<LabPage />);
+        click("Guide");
+        expect(screen.getByRole("link", { name: "Mobile menu fix plan" })).toHaveAttribute(
+            "href",
+            "/lab?task=mobile-menu&lang=en",
+        );
+        click("Türkçe");
+        expect(screen.getByRole("link", { name: "Mobil menü için düzeltme planı" })).toHaveAttribute(
+            "href",
+            "/lab?task=mobile-menu&lang=tr",
+        );
+        click("Derleyici görevini aç");
+        expect(screen.getByLabelText<HTMLTextAreaElement>("Prompt text").value).toContain("Türkçe");
+        click("Guide");
+        expect(screen.getByText("How to compare agents")).toBeVisible();
+    });
+
+    it("opens the English task unscored and waits for each manual check before saving a result", async () => {
         history.replaceState(null, "", "/lab?task=compiler");
         render(<LabPage />);
         expect(await screen.findByText("0 / 8 scored")).toBeVisible();
@@ -66,7 +86,10 @@ describe("Agent Lab", () => {
         expect(screen.getByRole("button", { name: "Show chart" })).toBeDisabled();
         expect(screen.queryByText("100%")).toBeNull();
         click("Guide");
+        expect(screen.getByText("How to compare agents")).toBeVisible();
+        click("Türkçe");
         expect(screen.getByText("Ajanlar nasıl karşılaştırılır?")).toBeVisible();
+        click("English");
         click("Close dialog");
         click("Record outputs");
         change("Agent output", "8080 and 3000");

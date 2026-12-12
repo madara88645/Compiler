@@ -6,7 +6,9 @@
 
 [![Prompt Compiler product tour. Three layers show the prompt, context and skill.](web/public/tour/cover.jpg)](https://prcompiler.com/tour)
 
-[Watch with chapters and English or Turkish captions](https://prcompiler.com/tour) · [Download MP4 · 1 min 15 sec](https://github.com/madara88645/Compiler/raw/refs/heads/main/web/public/tour/compiler.mp4) · [English captions](web/public/tour/en.vtt) · [Türkçe altyazı](web/public/tour/tr.vtt)
+[Watch with chapters and English or Turkish captions](https://prcompiler.com/tour) · [Download MP4 · 1 min 15 sec](https://github.com/madara88645/Compiler/raw/refs/heads/main/web/public/tour/compiler.mp4) · [English captions](web/public/tour/en.vtt) · [Turkish captions](web/public/tour/tr.vtt)
+
+English is the default. Choose **Türkçe** at the bottom of the navigation menu to save a Turkish interface in this browser. Your prompts, files and recorded replies keep their original language.
 
 ## Try one task
 
@@ -26,6 +28,8 @@ The context supplies the release number, keyboard shortcut and data location. Th
 **What can you conclude?** In this example, B meets every check with context alone. Adding the skill helps A meet the fourth check. Select a bar to read the reply. A phrase check can miss a good paraphrase or accept an incorrect sentence.
 
 These are [fictional replies](web/lib/lab/example.ts). To evaluate a real agent, choose **Use setup**, record new replies and repeat the trials. Results apply to the tasks and versions you tested.
+
+**Try it with your own assistant** using [meeting notes](https://prcompiler.com/lab?task=meeting-notes&lang=en) or a [mobile menu bug](https://prcompiler.com/lab?task=mobile-menu&lang=en). Both start with four empty trials. The [step-by-step guide](docs/agent-lab.md) includes a checklist and explains how to score a reply.
 
 <details>
 <summary>Watch a short preview in this README</summary>
@@ -113,7 +117,7 @@ To edit the app, activate the virtual environment and run `make install` followe
 - [CLI commands](docs/cli.md) · [Web development](web/README.md) · [API configuration](.env.example)
 - [VS Code](integrations/vscode-extension/README.md) · [MCP server](integrations/mcp-server/README.md) · [Browser extension](extension/README.md)
 - [Agent and skill design notes](docs/evaluations/agent-practices-2026-12.md) · [Review replay cases](docs/evaluations/review-center.md) · [PR Safety GitHub Action](docs/pr-safety-github-action.md)
-- [Türkçe deneme rehberi](docs/agent-lab-tr.md) · [Hazır deney dosyası](docs/evaluations/compiler-starter-tr.json)
+- [Agent Lab walkthrough](docs/agent-lab.md) · [Onboard a contributor](https://prcompiler.com/lab?task=compiler&lang=en) · [Three unscored experiments](docs/evaluations/compiler-starter.json)
 
 ## License
 

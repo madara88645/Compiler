@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Language } from "@/lib/i18n/locale";
 import { ArrowRight } from "lucide-react";
 import { Modal } from "../components/Studio";
 
@@ -8,7 +9,7 @@ const steps = {
     en: [
         [
             "Choose one task",
-            "Try Compiler task for an unscored Turkish onboarding task, or open New experiment. Use Prompt for the request, Context for project facts and Skills for reusable steps. To test how much context helps, try a shorter excerpt.",
+            "Choose Compiler task to practice onboarding a new contributor, or start a new experiment. Use Prompt for the request, Context for project facts and Skills for reusable steps. To test how much context helps, try a shorter excerpt.",
         ],
         [
             "Define success first",
@@ -30,37 +31,37 @@ const steps = {
     tr: [
         [
             "Bir görevle başla",
-            "Compiler task, bu depoda deneyebileceğin puansız bir görev açar. Kendi denemen için New experiment seç. Prompt alanına isteğini, Context alanına proje bilgilerini, Skills alanına ajanın izleyebileceği yöntemi yaz.",
+            "Derleyici görevi ile yeni bir katkıcıya projeyi anlatmayı dene veya Yeni deney seç. Prompt alanına isteğini, Bağlam alanına proje bilgilerini, Beceriler alanına ajanın uygulayabileceği yöntemi yaz.",
         ],
         [
             "Neyi başarı sayacağını belirle",
-            "Success checks alanına her satıra bir ölçüt yaz. Düz metin yanıtta aranır. Başına ! koyduğun ifade yanıtta yer almamalı. Başına ? koyarsan sonucu sen kontrol edersin. Beklenen yanıtı skill içine yazma.",
+            "Başarı ölçütleri alanına her satıra bir ölçüt yaz. Düz metin yanıtta aranır. Başına ! koyduğun ifade yanıtta yer almamalı. Başına ? koyarsan sonucu sen kontrol edersin. Beklenen yanıtı skill içine yazma.",
         ],
         [
             "Ajanı ayrı oturumda dene",
-            "Record outputs’a bas. Copy input ile metni al. Aynı depo sürümünde yeni bir oturum aç. Araçları, modeli ve izinleri sabit tut. Yanıtı yapıştır veya Codex JSONL ya da Claude Code JSON dosyasından al. Agents seçeneği ajan başlatmaz. Live models ücretli olabilir.",
+            "Yanıtları kaydet’e bas. Girdiyi kopyala ile metni al. Aynı depo sürümünde yeni bir oturum aç. Araçları, modeli ve izinleri sabit tut. Yanıtı yapıştır veya Codex JSONL ya da Claude Code JSON dosyasından al. Ajanlar seçeneği ajan başlatmaz. Canlı modeller ücretli olabilir.",
         ],
         [
             "Skill kullanımını doğrula",
-            "SKILL.md deneyi için Trial files içinden paketi indir. Paketi depo dışında tut. Her oturumdan önce yalnızca o denemenin overlay içeriğini temiz proje kopyasına ekle. Kullanımı ajanın işlem kaydından kontrol et. Kanıt yoksa Unknown bırak.",
+            "SKILL.md deneyi için Deney dosyaları içinden paketi indir. Paketi depo dışında tut. Her oturumdan önce yalnızca o denemenin overlay içeriğini temiz proje kopyasına ekle. Kullanımı ajanın işlem kaydından kontrol et. Kanıt yoksa Bilinmiyor seç.",
         ],
         [
             "Sonuçları yorumla",
-            "Yanıtı Agent output alanına yapıştır. Elle kontrol edilen her ölçüt için Pass veya Fail seç. Çubuğa tıklayarak yanıtı incele. %50’den %75’e çıkış 25 yüzde puanlık artıştır. Context sekmesinde daha kısa metni de dene. Save ile kaydet ve Project memory’den yedek al.",
+            "Yanıtı Ajan çıktısı alanına yapıştır. Elle kontrol edilen her ölçüt için Geçti veya Kaldı seç. Çubuğa tıklayarak yanıtı incele. %50’den %75’e çıkış 25 yüzde puanlık artıştır. Bağlam sekmesinde daha kısa metni de dene. Sonucu kaydet ve Proje hafızası üzerinden yedek al.",
         ],
     ],
 };
 
 export default function Guide({
-    turkish,
+    language,
     close,
     start,
 }: {
-    turkish: boolean;
+    language: Language;
     close: () => void;
-    start?: () => void;
+    start?: (language: Language) => void;
 }) {
-    const [lang, setLang] = useState<"en" | "tr">(turkish ? "tr" : "en");
+    const [lang, setLang] = useState<Language>(language);
     return (
         <Modal
             title={lang === "tr" ? "Ajanlar nasıl karşılaştırılır?" : "How to compare agents"}
@@ -85,25 +86,25 @@ export default function Guide({
                 ))}
                 {start && (
                     <div>
-                        <h3>{lang === "tr" ? "Bir Türkçe görev seç" : "Practice tasks in Turkish"}</h3>
+                        <h3>{lang === "tr" ? "Bir alıştırma seç" : "Practice tasks"}</h3>
                         <p className="st-muted">
                             {lang === "tr"
                                 ? "Görevler puansız açılır. Kendi asistanından aldığın yanıtları ekleyerek karşılaştır."
                                 : "Start unscored. Opening a task makes no model calls."}
                         </p>
                         <div className="pc-examples">
-                            <a href="/lab?task=meeting-notes">
+                            <a href={`/lab?task=meeting-notes&lang=${lang}`}>
                                 {lang === "tr"
                                     ? "Toplantı notlarından iş listesi"
                                     : "Meeting notes to action items"}
                                 <ArrowRight />
                             </a>
-                            <a href="/lab?task=mobile-menu">
+                            <a href={`/lab?task=mobile-menu&lang=${lang}`}>
                                 {lang === "tr" ? "Mobil menü için düzeltme planı" : "Mobile menu fix plan"}
                                 <ArrowRight />
                             </a>
-                            <button onClick={start}>
-                                {lang === "tr" ? "Compiler görevini aç" : "Try the Compiler task"}
+                            <button onClick={() => start(lang)}>
+                                {lang === "tr" ? "Derleyici görevini aç" : "Try the Compiler task"}
                                 <ArrowRight />
                             </button>
                         </div>

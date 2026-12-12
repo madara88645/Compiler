@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMessages, useLanguage } from "@/lib/i18n/Language";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Play } from "lucide-react";
 
@@ -54,9 +55,19 @@ function timestamp(seconds: number) {
 }
 
 export default function TourPlayer() {
+    const msg = useMessages();
+    const { language } = useLanguage();
     const video = useRef<HTMLVideoElement>(null);
     const [index, setIndex] = useState(0);
     const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        // Set the initial caption track and follow explicit language changes.
+        // Leave the native controls free to turn captions off during playback.
+        for (const track of Array.from(video.current?.textTracks ?? [])) {
+            if (track.kind === "captions") track.mode = track.language === language ? "showing" : "disabled";
+        }
+    }, [language]);
+
     function jump(i: number) {
         const player = video.current;
         setIndex(i);
@@ -73,7 +84,7 @@ export default function TourPlayer() {
             <div className="tour-screen">
                 <video
                     ref={video}
-                    aria-label="Prompt Compiler walkthrough"
+                    aria-label={msg("Prompt Compiler walkthrough")}
                     controls
                     playsInline
                     poster="/tour/cover.jpg"
@@ -87,24 +98,26 @@ export default function TourPlayer() {
                     }}
                 >
                     <source src="/tour/compiler.mp4" type="video/mp4" />
-                    <track kind="captions" src="/tour/en.vtt" srcLang="en" label="English" />
+                    <track kind="captions" src="/tour/en.vtt" srcLang="en" label="English" default />
                     <track kind="captions" src="/tour/tr.vtt" srcLang="tr" label="Türkçe" />
                 </video>
                 {failed && (
                     <p role="alert">
-                        Video unavailable. Use the chapters to read the walkthrough or download the MP4.
+                        {msg(
+                            "Video unavailable. Use the chapters to read the walkthrough or download the MP4.",
+                        )}
                     </p>
                 )}
                 <div className="tour-details">
-                    <p>{chapters[index].detail}</p>
+                    <p>{msg(chapters[index].detail)}</p>
                     <Link className="st-btn small" href={chapters[index].href}>
-                        {chapters[index].link} <ArrowUpRight />
+                        {msg(chapters[index].link)} <ArrowUpRight />
                     </Link>
                 </div>
             </div>
-            <section className="st-card tour-chapters" aria-label="Video chapters">
+            <section className="st-card tour-chapters" aria-label={msg("Video chapters")}>
                 <div className="st-card-head">
-                    <h2>Chapters</h2>
+                    <h2>{msg("Chapters")}</h2>
                     <span className="st-muted">1:15</span>
                 </div>
                 {chapters.map(({ start, title }, i) => (
@@ -114,11 +127,11 @@ export default function TourPlayer() {
                         onClick={() => jump(i)}
                     >
                         <span>{timestamp(start)}</span>
-                        {title}
+                        {msg(title)}
                         {index === i && <Play aria-hidden size={13} fill="currentColor" />}
                     </button>
                 ))}
-                <p className="st-muted">Silent video · English and Turkish captions</p>
+                <p className="st-muted">{msg("Silent video · English and Turkish captions")}</p>
             </section>
         </div>
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import Link from "next/link";
 import { useState } from "react";
 import { BENCHMARK_MODELS } from "../benchmark/modelCatalog";
@@ -61,6 +62,7 @@ export function ModelOptions({ models }: { models: Model[] }) {
 }
 
 export function ManageUsage() {
+    const msg = useMessages();
     return (
         <a
             className="pc-model-link"
@@ -68,24 +70,26 @@ export function ManageUsage() {
             rel="noopener noreferrer"
             href="https://chatgpt.com/settings/usage"
         >
-            Manage usage
+            {msg("Manage usage")}
         </a>
     );
 }
 
 export function PlanUsage({ ids }: { ids: string[] }) {
+    const msg = useMessages();
     if (!ids.some((id) => id.startsWith("chatgpt."))) return null;
     return (
         <p className="pc-usage-note">
-            Using ChatGPT plan <ManageUsage />
+            {msg("Using ChatGPT plan")} <ManageUsage />
         </p>
     );
 }
 
 export function ConnectionsLink() {
+    const msg = useMessages();
     return (
         <Link className="pc-model-link" href="/connections">
-            AI connections
+            {msg("AI connections")}
         </Link>
     );
 }

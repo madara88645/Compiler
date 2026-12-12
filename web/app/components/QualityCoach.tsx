@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { ChartNoAxesColumn } from "lucide-react";
 import { apiJson } from "@/config";
@@ -49,6 +50,7 @@ function labelHelp(key: string): string {
 }
 
 export default function QualityCoach({ prompt, model, allowModel = false }: QualityCoachProps) {
+    const msg = useMessages();
     const [analyzing, setAnalyzing] = useState(false);
     const [report, setReport] = useState<ValidationResponse | null>(null);
     const [error, setError] = useState<unknown>(null);
@@ -61,7 +63,11 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
             const data = await apiJson<ValidationResponse>("/validate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: prompt, offline_only: !allowModel, model: allowModel ? model : undefined }),
+                body: JSON.stringify({
+                    text: prompt,
+                    offline_only: !allowModel,
+                    model: allowModel ? model : undefined,
+                }),
             });
             setReport(data);
         } catch (e) {
@@ -77,7 +83,7 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
             <div className="st-flex st-between">
                 <h3>
                     <ChartNoAxesColumn />
-                    Quality Coach
+                    {msg("Quality Coach")}
                     {report && <span className="st-count">{report.score}/100</span>}
                 </h3>
                 {!error && (
@@ -85,27 +91,29 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
                         type="button"
                         className="st-btn small"
                         onClick={handleAnalyze}
-                        aria-label="Run quality analysis"
+                        aria-label={msg("Run quality analysis")}
                         disabled={analyzing || !prompt.trim()}
                         aria-busy={analyzing}
                     >
-                        {analyzing ? "Analyzing…" : "Run analysis"}
+                        {analyzing ? msg("Analyzing…") : msg("Run analysis")}
                     </button>
                 )}
             </div>
             <p className="st-muted">
                 {allowModel
-                    ? "Analysis can send your current prompt to the configured model. Provider charges may apply."
-                    : "Server rules check the current prompt without a model call."}{" "}
-                Context and skills are excluded.
+                    ? msg(
+                          "Analysis can send your current prompt to the configured model. Provider charges may apply.",
+                      )
+                    : msg("Server rules check the current prompt without a model call.")}{" "}
+                {msg("Context and skills are excluded.")}
             </p>
             {error ? (
                 <GeneratorErrorState
                     error={error}
                     onRetry={() => void handleAnalyze()}
-                    title="Quality analysis failed"
-                    retryLabel="Retry analysis"
-                    reassurance="Your prompt is unchanged. Retry when the connection is available."
+                    title={msg("Quality analysis failed")}
+                    retryLabel={msg("Retry analysis")}
+                    reassurance={msg("Your prompt is unchanged. Retry when the connection is available.")}
                 />
             ) : report ? (
                 <div className="st-stack animate-fade-in">
@@ -113,7 +121,7 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
                         {Object.entries(report.category_scores).map(([cat, score]) => (
                             <div key={cat}>
                                 <div className="st-flex st-between">
-                                    <strong>{prettyLabel(cat)}</strong>
+                                    <strong>{msg(prettyLabel(cat))}</strong>
                                     <span className="st-count">{Math.round(score)}/100</span>
                                 </div>
                                 <div className="lab-track" aria-hidden="true">
@@ -122,15 +130,15 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
                                         style={{ width: Math.max(0, Math.min(100, score)) + "%" }}
                                     />
                                 </div>
-                                {labelHelp(cat) && <p className="st-muted">{labelHelp(cat)}</p>}
+                                {labelHelp(cat) && <p className="st-muted">{msg(labelHelp(cat))}</p>}
                             </div>
                         ))}
                     </div>
                     {report.weaknesses.length === 0 ? (
-                        <p>No issues flagged by these checks.</p>
+                        <p>{msg("No issues flagged by these checks.")}</p>
                     ) : (
                         <>
-                            <h3>Suggested changes</h3>
+                            <h3>{msg("Suggested changes")}</h3>
                             {report.weaknesses.map((weakness, i) => (
                                 <div key={i}>
                                     <strong>{weakness}</strong>
@@ -142,8 +150,9 @@ export default function QualityCoach({ prompt, model, allowModel = false }: Qual
                 </div>
             ) : (
                 <p>
-                    Check clarity, specificity, completeness and consistency. Use Agent Lab to test how well
-                    the prompt works on a real task.
+                    {msg(
+                        "Check clarity, specificity, completeness and consistency. Use Agent Lab to test how well the prompt works on a real task.",
+                    )}
                 </p>
             )}
         </div>

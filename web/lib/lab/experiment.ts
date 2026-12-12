@@ -1,4 +1,6 @@
 /** Pure experiment planner and evaluator. No model or browser dependencies. */
+import { translator } from "../i18n/messages";
+import { conditionLabel } from "./labels";
 import { skillFiles, type SkillFile } from "./skillFiles";
 import { hostOf, profileFiles, validProfile, type AgentProfile } from "./agents";
 export type Skill = { name: string; text: string };
@@ -377,21 +379,40 @@ export function report(input: Experiment, evidence: Observations, maxInput = Inf
     });
 }
 
-export const signed = (n: number | null) => (n == null ? "—" : (n > 0 ? "+" : "") + n + " pp");
+const english = translator();
 
-export function conclusions(input: Experiment, evidence: Observations) {
+export const signed = (n: number | null, msg = english) =>
+    n == null ? "—" : msg("{gain} pp", { gain: (n > 0 ? "+" : "") + n });
+
+export function conclusions(input: Experiment, evidence: Observations, msg = english) {
     return report(input, evidence).map((r) => {
         if (!r.complete)
-            return (
-                r.agent +
-                " · Finish " +
-                r.rows.reduce((n, row) => n + input.repeats - row.done, 0) +
-                " more trials or manual checks to compare."
-            );
+            return msg("{agent} · Finish {count} more trials or manual checks to compare.", {
+                agent: r.agent,
+                count: r.rows.reduce((n, row) => n + input.repeats - row.done, 0),
+            });
         if (!r.best)
-            return r.agent + " · No check passed. Review the task and checks before adding more context.";
+            return msg("{agent} · No check passed. Review the task and checks before adding more context.", {
+                agent: r.agent,
+            });
         const best = r.best;
-        return `${r.agent} · ${best.label} met ${Number(best.mean?.toFixed(1))}% of checks (${signed(r.gain)} vs prompt only). ${best.withProfile ? "Profile " + input.agentProfile?.name + ", " : ""}${best.contextChars} context characters, ${best.skillCount} skill${best.skillCount === 1 ? "" : "s"}, ~${best.estimate} input tokens.`;
+        return msg(
+            "{agent} · {setup} met {score}% of checks ({gain} vs prompt only). {profile}{length} context characters, {skills}, ~{tokens} input tokens.",
+            {
+                agent: r.agent,
+                setup: conditionLabel(msg, best.label),
+                score: Number(best.mean?.toFixed(1)),
+                gain: signed(r.gain, msg),
+                profile: best.withProfile
+                    ? msg("Profile {name}, ", { name: input.agentProfile?.name ?? "" })
+                    : "",
+                length: best.contextChars,
+                skills: msg(best.skillCount === 1 ? "{count} skill" : "{count} skills", {
+                    count: best.skillCount,
+                }),
+                tokens: best.estimate,
+            },
+        );
     });
 }
 

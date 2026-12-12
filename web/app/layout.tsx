@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/lib/i18n/Language";
 import Sidebar from "./components/Sidebar";
 import ToastProvider from "./components/ToastProvider";
 
@@ -37,14 +38,13 @@ export default function RootLayout({
                 />
             </head>
             <body className="antialiased" suppressHydrationWarning>
-                <ToastProvider />
-                <div className="pc-shell">
-                    {/* Sidebar Navigation */}
-                    <Sidebar />
-
-                    {/* Main Content Area */}
-                    <div className="pc-content">{children}</div>
-                </div>
+                <LanguageProvider>
+                    <ToastProvider />
+                    <div className="pc-shell">
+                        <Sidebar />
+                        <div className="pc-content">{children}</div>
+                    </div>
+                </LanguageProvider>
             </body>
         </html>
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import { useRouter } from "next/navigation";
  * visitors (and old bookmarks/links) there instead of duplicating the page.
  */
 export default function OfflinePage() {
+    const msg = useMessages();
     const router = useRouter();
 
     useEffect(() => {
@@ -24,14 +26,15 @@ export default function OfflinePage() {
     return (
         <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center text-zinc-400">
             <p className="max-w-md text-sm leading-relaxed">
-                The Offline Compiler has moved. Use the &quot;Rules only&quot; engine
-                toggle on the main Compiler page instead.
+                {msg(
+                    'The Offline Compiler has moved. Use the "Rules only" engine toggle on the main Compiler page instead.',
+                )}
             </p>
             <Link
                 href="/"
                 className="text-sm font-medium text-blue-400 underline underline-offset-2 hover:text-blue-300"
             >
-                Go to the Compiler
+                {msg("Go to the Compiler")}
             </Link>
         </main>
     );

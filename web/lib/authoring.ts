@@ -50,7 +50,7 @@ export const STARTERS = [
     },
     {
         label: "Verify setup instructions",
-        task: "README için kurulum adımlarını kontrol et. Proje dosyalarına dayanarak eksik ön koşulları ve çalıştırılacak komutları sırayla listele.",
+        task: "Check the README setup instructions against the project files. List missing prerequisites and the commands to run in order.",
     },
     {
         label: "Analyze a CSV",

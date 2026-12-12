@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import type { UploadProgress } from "../../hooks/useContextManager";
 
 type UploadProgressCardProps = {
@@ -5,12 +6,15 @@ type UploadProgressCardProps = {
 };
 
 export default function UploadProgressCard({ uploadProgress }: UploadProgressCardProps) {
+    const msg = useMessages();
     const uploadPercent = Math.max(
         8,
         Math.min(
             100,
             Math.round(
-                ((uploadProgress.completed + (uploadProgress.currentFile ? 0.45 : 0)) / uploadProgress.total) * 100,
+                ((uploadProgress.completed + (uploadProgress.currentFile ? 0.45 : 0)) /
+                    uploadProgress.total) *
+                    100,
             ),
         ),
     );
@@ -28,13 +32,13 @@ export default function UploadProgressCard({ uploadProgress }: UploadProgressCar
                 </span>
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-medium text-cyan-100">Uploading context</span>
+                        <span className="text-sm font-medium text-cyan-100">{msg("Uploading context")}</span>
                         <span className="text-xs font-mono text-cyan-200/80">
                             {currentStep}/{uploadProgress.total}
                         </span>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-cyan-100/70">
-                        {uploadProgress.currentFile ? uploadProgress.currentFile : "Preparing files..."}
+                        {uploadProgress.currentFile ? uploadProgress.currentFile : msg("Preparing files...")}
                     </p>
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/20">
                         <div

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { describeRequestError } from "@/config";
 
 export type GeneratorErrorStateProps = {
@@ -20,6 +21,7 @@ export default function GeneratorErrorState({
   retryLabel,
   reassurance = DEFAULT_REASSURANCE,
 }: GeneratorErrorStateProps) {
+  const msg = useMessages();
   return (
     <div className="flex flex-1 items-center justify-center p-10 text-center" role="alert">
       <div className="max-w-md rounded-lg border border-red-500/20 bg-red-500/10 p-6 shadow-xl shadow-red-950/10">
@@ -27,8 +29,8 @@ export default function GeneratorErrorState({
           !
         </div>
         <h3 className="text-base font-semibold text-white">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-red-100/80">{describeRequestError(error)}</p>
-        <p className="mt-3 text-xs leading-relaxed text-zinc-400">{reassurance}</p>
+        <p className="mt-2 text-sm leading-relaxed text-red-100/80">{msg(describeRequestError(error))}</p>
+        <p className="mt-3 text-xs leading-relaxed text-zinc-400">{msg(reassurance)}</p>
         <button
           type="button"
           onClick={onRetry}

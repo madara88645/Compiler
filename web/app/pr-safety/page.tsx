@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 
@@ -183,6 +184,7 @@ const EXAMPLE = {
 };
 
 export default function PrSafetyPage() {
+    const msg = useMessages();
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [changedFilesText, setChangedFilesText] = useState("");
@@ -206,7 +208,10 @@ export default function PrSafetyPage() {
     if (!title.trim()) missingFields.push("Title");
     if (!description.trim()) missingFields.push("Description");
     if (parsedFiles.length === 0) missingFields.push("Changed files");
-    const missingFieldsText = missingFields.length > 0 ? `Missing: ${missingFields.join(", ")}` : "";
+    const missingFieldsText =
+        missingFields.length > 0
+            ? msg("Missing: {fields}", { fields: missingFields.map((field) => msg(field)).join(", ") })
+            : "";
 
     const parseCommitsBehind = (): number | undefined => {
         const raw = commitsBehindText.trim();
@@ -252,8 +257,8 @@ export default function PrSafetyPage() {
     };
 
     const loadExample = () => {
-        setTitle(EXAMPLE.title);
-        setDescription(EXAMPLE.description);
+        setTitle(msg(EXAMPLE.title));
+        setDescription(msg(EXAMPLE.description));
         setChangedFilesText(EXAMPLE.changedFiles);
         setCommitsBehindText(EXAMPLE.commitsBehind);
         setReport(null);
@@ -281,25 +286,26 @@ export default function PrSafetyPage() {
         <main className="pc-tool st">
             <StudioHeader name="PR Safety">
                 <a className="st-btn" href="/review">
-                    Review center
+                    {msg("Review center")}
                 </a>
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>PR Safety</h1>
+                        <h1>{msg("PR Safety")}</h1>
                         <p>
-                            Check a pull request for missing tests, sensitive files and branch drift before
-                            merging.
+                            {msg(
+                                "Check a pull request for missing tests, sensitive files and branch drift before merging.",
+                            )}
                         </p>
                     </div>
                 </div>
                 <div className="st-grid">
                     <div className="st-card">
                         <div className="st-card-head">
-                            <h2>Pull request</h2>
+                            <h2>{msg("Pull request")}</h2>
                             <button className="st-btn quiet link" type="button" onClick={loadExample}>
-                                Load an example
+                                {msg("Load an example")}
                             </button>
                         </div>
                         <div className="st-stack">
@@ -309,13 +315,13 @@ export default function PrSafetyPage() {
                                     className="text-sm font-medium text-zinc-300"
                                     id="pr-title-label"
                                 >
-                                    PR Title
+                                    {msg("PR Title")}
                                 </label>
                                 <input
                                     id="pr-title"
                                     aria-labelledby="pr-title-label"
                                     className="w-full rounded-lg border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-zinc-200 transition-all placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
-                                    placeholder="e.g. Add password reset endpoint"
+                                    placeholder={msg("e.g. Add password reset endpoint")}
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
                                 />
@@ -327,10 +333,10 @@ export default function PrSafetyPage() {
                                     className="text-sm font-medium text-zinc-300"
                                     id="pr-description-label"
                                 >
-                                    PR Description
+                                    {msg("PR Description")}
                                 </label>
                                 <p id="pr-description-help" className="sr-only">
-                                    What does this PR do? Paste the PR body here.
+                                    {msg("What does this PR do? Paste the PR body here.")}
                                 </p>
                                 <div className="relative group">
                                     <textarea
@@ -338,7 +344,7 @@ export default function PrSafetyPage() {
                                         aria-labelledby="pr-description-label"
                                         aria-describedby="pr-description-help"
                                         className="min-h-20 w-full resize-none rounded-lg border border-white/10 bg-black/20 p-3 pr-14 text-sm leading-relaxed text-zinc-200 transition-all placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
-                                        placeholder="What does this PR do? Paste the PR body here."
+                                        placeholder={msg("What does this PR do? Paste the PR body here.")}
                                         value={description}
                                         onChange={(e) => setDescription(e.target.value)}
                                     />
@@ -347,10 +353,10 @@ export default function PrSafetyPage() {
                                             type="button"
                                             onClick={() => setDescription("")}
                                             className="absolute top-2 right-2 text-xs text-zinc-500 hover:text-zinc-300 bg-black/40 hover:bg-black/60 px-2 py-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500/50"
-                                            title="Clear input"
-                                            aria-label="Clear input"
+                                            title={msg("Clear input")}
+                                            aria-label={msg("Clear input")}
                                         >
-                                            Clear
+                                            {msg("Clear")}
                                         </button>
                                     )}
                                 </div>
@@ -362,10 +368,10 @@ export default function PrSafetyPage() {
                                     className="text-sm font-medium text-zinc-300"
                                     id="pr-changed-files-label"
                                 >
-                                    Changed Files
+                                    {msg("Changed Files")}
                                 </label>
                                 <p id="pr-changed-files-help" className="text-xs text-zinc-500">
-                                    One file path per line.
+                                    {msg("One file path per line.")}
                                 </p>
                                 <div className="relative group">
                                     <textarea
@@ -373,9 +379,9 @@ export default function PrSafetyPage() {
                                         aria-labelledby="pr-changed-files-label"
                                         aria-describedby="pr-changed-files-help"
                                         className="min-h-32 w-full resize-none rounded-lg border border-white/10 bg-black/20 p-3 pr-14 font-mono text-xs leading-relaxed text-zinc-200 transition-all placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
-                                        placeholder={
-                                            "app/auth/login.py\napi/routes/auth.py\ntests/test_auth.py"
-                                        }
+                                        placeholder={msg(
+                                            "app/auth/login.py\napi/routes/auth.py\ntests/test_auth.py",
+                                        )}
                                         value={changedFilesText}
                                         onChange={(e) => setChangedFilesText(e.target.value)}
                                     />
@@ -384,15 +390,20 @@ export default function PrSafetyPage() {
                                             type="button"
                                             onClick={() => setChangedFilesText("")}
                                             className="absolute top-2 right-2 text-xs text-zinc-500 hover:text-zinc-300 bg-black/40 hover:bg-black/60 px-2 py-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500/50"
-                                            title="Clear input"
-                                            aria-label="Clear input"
+                                            title={msg("Clear input")}
+                                            aria-label={msg("Clear input")}
                                         >
-                                            Clear
+                                            {msg("Clear")}
                                         </button>
                                     )}
                                 </div>
                                 <p className="text-[11px] text-zinc-600">
-                                    {parsedFiles.length} file{parsedFiles.length === 1 ? "" : "s"} detected
+                                    {msg(
+                                        parsedFiles.length === 1
+                                            ? "{count} file detected"
+                                            : "{count} files detected",
+                                        { count: parsedFiles.length },
+                                    )}
                                 </p>
                             </div>
 
@@ -402,20 +413,20 @@ export default function PrSafetyPage() {
                                     className="text-sm font-medium text-zinc-300"
                                     id="pr-commits-behind-label"
                                 >
-                                    Commits Behind
+                                    {msg("Commits Behind")}
                                 </label>
                                 <p id="pr-commits-behind-help" className="text-xs text-zinc-500">
-                                    Optional. How many commits the branch is behind its base.
+                                    {msg("Optional. How many commits the branch is behind its base.")}
                                 </p>
                                 <input
                                     id="pr-commits-behind"
-                                    aria-label="Commits Behind"
+                                    aria-label={msg("Commits Behind")}
                                     aria-describedby="pr-commits-behind-help"
                                     type="number"
                                     min={0}
                                     inputMode="numeric"
                                     className="w-full rounded-lg border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-zinc-200 transition-all placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
-                                    placeholder="e.g. 12"
+                                    placeholder={msg("e.g. 12")}
                                     value={commitsBehindText}
                                     onChange={(e) => setCommitsBehindText(e.target.value)}
                                 />
@@ -426,13 +437,15 @@ export default function PrSafetyPage() {
                                 onClick={handleAnalyze}
                                 disabled={!canSubmit}
                                 aria-busy={loading}
-                                title={!canSubmit ? missingFieldsText || "Analyze PR" : "Analyze PR"}
+                                title={
+                                    !canSubmit ? missingFieldsText || msg("Analyze PR") : msg("Analyze PR")
+                                }
                                 className="st-btn primary"
                             >
                                 {loading ? (
-                                    <span className="animate-pulse">Analyzing PR...</span>
+                                    <span className="animate-pulse">{msg("Analyzing PR...")}</span>
                                 ) : (
-                                    "Analyze PR"
+                                    msg("Analyze PR")
                                 )}
                             </button>
                         </div>
@@ -441,22 +454,22 @@ export default function PrSafetyPage() {
                         <div className="st-card-head">
                             <h2>
                                 <ShieldCheck />
-                                Merge readiness
+                                {msg("Merge readiness")}
                             </h2>
-                            <span className="st-muted">Server rules</span>
+                            <span className="st-muted">{msg("Server rules")}</span>
                         </div>
                         {loading ? (
                             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
                                 <span className="text-sm font-medium text-zinc-300">
-                                    Analyzing merge readiness...
+                                    {msg("Analyzing merge readiness...")}
                                 </span>
                             </div>
                         ) : lastError ? (
                             <GeneratorErrorState
                                 error={lastError}
                                 onRetry={() => void handleAnalyze()}
-                                title="PR Safety analysis failed"
-                                retryLabel="Retry analysis"
+                                title={msg("PR Safety analysis failed")}
+                                retryLabel={msg("Retry analysis")}
                             />
                         ) : report && verdictView ? (
                             <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -464,7 +477,7 @@ export default function PrSafetyPage() {
                                 <div className="flex flex-col gap-3 rounded-lg border border-white/10 bg-black/30 p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                                            Verdict
+                                            {msg("Verdict")}
                                         </div>
                                         <div
                                             data-testid="pr-verdict"
@@ -474,14 +487,18 @@ export default function PrSafetyPage() {
                                                 aria-hidden="true"
                                                 className={`h-2 w-2 rounded-full ${DOT_CLASSES[verdictView.tone]}`}
                                             />
-                                            {verdictView.label}
+                                            {msg(verdictView.label)}
                                         </div>
                                         <p className="mt-2 text-xs text-zinc-400">{verdictSummary(report)}</p>
                                     </div>
                                     <div className="flex flex-col items-start gap-2 sm:items-end">
                                         <div className="text-xs text-zinc-500">
-                                            {report.changed_files.total} file
-                                            {report.changed_files.total === 1 ? "" : "s"} changed
+                                            {msg(
+                                                report.changed_files.total === 1
+                                                    ? "{count} file changed"
+                                                    : "{count} files changed",
+                                                { count: report.changed_files.total },
+                                            )}
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <button
@@ -490,23 +507,23 @@ export default function PrSafetyPage() {
                                                 aria-live="polite"
                                                 className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/15 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500"
                                             >
-                                                {copied ? "Copied!" : "Copy as Markdown"}
+                                                {copied ? msg("Copied!") : msg("Copy as Markdown")}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={downloadMarkdown}
                                                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500"
                                             >
-                                                Download .md
+                                                {msg("Download .md")}
                                             </button>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Changed files */}
-                                <SectionCard title="Changed files">
+                                <SectionCard title={msg("Changed files")}>
                                     {report.changed_files.groups.length === 0 ? (
-                                        <p className="text-xs text-zinc-500">No files provided.</p>
+                                        <p className="text-xs text-zinc-500">{msg("No files provided.")}</p>
                                     ) : (
                                         <div className="flex flex-col gap-3">
                                             {report.changed_files.groups.map((group) => (
@@ -531,9 +548,11 @@ export default function PrSafetyPage() {
                                 </SectionCard>
 
                                 {/* Risky areas */}
-                                <SectionCard title="Risky areas" status={report.risky_areas.status}>
+                                <SectionCard title={msg("Risky areas")} status={report.risky_areas.status}>
                                     {report.risky_areas.hits.length === 0 ? (
-                                        <p className="text-xs text-zinc-500">No risky areas detected.</p>
+                                        <p className="text-xs text-zinc-500">
+                                            {msg("No risky areas detected.")}
+                                        </p>
                                     ) : (
                                         <ul className="flex flex-col gap-2">
                                             {report.risky_areas.hits.map((hit) => (
@@ -557,10 +576,15 @@ export default function PrSafetyPage() {
                                 </SectionCard>
 
                                 {/* Test coverage */}
-                                <SectionCard title="Test coverage" status={report.test_coverage.status}>
+                                <SectionCard
+                                    title={msg("Test coverage")}
+                                    status={report.test_coverage.status}
+                                >
                                     {report.test_coverage.gaps.length === 0 ? (
                                         <p className="text-xs text-zinc-500">
-                                            No missing test coverage detected for changed source files.
+                                            {msg(
+                                                "No missing test coverage detected for changed source files.",
+                                            )}
                                         </p>
                                     ) : (
                                         <ul className="flex flex-col gap-2">
@@ -577,13 +601,19 @@ export default function PrSafetyPage() {
                                 </SectionCard>
 
                                 {/* Branch freshness */}
-                                <SectionCard title="Branch freshness" status={report.branch_freshness.status}>
+                                <SectionCard
+                                    title={msg("Branch freshness")}
+                                    status={report.branch_freshness.status}
+                                >
                                     <div className="flex flex-col gap-1">
                                         {report.branch_freshness.commits_behind !== null ? (
                                             <p className="text-xs text-zinc-300">
-                                                {report.branch_freshness.commits_behind} commit
-                                                {report.branch_freshness.commits_behind === 1 ? "" : "s"}{" "}
-                                                behind base
+                                                {msg(
+                                                    report.branch_freshness.commits_behind === 1
+                                                        ? "{count} commit behind base"
+                                                        : "{count} commits behind base",
+                                                    { count: report.branch_freshness.commits_behind },
+                                                )}
                                             </p>
                                         ) : null}
                                         {report.branch_freshness.notes.map((note) => (
@@ -595,10 +625,10 @@ export default function PrSafetyPage() {
                                 </SectionCard>
 
                                 {/* Scope match */}
-                                <SectionCard title="Scope match" status={report.scope_match.status}>
+                                <SectionCard title={msg("Scope match")} status={report.scope_match.status}>
                                     {report.scope_match.notes.length === 0 ? (
                                         <p className="text-xs text-zinc-500">
-                                            Changed files line up with the PR title and description.
+                                            {msg("Changed files line up with the PR title and description.")}
                                         </p>
                                     ) : (
                                         <ul className="flex flex-col gap-1">
@@ -612,9 +642,9 @@ export default function PrSafetyPage() {
                                 </SectionCard>
 
                                 {/* Recommendations */}
-                                <SectionCard title="Recommendations">
+                                <SectionCard title={msg("Recommendations")}>
                                     {report.recommendations.length === 0 ? (
-                                        <p className="text-xs text-zinc-500">No recommendations.</p>
+                                        <p className="text-xs text-zinc-500">{msg("No recommendations.")}</p>
                                     ) : (
                                         <ul className="flex list-disc flex-col gap-1 pl-5">
                                             {report.recommendations.map((rec) => (
@@ -628,32 +658,34 @@ export default function PrSafetyPage() {
                             </div>
                         ) : (
                             <div className="st-stack gen-guide">
-                                <h3>What the report checks</h3>
+                                <h3>{msg("What the report checks")}</h3>
                                 <p>
-                                    Enter a title, a description and the changed paths. The analysis runs on
-                                    the server without GitHub or AI calls.
+                                    {msg(
+                                        "Enter a title, a description and the changed paths. The analysis runs on the server without GitHub or AI calls.",
+                                    )}
                                 </p>
                                 <dl>
                                     <div>
-                                        <dt>Scope</dt>
-                                        <dd>Do the changed files match the stated work?</dd>
+                                        <dt>{msg("Scope")}</dt>
+                                        <dd>{msg("Do the changed files match the stated work?")}</dd>
                                     </div>
                                     <div>
-                                        <dt>Risk</dt>
-                                        <dd>Which areas need a closer review?</dd>
+                                        <dt>{msg("Risk")}</dt>
+                                        <dd>{msg("Which areas need a closer review?")}</dd>
                                     </div>
                                     <div>
-                                        <dt>Tests</dt>
-                                        <dd>Are there matching test files for code changes?</dd>
+                                        <dt>{msg("Tests")}</dt>
+                                        <dd>{msg("Are there matching test files for code changes?")}</dd>
                                     </div>
                                     <div>
-                                        <dt>Branch</dt>
-                                        <dd>How far behind the base branch is this change?</dd>
+                                        <dt>{msg("Branch")}</dt>
+                                        <dd>{msg("How far behind the base branch is this change?")}</dd>
                                     </div>
                                 </dl>
                                 <p className="st-muted">
-                                    This report uses the supplied paths and text. Check the actual diff and CI
-                                    results before merging.
+                                    {msg(
+                                        "This report uses the supplied paths and text. Check the actual diff and CI results before merging.",
+                                    )}
                                 </p>
                             </div>
                         )}

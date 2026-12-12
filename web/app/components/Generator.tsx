@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useRef, useState } from "react";
 import {
     ArrowRight,
@@ -79,48 +80,49 @@ function Switch({
     );
 }
 function BriefGuide({ kind, load }: { kind: DraftKind; load: (value: string) => void }) {
+    const msg = useMessages();
     const agent = kind === "agent";
     return (
         <div className="st-stack gen-empty">
-            <GuideIntro kind={kind} title="Start with a specific task">
+            <GuideIntro kind={kind} title={msg("Start with a specific task")}>
                 {agent
-                    ? "Describe the result the agent should return and what it may change."
-                    : "Describe the steps to repeat, when to use them and when to skip them."}
+                    ? msg("Describe the result the agent should return and what it may change.")
+                    : msg("Describe the steps to repeat, when to use them and when to skip them.")}
             </GuideIntro>
             <div className="pc-examples">
                 {STARTERS.map(({ task, label }, i) => {
                     const Icon = [GitBranch, FileCode2, ClipboardList][i];
                     return (
-                        <button key={label} type="button" onClick={() => load(task)}>
+                        <button key={label} type="button" onClick={() => load(msg(task))}>
                             <Icon />
-                            {label}
+                            {msg(label)}
                             <ArrowRight />
                         </button>
                     );
                 })}
             </div>
             <div className="gen-guide">
-                <h3>What you’ll get</h3>
+                <h3>{msg("What you’ll get")}</h3>
                 <dl>
                     <div>
-                        <dt>Instructions</dt>
+                        <dt>{msg("Instructions")}</dt>
                         <dd>
                             {agent
-                                ? "Role, scope, handoffs and stop conditions."
-                                : "Trigger, exclusions, procedure and recovery steps."}
+                                ? msg("Role, scope, handoffs and stop conditions.")
+                                : msg("Trigger, exclusions, procedure and recovery steps.")}
                         </dd>
                     </div>
                     <div>
-                        <dt>Install files</dt>
+                        <dt>{msg("Install files")}</dt>
                         <dd>
                             {agent
-                                ? "Codex TOML, Claude Code or Copilot profiles."
-                                : "A SKILL.md folder for Codex, Claude Code or Copilot."}
+                                ? msg("Codex TOML, Claude Code or Copilot profiles.")
+                                : msg("A SKILL.md folder for Codex, Claude Code or Copilot.")}
                         </dd>
                     </div>
                     <div>
-                        <dt>Activation tests</dt>
-                        <dd>Two positive cases and two similar requests to skip.</dd>
+                        <dt>{msg("Activation tests")}</dt>
+                        <dd>{msg("Two positive cases and two similar requests to skip.")}</dd>
                     </div>
                 </dl>
             </div>
@@ -130,8 +132,10 @@ function BriefGuide({ kind, load }: { kind: DraftKind; load: (value: string) => 
 
 type RequestedDraft = Draft & { signature: string; activation?: ActivationSet };
 export default function Generator({ kind }: { kind: DraftKind }) {
+    const msg = useMessages();
     const agent = kind === "agent";
-    const label = agent ? "Agent" : "Skill";
+    const title = agent ? msg("Agent Generator") : msg("Skill Generator");
+    const generateLabel = agent ? msg("Generate Agent") : msg("Generate Skill");
     const [task, setTask] = useState("");
     const [opts, setOpts] = useState<Fields>(defaults);
     const [project, setProject] = useState<ProjectBrief | null>(null);
@@ -247,10 +251,10 @@ export default function Generator({ kind }: { kind: DraftKind }) {
         setOpts({ ...opts, [key]: value });
     return (
         <main className="st gen">
-            <StudioHeader name={label + " Generator"}>
+            <StudioHeader name={title}>
                 {history.length > 0 && (
                     <select
-                        aria-label="Previous results"
+                        aria-label={msg("Previous results")}
                         value={selected ?? ""}
                         disabled={busy}
                         onChange={(e) => {
@@ -259,7 +263,7 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                         }}
                     >
                         <option value="" disabled>
-                            Previous results
+                            {msg("Previous results")}
                         </option>
                         {history.map((d, i) => (
                             <option key={i} value={i}>
@@ -272,11 +276,15 @@ export default function Generator({ kind }: { kind: DraftKind }) {
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>{label} Generator</h1>
+                        <h1>{title}</h1>
                         <p>
                             {agent
-                                ? "Define the assignment, permissions and evidence an agent should return."
-                                : "Turn a recurring task into a discoverable SKILL.md and test when it should run."}
+                                ? msg(
+                                      "Define the assignment, permissions and evidence an agent should return.",
+                                  )
+                                : msg(
+                                      "Turn a recurring task into a discoverable SKILL.md and test when it should run.",
+                                  )}
                         </p>
                     </div>
                 </div>
@@ -285,21 +293,23 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                         <div className="st-card-head">
                             <h2>
                                 <PencilLine />
-                                Task brief
+                                {msg("Task brief")}
                             </h2>
                             <button
                                 className="st-btn quiet"
-                                aria-label="or try an example"
+                                aria-label={msg("or try an example")}
                                 disabled={busy}
-                                onClick={() => load(STARTERS[agent ? 0 : 1].task)}
+                                onClick={() => load(msg(STARTERS[agent ? 0 : 1].task))}
                             >
-                                Use example
+                                {msg("Use example")}
                             </button>
                         </div>
                         <fieldset className="st-stack gen-input" disabled={busy}>
                             <div className="st-field">
                                 <div className="st-flex st-between">
-                                    <label htmlFor="gen-task">{label} Description</label>
+                                    <label htmlFor="gen-task">
+                                        {agent ? msg("Agent Description") : msg("Skill Description")}
+                                    </label>
                                     <span className="st-count">{task.length} / 8000</span>
                                 </div>
                                 <textarea
@@ -309,8 +319,12 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                     rows={7}
                                     placeholder={
                                         agent
-                                            ? "Review a pull request for regressions and report findings with file and line references…"
-                                            : "Check README setup instructions against the project’s install scripts…"
+                                            ? msg(
+                                                  "Review a pull request for regressions and report findings with file and line references…",
+                                              )
+                                            : msg(
+                                                  "Check README setup instructions against the project’s install scripts…",
+                                              )
                                     }
                                     value={task}
                                     onChange={(e) => setTask(e.target.value)}
@@ -324,27 +338,31 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                             </div>
                             <div className="gen-pair">
                                 <label className="st-field">
-                                    Workflow
+                                    {msg("Workflow")}
                                     <select
                                         value={opts.profile}
                                         onChange={(e) => setField("profile", e.target.value)}
                                     >
                                         {Object.entries(PROFILES).map(([key, title]) => (
                                             <option key={key} value={key}>
-                                                {title}
+                                                {msg(title)}
                                             </option>
                                         ))}
                                     </select>
                                 </label>
                                 <label className="st-field">
-                                    Language
+                                    {msg("Output language")}
                                     <select
                                         value={opts.language}
                                         onChange={(e) => setField("language", e.target.value)}
                                     >
-                                        <option value="auto">Automatic</option>
-                                        <option value="tr">Türkçe</option>
-                                        <option value="en">English</option>
+                                        <option value="auto">{msg("Automatic")}</option>
+                                        <option value="en" lang="en">
+                                            English
+                                        </option>
+                                        <option value="tr" lang="tr">
+                                            Türkçe
+                                        </option>
                                     </select>
                                 </label>
                             </div>
@@ -357,7 +375,7 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                             <details className="st-details gen-details">
                                 <summary>
                                     <SlidersHorizontal />
-                                    Scope and acceptance
+                                    {msg("Scope and acceptance")}
                                     <ChevronDown />
                                 </summary>
                                 <div className="st-stack">
@@ -365,35 +383,36 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                         const [title, hint, limit] = inputHints[key];
                                         return (
                                             <label className="st-field" key={key}>
-                                                {title}
+                                                {msg(title)}
                                                 <input
                                                     value={opts[key]}
                                                     onChange={(e) => setField(key, e.target.value)}
                                                     maxLength={limit}
-                                                    placeholder={hint}
+                                                    placeholder={msg(hint)}
                                                 />
                                             </label>
                                         );
                                     })}
                                     <Switch
-                                        label="Allow edits"
+                                        label={msg("Allow edits")}
                                         value={opts.allow_edits}
                                         onChange={(v) => setField("allow_edits", v)}
                                     >
-                                        Allow scoped file edits
+                                        {msg("Allow scoped file edits")}
                                     </Switch>
                                     <p className="st-muted">
-                                        Permissions also depend on the host. The draft defaults to read-only
-                                        work.
+                                        {msg(
+                                            "Permissions also depend on the host. The draft defaults to read-only work.",
+                                        )}
                                     </p>
                                 </div>
                             </details>
                             <details className="st-details gen-details">
                                 <summary>
                                     <FolderClosed />
-                                    Project and context{" "}
+                                    {msg("Project and context")}{" "}
                                     {project || context.contextAttached || (repo && !staleRepo)
-                                        ? "· attached"
+                                        ? msg("· attached")
                                         : ""}
                                     <ChevronDown />
                                 </summary>
@@ -402,7 +421,7 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                     {repoEnabled && (
                                         <>
                                             <label className="st-field">
-                                                GitHub Repo URL
+                                                {msg("GitHub Repo URL")}
                                                 <input
                                                     type="url"
                                                     placeholder="https://github.com/owner/repo"
@@ -416,12 +435,16 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                                 onClick={() => void analyze()}
                                                 disabled={!canAnalyze || analyzing}
                                             >
-                                                {analyzing ? "Reading public files…" : "Analyze Repo"}
+                                                {analyzing
+                                                    ? msg("Reading public files…")
+                                                    : msg("Analyze Repo")}
                                             </button>
                                             {repoError && <p role="alert">{repoError}</p>}
                                             {staleRepo ? (
                                                 <p>
-                                                    Repo URL changed. Re-analyze to attach fresh repo context.
+                                                    {msg(
+                                                        "Repo URL changed. Re-analyze to attach fresh repo context.",
+                                                    )}
                                                 </p>
                                             ) : (
                                                 repo && (
@@ -440,23 +463,28 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                         }
                                     />
                                     <p className="st-muted">
-                                        Attached reference excerpts may appear in the file. Review them before
-                                        sharing.
+                                        {msg(
+                                            "Attached reference excerpts may appear in the file. Review them before sharing.",
+                                        )}
                                     </p>
                                 </div>
                             </details>
                             <div className="gen-options">
                                 {agent && (
-                                    <Switch label="Multi-Agent Swarm toggle" value={team} onChange={setTeam}>
-                                        Independent reviewer
+                                    <Switch
+                                        label={msg("Multi-Agent Swarm toggle")}
+                                        value={team}
+                                        onChange={setTeam}
+                                    >
+                                        {msg("Independent reviewer")}
                                     </Switch>
                                 )}
                                 <Switch
-                                    label="Include Example Code toggle"
+                                    label={msg("Include Example Code toggle")}
                                     value={example}
                                     onChange={setExample}
                                 >
-                                    Example code
+                                    {msg("Example code")}
                                 </Switch>
                             </div>
                             <div className="gen-controls">
@@ -471,12 +499,12 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                                 />
                                 <button
                                     type="button"
-                                    title={`Generate ${label}`}
+                                    title={generateLabel}
                                     className="st-btn primary gen-submit"
                                     disabled={!canRun}
                                     onClick={() => void generate()}
                                 >
-                                    {busy ? "Generating…" : `Generate ${label}`}
+                                    {busy ? msg("Generating…") : generateLabel}
                                     <ArrowRight />
                                 </button>
                             </div>
@@ -485,31 +513,41 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                     <section className="st-card gen-output" ref={output}>
                         <div className="st-card-head">
                             <h2>
-                                {draft ? (agent ? "System Prompt" : "Skill Definition") : "Draft preview"}
+                                {draft
+                                    ? agent
+                                        ? msg("System Prompt")
+                                        : msg("Skill Definition")
+                                    : msg("Draft preview")}
                             </h2>
                             <span className="st-muted" role="status">
                                 {busy
-                                    ? "Generating"
+                                    ? msg("Generating")
                                     : draft
                                       ? draft.signature !== body
-                                          ? "Brief changed · previous draft"
-                                          : "Ready to review"
+                                          ? msg("Brief changed · previous draft")
+                                          : msg("Ready to review")
                                       : ""}
                             </span>
                         </div>
                         {busy ? (
                             <div className="st-stack">
                                 <p role="status">
-                                    {agent ? "Writing agent instructions…" : "Writing skill instructions…"}
+                                    {agent
+                                        ? msg("Writing agent instructions…")
+                                        : msg("Writing skill instructions…")}
                                 </p>
                             </div>
                         ) : error ? (
                             <GeneratorErrorState
-                                title={label + " generation failed"}
+                                title={
+                                    agent ? msg("Agent generation failed") : msg("Skill generation failed")
+                                }
                                 error={error}
                                 onRetry={() => void generate()}
-                                retryLabel="Retry generation"
-                                reassurance="The task brief is unchanged. You can also generate with server rules."
+                                retryLabel={msg("Retry generation")}
+                                reassurance={msg(
+                                    "The task brief is unchanged. You can also generate with server rules.",
+                                )}
                             />
                         ) : draft ? (
                             <GeneratedDraft

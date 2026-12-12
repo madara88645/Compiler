@@ -1,4 +1,5 @@
 "use client";
+import { useMessages } from "@/lib/i18n/Language";
 import { hostOf } from "@/lib/lab/agents";
 
 import { useEffect, useRef, useState } from "react";
@@ -25,13 +26,14 @@ import { useProjects } from "../hooks/useProjects";
 import { modelLabel, PlanUsage, ConnectionsLink, type Model } from "../components/ConnectedModels";
 
 export function LoadText({ onLoad }: { onLoad: (text: string, name: string) => void }) {
+    const msg = useMessages();
     return (
         <label className="st-btn quiet file-action">
             <Upload />
-            Load file
+            {msg("Load file")}
             <input
                 type="file"
-                aria-label="Load text file"
+                aria-label={msg("Load text file")}
                 accept=".txt,.md,.mdc,.json,.ts,.tsx,.py,.js"
                 onChange={async (e) => {
                     const file = e.target.files?.[0];
@@ -42,7 +44,7 @@ export function LoadText({ onLoad }: { onLoad: (text: string, name: string) => v
                         !/\.(txt|md|mdc|json|ts|tsx|py|js)$/i.test(file.name) ||
                         /^\.env|credentials|secret/i.test(file.name)
                     ) {
-                        toast.error("Choose a small text file without credentials.");
+                        toast.error(msg("Choose a small text file without credentials."));
                         return;
                     }
                     try {
@@ -50,7 +52,7 @@ export function LoadText({ onLoad }: { onLoad: (text: string, name: string) => v
                         if (!text.trim() || text.length > 20_000 || text.includes("\u0000")) throw Error();
                         onLoad(text, file.name);
                     } catch {
-                        toast.error("Choose readable text up to 20,000 characters.");
+                        toast.error(msg("Choose readable text up to 20,000 characters."));
                     }
                 }}
             />
@@ -75,6 +77,7 @@ type Props = {
 };
 
 export default function Setup({ value: v, edit, example, live, setLive, enabled, models }: Props) {
+    const msg = useMessages();
     const [tab, setTab] = useState(0);
     const [pending, setPending] = useState(false);
     const [skill, setSkill] = useState(0);
@@ -119,7 +122,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                 throw Error();
             latest.current.edit({ compiled: getCompileTabContent(r, "expanded") });
         } catch {
-            toast.error("Unable to compile safely. Review the prompt or paste a revision.");
+            toast.error(msg("Unable to compile safely. Review the prompt or paste a revision."));
         } finally {
             setPending(false);
         }
@@ -140,7 +143,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
             <div className="st-card-head">
                 <h2>
                     <SlidersHorizontal />
-                    Experiment setup
+                    {msg("Experiment setup")}
                 </h2>
             </div>
             <fieldset className="st-stack" disabled={pending}>
@@ -149,7 +152,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                         {fields.map(({ name, icon: Icon }, i) => (
                             <button key={name} aria-pressed={tab === i} onClick={() => setTab(i)}>
                                 <Icon />
-                                {name}
+                                {msg(name)}
                                 {i !== 0 && counts[i] > 0 && <span>{counts[i]}</span>}
                             </button>
                         ))}
@@ -157,7 +160,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     {tab === 1 && projects.length > 0 && (
                         <select
                             className="lab-project"
-                            aria-label="Load project context"
+                            aria-label={msg("Load project context")}
                             value={v.project}
                             onChange={(e) => {
                                 const p = projects.find((p) => p.id === e.target.value);
@@ -169,7 +172,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                 });
                             }}
                         >
-                            <option value="">Choose a project brief</option>
+                            <option value="">{msg("Choose a project brief")}</option>
                             {projects.map((p) => (
                                 <option key={p.id} value={p.id}>
                                     {p.name}
@@ -187,7 +190,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                         aria-pressed={i === selected}
                                         onClick={() => setSkill(i)}
                                     >
-                                        {s.name || "Untitled"}
+                                        {s.name || msg("Untitled")}
                                     </button>
                                 ))}
                                 {v.skills.length < 3 && (
@@ -197,29 +200,34 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                             edit({
                                                 skills: [
                                                     ...v.skills,
-                                                    { name: "Skill " + (v.skills.length + 1), text: "" },
+                                                    {
+                                                        name: msg("Skill {number}", {
+                                                            number: v.skills.length + 1,
+                                                        }),
+                                                        text: "",
+                                                    },
                                                 ],
                                             });
                                             setSkill(v.skills.length);
                                         }}
                                     >
                                         <Plus />
-                                        Skill
+                                        {msg("Skill")}
                                     </button>
                                 )}
                             </div>
                             <div className="st-flex lab-skill-name">
                                 <input
-                                    aria-label="Skill name"
+                                    aria-label={msg("Skill name")}
                                     maxLength={64}
                                     value={current.name}
-                                    placeholder="Name this skill"
+                                    placeholder={msg("Name this skill")}
                                     onChange={(e) => updateSkill({ name: e.target.value })}
                                 />
                                 {v.skills.length > 1 && (
                                     <button
                                         className="st-btn quiet"
-                                        aria-label="Remove skill"
+                                        aria-label={msg("Remove skill")}
                                         onClick={() => {
                                             edit({ skills: v.skills.filter((_, i) => i !== selected) });
                                             setSkill(0);
@@ -233,38 +241,43 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     )}
                     <div className="lab-text">
                         <textarea
-                            aria-label={fields[tab].name + " text"}
+                            aria-label={msg(fields[tab].name + " text")}
                             value={text}
                             onChange={(e) => changeText(e.target.value)}
                             rows={5}
                             maxLength={20000}
-                            placeholder={
+                            placeholder={msg(
                                 [
                                     "Describe the task you want each agent to complete…",
                                     "Paste relevant project facts, code or constraints…",
                                     "Paste SKILL.md or describe a reusable procedure…",
-                                ][tab]
-                            }
+                                ][tab],
+                            )}
                         />
                         <div className="st-flex st-between">
                             <LoadText onLoad={changeText} />
-                            <span className="st-count">~{tokens(text)} tokens</span>
+                            <span className="st-count">
+                                ~{tokens(text)} {msg("tokens")}
+                            </span>
                         </div>
                     </div>
                     {tab === 0 && v.agentProfile && (
                         <div className="st-callout">
                             <div className="st-flex st-between">
-                                <strong>Agent profile · {v.agentProfile.name}</strong>
+                                <strong>
+                                    {msg("Agent profile ·")} {v.agentProfile.name}
+                                </strong>
                                 <button
                                     className="st-btn small"
                                     onClick={() => edit({ agentProfile: undefined })}
                                 >
-                                    Remove profile
+                                    {msg("Remove profile")}
                                 </button>
                             </div>
                             <p>
-                                Run the same request with and without the profile in clean project copies.
-                                Record the trace in each trial. Hosted model runs cannot install files.
+                                {msg(
+                                    "Run the same request with and without the profile in clean project copies. Record the trace in each trial. Hosted model runs cannot install files.",
+                                )}
                             </p>
                         </div>
                     )}
@@ -272,19 +285,20 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                         <details className="st-details" open={v.compiled ? true : undefined}>
                             <summary>
                                 <PencilLine />
-                                {v.compiled ? "Compiled variant" : "Compare a revised prompt"}
+                                {v.compiled ? msg("Compiled variant") : msg("Compare a revised prompt")}
                                 <ChevronDown />
                             </summary>
                             <div className="st-stack">
                                 <p>
-                                    Context and skills will use this revision. The original stays as the
-                                    control.
+                                    {msg(
+                                        "Context and skills will use this revision. The original stays as the control.",
+                                    )}
                                 </p>
                                 <textarea
-                                    aria-label="Compiled variant"
+                                    aria-label={msg("Compiled variant")}
                                     rows={4}
                                     maxLength={20000}
-                                    placeholder="Paste your revision or compile on this server."
+                                    placeholder={msg("Paste your revision or compile on this server.")}
                                     value={v.compiled}
                                     onChange={(e) => edit({ compiled: e.target.value })}
                                 />
@@ -293,15 +307,15 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                     onClick={compile}
                                     disabled={!v.prompt.trim() || pending}
                                 >
-                                    {pending ? "Compiling…" : "Compile without AI"}
+                                    {pending ? msg("Compiling…") : msg("Compile without AI")}
                                 </button>
                             </div>
                         </details>
                     )}
                     {tab === 0 && v.boundaries && (
                         <details className="st-details">
-                            <summary>Fixed task boundaries</summary>
-                            <p>Included in every trial from this project.</p>
+                            <summary>{msg("Fixed task boundaries")}</summary>
+                            <p>{msg("Included in every trial from this project.")}</p>
                             <pre>{v.boundaries}</pre>
                         </details>
                     )}
@@ -313,11 +327,11 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                     checked={v.sweep}
                                     onChange={(e) => edit({ sweep: e.target.checked })}
                                 />
-                                Also test shorter context
+                                {msg("Also test shorter context")}
                             </label>
                             {v.sweep && (
                                 <select
-                                    aria-label="Context excerpt"
+                                    aria-label={msg("Context excerpt")}
                                     value={v.excerpt ?? 50}
                                     onChange={(e) =>
                                         edit({
@@ -328,10 +342,10 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                         })
                                     }
                                 >
-                                    <option value="all">25%, 50% and 75%</option>
+                                    <option value="all">{msg("25%, 50% and 75%")}</option>
                                     {[25, 50, 75].map((n) => (
                                         <option key={n} value={n}>
-                                            First {n}%
+                                            {msg("First")} {n}%
                                         </option>
                                     ))}
                                 </select>
@@ -340,26 +354,26 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     )}
                     {tab === 1 && v.sweep && (
                         <p className="st-muted">
-                            Test the start of the context up to each cutoff, alone and with any skills.
-                            Shorter versions stop at whole words. Duplicate and empty excerpts are skipped.
-                            Check the trial count before running.
+                            {msg(
+                                "Test the start of the context up to each cutoff, alone and with any skills. Shorter versions stop at whole words. Duplicate and empty excerpts are skipped. Check the trial count before running.",
+                            )}
                         </p>
                     )}
                     {tab === 2 && (
                         <>
                             <p className="st-muted">
-                                Each skill is tested separately, then together. Up to three skills.
+                                {msg("Each skill is tested separately, then together. Up to three skills.")}
                             </p>
                             {live && <PlanUsage ids={v.agents} />}
                             {compact && (
                                 <select
-                                    aria-label="Add live model"
+                                    aria-label={msg("Add live model")}
                                     value=""
                                     disabled={v.agents.length >= 3}
                                     onChange={(event) => chooseAgent(event.target.value)}
                                 >
                                     <option value="" disabled>
-                                        Add a model · {v.agents.length}/3 selected
+                                        {msg("Add a model ·")} {v.agents.length}/3 selected
                                     </option>
                                     {models
                                         .filter((m) => !v.agents.includes(m.id))
@@ -377,14 +391,14 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                         checked={!!v.nativeSkills}
                                         onChange={(e) => edit({ nativeSkills: e.target.checked })}
                                     />
-                                    Test project SKILL.md files
+                                    {msg("Test project SKILL.md files")}
                                 </label>
                             )}
                             {v.nativeSkills && (
                                 <p className="st-muted">
-                                    The prompt omits skill text. Download the trial kit and install each
-                                    overlay in a clean project. Claude uses .claude/skills, other targets use
-                                    .agents/skills. Check your agent supports discovery there.
+                                    {msg(
+                                        "The prompt omits skill text. Download the trial kit and install each overlay in a clean project. Claude uses .claude/skills, other targets use .agents/skills. Check your agent supports discovery there.",
+                                    )}
                                 </p>
                             )}
                             {counts[2] > 1 && counts[1] > 0 && (
@@ -394,7 +408,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                         checked={!!v.pairSkills}
                                         onChange={(e) => edit({ pairSkills: e.target.checked })}
                                     />
-                                    Also test each skill with context
+                                    {msg("Also test each skill with context")}
                                 </label>
                             )}
                         </>
@@ -404,7 +418,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     <div className="st-flex st-between">
                         <label htmlFor="lab-checks">
                             <Check />
-                            Success checks
+                            {msg("Success checks")}
                         </label>
                         <span className="st-count">{lines(v.checks).length} / 12</span>
                     </div>
@@ -414,18 +428,20 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                         maxLength={3100}
                         onChange={(e) => edit({ checks: e.target.value })}
                         rows={4}
-                        placeholder={"One check per line\nCtrl + K\n!requires internet\n?Test suite passes"}
+                        placeholder={msg(
+                            "One check per line\nCtrl + K\n!requires internet\n?Test suite passes",
+                        )}
                     />
                     <span className="st-muted">
-                        One per line. Text must appear. Prefix <code>!</code> to exclude or <code>?</code> to
-                        verify manually.
+                        {msg("One per line. Text must appear. Prefix")} <code>!</code> {msg("to exclude or")}{" "}
+                        <code>?</code> {msg("to verify manually.")}
                     </span>
                 </div>
                 <div className="st-field">
                     <div className="st-flex st-between">
                         <span className="st-flex">
                             <Workflow />
-                            Targets
+                            {msg("Targets")}
                         </span>
                         <div className="st-switch">
                             <button
@@ -434,7 +450,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                     if (live) setLive(false);
                                 }}
                             >
-                                Agents
+                                {msg("Agents")}
                             </button>
                             <button
                                 aria-pressed={live}
@@ -443,13 +459,13 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                     if (!live) setLive(true);
                                 }}
                             >
-                                Live models
+                                {msg("Live models")}
                             </button>
                         </div>
                     </div>
                     {example ? (
                         <p className="st-muted">
-                            Two fictional agents with sample replies. Use this setup to try your own.
+                            {msg("Two fictional agents with sample replies. Use this setup to try your own.")}
                         </p>
                     ) : (
                         <>
@@ -477,21 +493,23 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                             {!live && (
                                 <>
                                     <p className="st-muted">
-                                        Run each input separately in your agent and record its output. These
-                                        labels do not launch an agent.
+                                        {msg(
+                                            "Run each input separately in your agent and record its output. These labels do not launch an agent.",
+                                        )}
                                     </p>
                                     <details className="st-details">
-                                        <summary>Custom agent or version</summary>
+                                        <summary>{msg("Custom agent or version")}</summary>
                                         <p>
-                                            Keep the same label across tasks to compare results over time.
-                                            Select up to three targets.
+                                            {msg(
+                                                "Keep the same label across tasks to compare results over time. Select up to three targets.",
+                                            )}
                                         </p>
                                         <div className="st-flex lab-skill-name">
                                             <input
-                                                aria-label="Custom target"
+                                                aria-label={msg("Custom target")}
                                                 maxLength={80}
                                                 value={custom}
-                                                placeholder="Agent · model · version"
+                                                placeholder={msg("Agent · model · version")}
                                                 onChange={(e) => setCustom(e.target.value)}
                                                 onKeyDown={(e) => {
                                                     if (e.key === "Enter") addTarget();
@@ -510,7 +528,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                                                 }
                                             >
                                                 <Plus />
-                                                Add
+                                                {msg("Add")}
                                             </button>
                                         </div>
                                     </details>
@@ -519,11 +537,15 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                             {live && (
                                 <p className="st-muted">
                                     {enabled ? (
-                                        "Each selected provider receives the exact trial text. No agent tools or repository access."
+                                        msg(
+                                            "Each selected provider receives the exact trial text. No agent tools or repository access.",
+                                        )
                                     ) : (
                                         <>
-                                            Live calls are off on this server. Select Agents to record real
-                                            outputs. <ConnectionsLink />
+                                            {msg(
+                                                "Live calls are off on this server. Select Agents to record real outputs.",
+                                            )}{" "}
+                                            <ConnectionsLink />
                                         </>
                                     )}
                                 </p>
@@ -533,7 +555,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     <div className="st-flex st-between">
                         <label htmlFor="repeat">
                             <Braces />
-                            Trials per setup
+                            {msg("Trials per setup")}
                         </label>
                         <select
                             id="repeat"
@@ -549,7 +571,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled,
                     </div>
                     {live && (
                         <p className="st-muted">
-                            <Power size={12} /> No model runs until you confirm the batch.
+                            <Power size={12} /> {msg("No model runs until you confirm the batch.")}
                         </p>
                     )}
                 </div>

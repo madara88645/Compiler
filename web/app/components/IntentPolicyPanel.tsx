@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import type { ReactNode } from "react";
 
 import type { CompileResponse } from "../../lib/api/types";
@@ -52,6 +53,7 @@ function FieldList({
 }
 
 function IntentGroupBadge({ group }: { group: IntentDisplayGroup }) {
+  const msg = useMessages();
   const styles: Record<IntentDisplayGroup, string> = {
     content: "border-cyan-400/20 bg-cyan-400/10 text-cyan-100",
     workflow: "border-violet-400/20 bg-violet-400/10 text-violet-100",
@@ -60,12 +62,13 @@ function IntentGroupBadge({ group }: { group: IntentDisplayGroup }) {
 
   return (
     <span className={`rounded-md border px-2 py-1 text-[11px] font-medium ${styles[group]}`}>
-      {group}
+      {msg(group)}
     </span>
   );
 }
 
 export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
+  const msg = useMessages();
   const intentPolicy = normalizeIntentPolicy(result);
 
   return (
@@ -73,22 +76,22 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
       <div className="pc-intent-grid">
         <div className="pc-intent-section">
           <div className="mb-1 text-sm font-semibold">
-            Intent
+            {msg("Intent")}
           </div>
           <p className="mb-3 st-muted">
-            What the compiler thinks you are trying to do.
+            {msg("What the compiler thinks you are trying to do.")}
           </p>
           <div className="space-y-3">
             <div>
-              <FieldLabel hint="What kind of work this request is about (code, ops, writing, …).">Domain</FieldLabel>
+              <FieldLabel hint={msg("What kind of work this request is about (code, ops, writing, …).")}>{msg("Domain")}</FieldLabel>
               <div className="mt-1 text-sm font-semibold">{intentPolicy.domain}</div>
             </div>
             <div>
-              <FieldLabel hint="Who the AI should act as while answering.">Persona</FieldLabel>
+              <FieldLabel hint={msg("Who the AI should act as while answering.")}>{msg("Persona")}</FieldLabel>
               <div className="mt-1 text-sm text-zinc-200">{humanizeIntentPolicyValue(intentPolicy.persona)}</div>
             </div>
             <div>
-              <FieldLabel hint="Specific intent signals the compiler picked up from your request.">Detected Intents</FieldLabel>
+              <FieldLabel hint={msg("Specific intent signals the compiler picked up from your request.")}>{msg("Detected Intents")}</FieldLabel>
               <div className="mt-2">
                 {intentPolicy.intentDetails.length > 0 ? (
                   <div className="grid gap-3">
@@ -98,18 +101,18 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
                         className="pt-2"
                       >
                         <div className="mb-1 st-flex st-between">
-                          <div className="text-sm font-semibold text-white">{intent.label}</div>
+                          <div className="text-sm font-semibold text-white">{msg(intent.label)}</div>
                           <IntentGroupBadge group={intent.group} />
                         </div>
-                        <div className="st-muted">{intent.description}</div>
+                        <div className="st-muted">{msg(intent.description)}</div>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="pt-2">
-                    <div className="text-sm font-medium text-white">General Request</div>
+                    <div className="text-sm font-medium text-white">{msg("General Request")}</div>
                     <div className="mt-1 st-muted">
-                      No special intent signals were inferred, so the compiler is treating this as a general-purpose request.
+                      {msg("No special intent signals were inferred, so the compiler is treating this as a general-purpose request.")}
                     </div>
                   </div>
                 )}
@@ -120,51 +123,51 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
 
         <div className="pc-intent-section">
           <div className="mb-1 text-sm font-semibold">
-            Policy
+            {msg("Policy")}
           </div>
           <p className="mb-3 st-muted">
-            Safety rules the compiler applied to this request.
+            {msg("Safety rules the compiler applied to this request.")}
           </p>
           <div className="grid gap-4">
             <div>
-              <FieldLabel hint="How cautious the compiler was when shaping the output.">Risk Level</FieldLabel>
-              <div className="mt-1 text-sm font-semibold">{humanizeIntentPolicyValue(intentPolicy.riskLevel)}</div>
+              <FieldLabel hint={msg("How cautious the compiler was when shaping the output.")}>{msg("Risk Level")}</FieldLabel>
+              <div className="mt-1 text-sm font-semibold">{msg(humanizeIntentPolicyValue(intentPolicy.riskLevel))}</div>
             </div>
             <div>
-              <FieldLabel hint="Whether the result is meant to be run automatically or only suggested.">Execution Mode</FieldLabel>
-              <div className="mt-1 text-sm font-semibold">{humanizeIntentPolicyValue(intentPolicy.executionMode)}</div>
+              <FieldLabel hint={msg("Whether the result is meant to be run automatically or only suggested.")}>{msg("Execution Mode")}</FieldLabel>
+              <div className="mt-1 text-sm font-semibold">{msg(humanizeIntentPolicyValue(intentPolicy.executionMode))}</div>
             </div>
             <div>
-              <FieldLabel hint="How private the input data looked to the scanner.">Data Sensitivity</FieldLabel>
+              <FieldLabel hint={msg("How private the input data looked to the scanner.")}>{msg("Data Sensitivity")}</FieldLabel>
               <div className="mt-1 text-sm text-zinc-200">{humanizeIntentPolicyValue(intentPolicy.dataSensitivity)}</div>
             </div>
             <div>
-              <FieldLabel hint="Categories the compiler flagged as needing extra care.">Risk Domains</FieldLabel>
+              <FieldLabel hint={msg("Categories the compiler flagged as needing extra care.")}>{msg("Risk Domains")}</FieldLabel>
               <div className="mt-1 text-sm text-zinc-200">
                 {intentPolicy.riskDomains.length > 0
                   ? intentPolicy.riskDomains.map(humanizeIntentPolicyValue).join(", ")
-                  : "None"}
+                  : msg("None")}
               </div>
             </div>
           </div>
         </div>
 
         <FieldList
-          title="Allowed Tools"
-          hint="Tools the resulting agent is permitted to call."
+          title={msg("Allowed Tools")}
+          hint={msg("Tools the resulting agent is permitted to call.")}
           items={intentPolicy.allowedTools.map(humanizeIntentPolicyValue)}
           emptyLabel="No tool allowlist needed for this request."
         />
         <FieldList
-          title="Forbidden Tools"
-          hint="Tools the resulting agent is not permitted to call."
+          title={msg("Forbidden Tools")}
+          hint={msg("Tools the resulting agent is not permitted to call.")}
           items={intentPolicy.forbiddenTools.map(humanizeIntentPolicyValue)}
           emptyLabel="No explicit forbidden tools inferred."
         />
         <div className="col-span-full">
           <FieldList
-            title="Sanitization Rules"
-            hint="Cleanups applied to the prompt before it was used."
+            title={msg("Sanitization Rules")}
+            hint={msg("Cleanups applied to the prompt before it was used.")}
             items={intentPolicy.sanitizationRules.map(humanizeIntentPolicyValue)}
             emptyLabel="No extra sanitization rules inferred."
           />

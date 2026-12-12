@@ -22,12 +22,18 @@
 .pc-nav {
     display: flex;
     flex-direction: column;
-    gap: 24px;
     height: 100%;
     background: var(--pc-sidebar);
     border-right: 1px solid var(--pc-line);
-    padding: 0 14px 16px;
+}
+.pc-nav-scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 24px;
+    padding: 0 14px 8px;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .pc-brand-row,
 .pc-brand,
@@ -152,6 +158,48 @@ button.pc-nav-label[aria-expanded="false"] svg {
 .pc-nav-footer a {
     font-size: 12px;
 }
+.pc-preferences {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--pc-line);
+    padding: 8px 14px max(8px, env(safe-area-inset-bottom));
+}
+.pc-preferences > button {
+    width: auto;
+    min-width: 38px;
+    justify-content: center;
+}
+.pc-language {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 37px;
+    justify-content: space-between;
+}
+.pc-language svg {
+    pointer-events: none;
+}
+.pc-language select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0 34px 0 36px;
+    appearance: none;
+    background-color: transparent;
+    color: inherit;
+    border-radius: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.pc-language option {
+    background: var(--pc-panel);
+    color: var(--pc-text);
+}
+.pc-language select:focus-visible {
+    outline: 2px solid var(--pc-focus);
+    outline-offset: 1px;
+}
 .pc-when-light,
 .pc-when-dark {
     align-items: center;
@@ -175,7 +223,7 @@ button.pc-nav-label[aria-expanded="false"] svg {
 .pc-find::backdrop {
     background: var(--pc-overlay);
 }
-.st-modal[aria-label="Blind review"]::backdrop {
+.st-modal[data-blind]::backdrop {
     background: var(--pc-bg);
 }
 .pc-shell :is(button, a, summary, textarea, input, select):focus-visible,
@@ -285,9 +333,8 @@ button.pc-nav-label[aria-expanded="false"] svg {
 }
 
 @media (max-height: 870px) {
-    .pc-nav {
+    .pc-nav-scroll {
         gap: 12px;
-        padding-bottom: 10px;
     }
     .pc-brand-row {
         min-height: 62px;

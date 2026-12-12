@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { parseRunFile, runFormat } from "@/lib/lab/runFile";
@@ -7,6 +8,7 @@ import type { Observation } from "@/lib/lab/experiment";
 
 type Props = { target: string; current?: Observation; save: (reply: Observation) => void };
 export default function RunFile({ target, current, save }: Props) {
+    const msg = useMessages();
     const [preview, setPreview] = useState<Observation>();
     const [error, setError] = useState("");
     const request = useRef(0);
@@ -35,18 +37,19 @@ export default function RunFile({ target, current, save }: Props) {
     const replace = current?.output.trim() && current.output !== preview?.output;
     return (
         <details className="st-details">
-            <summary>Import a {kind} result</summary>
+            <summary>{msg("Import a {kind} result", { kind })}</summary>
             <div className="st-stack">
                 <p>
-                    Choose one finished run. Only the final reply and available usage are extracted in this
-                    browser. Verify that it belongs to this exact input. File contents cannot prove skill use.
+                    {msg(
+                        "Choose one finished run. Only the final reply and available usage are extracted in this browser. Verify that it belongs to this exact input. File contents cannot prove skill use.",
+                    )}
                 </p>
                 <label className="st-btn file-action">
                     <Upload />
-                    Select run file
+                    {msg("Select run file")}
                     <input
                         type="file"
-                        aria-label="Select run file"
+                        aria-label={msg("Select run file")}
                         accept=".json,.jsonl"
                         onChange={(e) => {
                             void load(e.target.files?.[0]);
@@ -54,19 +57,23 @@ export default function RunFile({ target, current, save }: Props) {
                         }}
                     />
                 </label>
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert">{msg(error)}</p>}
                 {preview && (
                     <>
                         <pre>{preview.output}</pre>
                         <p>
-                            Input {preview.inputTokens ?? "—"} · Output {preview.outputTokens ?? "—"} · USD{" "}
-                            {preview.cost ?? "—"} · ms {preview.ms ?? "—"}
+                            {msg("Input")} {preview.inputTokens ?? "—"} {msg("· Output")}{" "}
+                            {preview.outputTokens ?? "—"} {msg("· USD")} {preview.cost ?? "—"} {msg("· ms")}{" "}
+                            {preview.ms ?? "—"}
                         </p>
                         <p>
-                            Token counts include reported cache usage. Runtime totals may include tools and
-                            instructions.
+                            {msg(
+                                "Token counts include reported cache usage. Runtime totals may include tools and instructions.",
+                            )}
                         </p>
-                        {replace && <p>A different reply replaces the previous ratings and measurements.</p>}
+                        {replace && (
+                            <p>{msg("A different reply replaces the previous ratings and measurements.")}</p>
+                        )}
                         <div className="st-flex">
                             <button
                                 className="st-btn primary"
@@ -75,10 +82,10 @@ export default function RunFile({ target, current, save }: Props) {
                                     setPreview(undefined);
                                 }}
                             >
-                                {replace ? "Replace reply and ratings" : "Use this reply"}
+                                {replace ? msg("Replace reply and ratings") : msg("Use this reply")}
                             </button>
                             <button className="st-btn quiet" onClick={() => setPreview(undefined)}>
-                                Discard
+                                {msg("Discard")}
                             </button>
                         </div>
                     </>

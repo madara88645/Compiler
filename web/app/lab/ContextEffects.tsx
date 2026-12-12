@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { signed, type report } from "@/lib/lab/experiment";
 
 type Result = ReturnType<typeof report>[number];
@@ -10,44 +11,47 @@ function change(effect: Difference) {
 }
 
 export function ContextEffects({ result }: { result: Result }) {
+    const msg = useMessages();
     const levels = result.contextCurve;
     if (levels.length < 3) return null;
     const skills = !!levels[0].addSkills;
     return (
         <div className="st-stack lab-context">
-            <h3>Context length</h3>
+            <h3>{msg("Context length")}</h3>
             <div className="st-overflow">
                 <table>
                     <thead>
                         <tr>
-                            <th>Prefix</th>
-                            <th>Alone</th>
-                            {skills && <th>With skills</th>}
-                            {skills && <th>Skill Δ</th>}
+                            <th>{msg("Prefix")}</th>
+                            <th>{msg("Alone")}</th>
+                            {skills && <th>{msg("With skills")}</th>}
+                            {skills && <th>{msg("Skill Δ")}</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {levels.map((row) => (
                             <tr key={row.id}>
-                                <td title={row.chars + " context characters"}>{row.percent}%</td>
+                                <td title={msg("{count} context characters", { count: row.chars })}>
+                                    {row.percent}%
+                                </td>
                                 <td>{pct(row.plain)}</td>
                                 {skills && <td>{pct(row.withSkills)}</td>}
-                                {skills && <td>{signed(row.addSkills?.delta ?? null)}</td>}
+                                {skills && <td>{signed(row.addSkills?.delta ?? null, msg)}</td>}
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
             <details className="st-details">
-                <summary>Cost of each extra section</summary>
+                <summary>{msg("Cost of each extra section")}</summary>
                 <div className="st-overflow">
                     <table>
                         <thead>
                             <tr>
-                                <th>Step</th>
-                                <th>Score Δ</th>
-                                <th>Input Δ</th>
-                                {skills && <th>Score Δ with skills</th>}
+                                <th>{msg("Step")}</th>
+                                <th>{msg("Score Δ")}</th>
+                                <th>{msg("Input Δ")}</th>
+                                {skills && <th>{msg("Score Δ with skills")}</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -56,18 +60,18 @@ export function ContextEffects({ result }: { result: Result }) {
                                     <td>
                                         {levels[i].percent}–{row.percent}%
                                     </td>
-                                    <td>{signed(row.addContext?.delta ?? null)}</td>
+                                    <td>{signed(row.addContext?.delta ?? null, msg)}</td>
                                     <td>{row.addContext ? change(row.addContext) : "—"}</td>
-                                    {skills && <td>{signed(row.addContextToSkills?.delta ?? null)}</td>}
+                                    {skills && <td>{signed(row.addContextToSkills?.delta ?? null, msg)}</td>}
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
                 <p className="st-muted">
-                    Each step adds the next part of the same context. Input Δ is the change in average input
-                    tokens without skills. A tilde means estimated. Length and content both change, so try
-                    another ordering on a fresh task.
+                    {msg(
+                        "Each step adds the next part of the same context. Input Δ is the change in average input tokens without skills. A tilde means estimated. Length and content both change, so try another ordering on a fresh task.",
+                    )}
                 </p>
             </details>
         </div>
@@ -75,15 +79,18 @@ export function ContextEffects({ result }: { result: Result }) {
 }
 
 export function PairedEffect({ effect }: { effect: Difference }) {
+    const msg = useMessages();
     const count = effect.wins + effect.ties + effect.losses;
     return (
         <p className="st-muted">
-            Versus prompt only · {signed(effect.delta)} · {change(effect)} input tokens per trial
-            {effect.measuredTokens == null ? " (estimate)" : ""}
+            {msg("Versus prompt only ·")} {signed(effect.delta, msg)} · {change(effect)}{" "}
+            {msg("input tokens per trial")}
+            {effect.measuredTokens == null ? " " + msg("(estimate)") : ""}
             {count > 1 && (
                 <>
                     <br />
-                    Matched repeats · {effect.wins} better, {effect.ties} tied, {effect.losses} worse
+                    {msg("Matched repeats ·")} {effect.wins} {msg("better,")} {effect.ties} {msg("tied,")}{" "}
+                    {effect.losses} {msg("worse")}
                 </>
             )}
         </p>

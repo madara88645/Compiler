@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronRight, Copy as CopyIcon, MessageSquareText, X } from "lucide-react";
 import { copyToClipboard } from "../lib/copyToClipboard";
@@ -80,6 +81,7 @@ export function Copy({
     label?: string;
     successMessage?: string;
 }) {
+    const msg = useMessages();
     const [copied, set] = useState(false);
     return (
         <button
@@ -94,11 +96,22 @@ export function Copy({
             }}
         >
             {copied ? <Check /> : <CopyIcon />}
-            {copied ? "Copied!" : label}
+            {copied ? msg("Copied!") : msg(label)}
         </button>
     );
 }
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({
+    title,
+    close,
+    children,
+    blind,
+}: {
+    title: string;
+    close: () => void;
+    children: ReactNode;
+    blind?: boolean;
+}) {
+    const msg = useMessages();
     const ref = useRef<HTMLDialogElement>(null);
     useEffect(() => {
         const node = ref.current!;
@@ -110,6 +123,7 @@ export function Modal({ title, close, children }: { title: string; close: () => 
             className="st-modal st"
             ref={ref}
             aria-label={title}
+            data-blind={blind || undefined}
             onCancel={close}
             onClick={(e) => {
                 if (e.currentTarget === e.target) close();
@@ -118,7 +132,7 @@ export function Modal({ title, close, children }: { title: string; close: () => 
             <div>
                 <header className="st-flex st-between">
                     <h2>{title}</h2>
-                    <button aria-label="Close dialog" className="st-btn quiet" onClick={close}>
+                    <button aria-label={msg("Close dialog")} className="st-btn quiet" onClick={close}>
                         <X />
                     </button>
                 </header>
@@ -150,8 +164,10 @@ export function Assistant({
     initial = "What should I try next?",
     actions = [],
 }: AssistantProps) {
+    const msg = useMessages();
     const [open, setOpen] = useState(false);
-    const [question, setQuestion] = useState(initial);
+    const [editedQuestion, setQuestion] = useState<string>();
+    const question = editedQuestion ?? msg(initial);
     const [action, setAction] = useState("");
     const [answer, setAnswer] = useState({ text: "", error: "", context: "", usage: "" });
     const [busy, setBusy] = useState(false);
@@ -162,7 +178,7 @@ export function Assistant({
     const choices = actions.filter((a) => enabled || a.local);
     const payload = JSON.stringify({ evidence: context, question });
     function choose(next?: AssistantAction) {
-        setQuestion(next?.question ?? initial);
+        setQuestion(next?.question ? msg(next.question) : undefined);
         setAction(next?.name ?? "");
         setAnswer({ text: next?.local ?? "", error: "", context, usage: next?.local ? "Local draft" : "" });
     }
@@ -210,15 +226,15 @@ export function Assistant({
         <>
             <button className="st-btn advisor" onClick={() => setOpen(true)}>
                 <MessageSquareText />
-                Assistant
+                {msg("Assistant")}
             </button>
             {open && (
-                <Modal title="Compiler assistant" close={close}>
+                <Modal title={msg("Compiler assistant")} close={close}>
                     <div className="st-stack">
                         <div className="st-callout">
-                            <strong>Local suggestions</strong>
+                            <strong>{msg("Local suggestions")}</strong>
                             {tips.map((tip, i) => (
-                                <p key={i}>{tip}</p>
+                                <p key={i}>{msg(tip)}</p>
                             ))}
                         </div>
                         {!!choices.length && (
@@ -230,7 +246,7 @@ export function Assistant({
                                         aria-pressed={!chosen}
                                         onClick={() => choose()}
                                     >
-                                        Ask a question
+                                        {msg("Ask a question")}
                                     </button>
                                 )}
                                 {choices.map((a) => (
@@ -241,7 +257,7 @@ export function Assistant({
                                         aria-pressed={chosen === a}
                                         onClick={() => choose(a)}
                                     >
-                                        {a.name}
+                                        {msg(a.name)}
                                     </button>
                                 ))}
                             </div>
@@ -249,7 +265,7 @@ export function Assistant({
                         {enabled ? (
                             <>
                                 <label className="st-field">
-                                    Ask about this work
+                                    {msg("Ask about this work")}
                                     <textarea
                                         value={question}
                                         maxLength={1000}
@@ -260,13 +276,14 @@ export function Assistant({
                                 </label>
                                 <details className="st-details">
                                     <summary>
-                                        Review what will be sent to {choice(models, model)?.providerName}
+                                        {msg("Review what will be sent to")}{" "}
+                                        {choice(models, model)?.providerName}
                                     </summary>
                                     <pre>{context}</pre>
                                 </details>
                                 <div className="st-flex st-between">
                                     <select
-                                        aria-label="Assistant model"
+                                        aria-label={msg("Assistant model")}
                                         disabled={busy}
                                         value={model}
                                         onChange={(e) => setModel(e.target.value)}
@@ -278,32 +295,37 @@ export function Assistant({
                                         onClick={send}
                                         disabled={busy || !question.trim() || payload.length > 20000}
                                     >
-                                        {busy ? "Thinking…" : "Ask AI"}
+                                        {busy ? msg("Thinking…") : msg("Ask AI")}
                                         <ArrowUpRight />
                                     </button>
                                 </div>
                                 <PlanUsage ids={[model]} />
                                 <p className="st-muted">
                                     {payload.length > 20000
-                                        ? "Shorten the task or context before sending. "
+                                        ? msg("Shorten the task or context before sending.") + " "
                                         : ""}
-                                    One model request may consume credits. Review the evidence and remove
-                                    private information first.
+                                    {msg(
+                                        "One model request may consume credits. Review the evidence and remove private information first.",
+                                    )}
                                 </p>
                             </>
                         ) : (
                             <p className="st-muted">
-                                Live AI is off on this server. Local suggestions use your current inputs and
-                                results. Nothing is sent to a model. <ConnectionsLink />
+                                {msg(
+                                    "Live AI is off on this server. Local suggestions use your current inputs and results. Nothing is sent to a model.",
+                                )}{" "}
+                                <ConnectionsLink />
                             </p>
                         )}
-                        {answer.context === context && answer.error && <p role="alert">{answer.error}</p>}
+                        {answer.context === context && answer.error && (
+                            <p role="alert">{msg(answer.error)}</p>
+                        )}
                         {answer.context === context && answer.text && (
                             <div className="st-callout st-stack" aria-live="polite">
-                                <span className="st-muted">{answer.usage}</span>
+                                <span className="st-muted">{msg(answer.usage)}</span>
                                 {chosen ? (
                                     <label className="st-field">
-                                        Review draft before applying
+                                        {msg("Review draft before applying")}
                                         <textarea
                                             rows={6}
                                             maxLength={20000}
@@ -324,7 +346,7 @@ export function Assistant({
                                             disabled={busy || !answer.text.trim()}
                                             onClick={apply}
                                         >
-                                            {chosen.button}
+                                            {msg(chosen.button)}
                                         </button>
                                     )}
                                 </div>
@@ -337,11 +359,12 @@ export function Assistant({
     );
 }
 export function StudioHeader({ name, children }: { name: string; children: ReactNode }) {
+    const msg = useMessages();
     return (
         <header className="st-header">
             <div className="st-crumb">
-                Workspace <ChevronRight size={14} />
-                <span>{name}</span>
+                {msg("Workspace")} <ChevronRight size={14} />
+                <span>{msg(name)}</span>
             </div>
             <div className="st-flex">{children}</div>
         </header>

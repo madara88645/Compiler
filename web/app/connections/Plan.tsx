@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { ArrowUpRight, LockKeyhole, RefreshCw, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ManageUsage } from "../components/ConnectedModels";
@@ -7,6 +8,7 @@ import { manage, type Catalog, type Profile } from "./catalog";
 type Props = { data: Catalog; reload: () => Promise<void> };
 
 export default function Plan({ data, reload }: Props) {
+    const msg = useMessages();
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState("");
     const [welcome, setWelcome] = useState(false);
@@ -66,16 +68,18 @@ export default function Plan({ data, reload }: Props) {
             <div className="conn-plan-head">
                 <div className="conn-plan-text">
                     <h2 id="plan-title">
-                        <UserRound /> ChatGPT plan
+                        <UserRound /> {msg("ChatGPT plan")}
                     </h2>
                     <p>
-                        Use your eligible ChatGPT plan or credits for model requests. Your chats stay private.
+                        {msg(
+                            "Use your eligible ChatGPT plan or credits for model requests. Your chats stay private.",
+                        )}
                     </p>
                 </div>
                 {data.personal ? (
                     <button disabled={busy} className="st-btn conn-sign-in" onClick={() => run("sign-in")}>
                         <span aria-hidden="true" />
-                        {profiles.length ? "Add ChatGPT account" : "Continue with ChatGPT"}
+                        {profiles.length ? msg("Add ChatGPT account") : msg("Continue with ChatGPT")}
                     </button>
                 ) : (
                     <a
@@ -84,15 +88,17 @@ export default function Plan({ data, reload }: Props) {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        Eligibility <ArrowUpRight />
+                        {msg("Eligibility")} <ArrowUpRight />
                     </a>
                 )}
             </div>
             {!data.personal && (
                 <div className="conn-start">
                     <span>
-                        <LockKeyhole size={15} /> Personal sign-in works on your computer. After setup, start
-                        the local studio from the project folder.
+                        <LockKeyhole size={15} />{" "}
+                        {msg(
+                            "Personal sign-in works on your computer. After setup, start the local studio from the project folder.",
+                        )}
                     </span>
                     <div className="st-flex">
                         <code>promptc studio</code>
@@ -107,40 +113,42 @@ export default function Plan({ data, reload }: Props) {
                             {p.email || "ChatGPT"} · {p.label}
                         </strong>
                         <p className="st-muted">
-                            {active?.id === p.id ? "Active · " : ""}
+                            {active?.id === p.id ? msg("Active ·") + " " : ""}
                             {!p.signedIn
-                                ? "Signed out"
+                                ? msg("Signed out")
                                 : p.paused
-                                  ? "Usage limit reached"
+                                  ? msg("Usage limit reached")
                                   : !p.sharing
-                                    ? "Plan access not granted"
-                                    : "Plan access enabled"}
+                                    ? msg("Plan access not granted")
+                                    : msg("Plan access enabled")}
                             {p.sharing &&
                                 active?.id === p.id &&
                                 !p.paused &&
-                                (loaded ? ` · ${loaded} models` : " · Refresh models to start")}
+                                (loaded
+                                    ? " · " + msg("{count} models", { count: loaded })
+                                    : " " + msg("· Refresh models to start"))}
                         </p>
                     </div>
                     <div className="st-flex">
                         {p.signedIn && <ManageUsage />}
                         {p.sharing && active?.id !== p.id && (
                             <button className="st-btn" disabled={busy} onClick={() => run("select", p)}>
-                                Use account
+                                {msg("Use account")}
                             </button>
                         )}
                         {p.sharing && active?.id === p.id && (
                             <button className="st-btn" disabled={busy} onClick={() => run("refresh", p)}>
-                                <RefreshCw /> Refresh models
+                                <RefreshCw /> {msg("Refresh models")}
                             </button>
                         )}
                         {!p.sharing && (
                             <button className="st-btn" disabled={busy} onClick={() => run("sign-in", p)}>
-                                {p.signedIn ? "Enable plan usage" : "Continue with ChatGPT"}
+                                {p.signedIn ? msg("Enable plan usage") : msg("Continue with ChatGPT")}
                             </button>
                         )}
                         {p.signedIn && (
                             <button className="st-btn quiet" disabled={busy} onClick={() => confirm(p)}>
-                                Sign out
+                                {msg("Sign out")}
                             </button>
                         )}
                     </div>
@@ -148,35 +156,36 @@ export default function Plan({ data, reload }: Props) {
             ))}
             {busy && (
                 <p className="st-muted" role="status">
-                    Checking your connection…
+                    {msg("Checking your connection…")}
                 </p>
             )}
-            {notice && <p role="alert">{notice}</p>}
+            {notice && <p role="alert">{msg(notice)}</p>}
             {welcome && (
-                <Modal title="You’re using your ChatGPT plan" close={() => setWelcome(false)}>
+                <Modal title={msg("You’re using your ChatGPT plan")} close={() => setWelcome(false)}>
                     <div className="st-stack">
                         <p>
-                            Requests sent to your ChatGPT models use your plan allowance or credits. Choose
-                            Rules to work without using your plan.
+                            {msg(
+                                "Requests sent to your ChatGPT models use your plan allowance or credits. Choose Rules to work without using your plan.",
+                            )}
                         </p>
                         <div className="st-flex st-between">
                             <ManageUsage />
                             <button className="st-btn primary" onClick={() => setWelcome(false)}>
-                                Got it
+                                {msg("Got it")}
                             </button>
                         </div>
                     </div>
                 </Modal>
             )}
             {disconnect && (
-                <Modal title="Sign out of ChatGPT?" close={() => confirm(undefined)}>
+                <Modal title={msg("Sign out of ChatGPT?")} close={() => confirm(undefined)}>
                     <p>
-                        This ends the session for {disconnect.label} on this computer. You can sign in again
-                        with the same connection.
+                        {msg("This ends the session for")} {disconnect.label}{" "}
+                        {msg("on this computer. You can sign in again with the same connection.")}
                     </p>
                     <div className="st-flex conn-modal-actions">
                         <button className="st-btn" onClick={() => confirm(undefined)}>
-                            Cancel
+                            {msg("Cancel")}
                         </button>
                         <button
                             className="st-btn primary"
@@ -185,7 +194,7 @@ export default function Plan({ data, reload }: Props) {
                                 void run("sign-out", disconnect);
                             }}
                         >
-                            Sign out
+                            {msg("Sign out")}
                         </button>
                     </div>
                 </Modal>

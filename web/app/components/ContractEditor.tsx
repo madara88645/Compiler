@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { FileCheck2, Download } from "lucide-react";
 import { contractText, sameTask, taskJSON } from "@/lib/lab/contracts";
 import type { Contract, TaskVersion } from "@/lib/lab/records";
@@ -17,76 +18,80 @@ export default function ContractEditor({
     pin?: () => void;
     pinned?: TaskVersion;
 }) {
+    const msg = useMessages();
     const changed = pinned && !sameTask(v, pinned.contract);
     return (
         <section className="st-card">
             <div className="st-card-head">
                 <h2>
                     <FileCheck2 />
-                    Task agreement
+                    {msg("Task agreement")}
                 </h2>
                 <Copy text={v.goal.trim() ? contractText(v) : ""} />
             </div>
             <div className="st-stack">
                 <label className="st-field">
-                    Task
+                    {msg("Task")}
                     <textarea
-                        aria-label="Task"
+                        aria-label={msg("Task")}
                         rows={3}
                         value={v.goal}
                         maxLength={20000}
                         onChange={(e) => change({ ...v, goal: e.target.value })}
-                        placeholder="What should the agent deliver?"
+                        placeholder={msg("What should the agent deliver?")}
                     />
                 </label>
                 <div className="wk-fields">
                     <label className="st-field">
-                        Allowed paths
+                        {msg("Allowed paths")}
                         <textarea
-                            aria-label="Allowed paths"
+                            aria-label={msg("Allowed paths")}
                             rows={3}
                             value={v.allowed}
                             maxLength={3000}
                             onChange={(e) => change({ ...v, allowed: e.target.value })}
-                            placeholder={"web/app/\ntests/"}
+                            placeholder={msg("web/app/\ntests/")}
                         />
                     </label>
                     <label className="st-field">
-                        Protected paths
+                        {msg("Protected paths")}
                         <textarea
-                            aria-label="Protected paths"
+                            aria-label={msg("Protected paths")}
                             rows={3}
                             value={v.protectedPaths}
                             maxLength={3000}
                             onChange={(e) => change({ ...v, protectedPaths: e.target.value })}
-                            placeholder={"api/\npackage.json"}
+                            placeholder={msg("api/\npackage.json")}
                         />
                     </label>
                 </div>
                 <p className="st-muted">
-                    One exact file or folder ending in / per line. Paths are case-sensitive. Protected paths
-                    always take priority.
+                    {msg(
+                        "One exact file or folder ending in / per line. Paths are case-sensitive. Protected paths always take priority.",
+                    )}
                 </p>
                 <label className="st-field">
-                    Acceptance criteria
+                    {msg("Acceptance criteria")}
                     <textarea
-                        aria-label="Acceptance criteria"
+                        aria-label={msg("Acceptance criteria")}
                         rows={4}
                         maxLength={4000}
                         value={v.criteria}
                         onChange={(e) => change({ ...v, criteria: e.target.value })}
-                        placeholder={"One observable result per line\nAll tests pass\nNo public API changes"}
+                        placeholder={msg(
+                            "One observable result per line\nAll tests pass\nNo public API changes",
+                        )}
                     />
                 </label>
                 <div className="st-flex st-between">
-                    <span className="st-muted">Criteria become manual checks in Agent Lab.</span>
+                    <span className="st-muted">{msg("Criteria become manual checks in Agent Lab.")}</span>
                     <button
                         className="st-btn"
                         disabled={!v.goal.trim()}
                         onClick={() => downloadFile(contractText(v), "task.md", "text/markdown")}
                     >
                         <Download />
-                        Task
+                        {msg("Task")}
                     </button>
                 </div>
                 {pin && (
@@ -94,22 +99,23 @@ export default function ContractEditor({
                         {pinned && (
                             <div className="st-callout">
                                 <strong>
-                                    {changed ? "Draft differs from pinned task" : "Pinned task"} ·{" "}
+                                    {changed ? msg("Draft differs from pinned task") : msg("Pinned task")} ·{" "}
                                     {pinned.id.slice(0, 8)}
                                 </strong>
                                 <p>
-                                    Review center uses this version first. The ZIP includes the current draft
-                                    and the pinned task.
+                                    {msg(
+                                        "Review center uses this version first. The ZIP includes the current draft and the pinned task.",
+                                    )}
                                 </p>
                                 {changed && (
                                     <details className="st-details">
-                                        <summary>View original task</summary>
+                                        <summary>{msg("View original task")}</summary>
                                         <pre>{contractText(pinned.contract)}</pre>
                                         <button
                                             className="st-btn small"
                                             onClick={() => change(pinned.contract)}
                                         >
-                                            Restore original
+                                            {msg("Restore original")}
                                         </button>
                                     </details>
                                 )}
@@ -122,7 +128,7 @@ export default function ContractEditor({
                                 onClick={pin}
                             >
                                 <FileCheck2 />
-                                {pinned ? "Pin new version" : "Pin task version"}
+                                {pinned ? msg("Pin new version") : msg("Pin task version")}
                             </button>
                             <button
                                 className="st-btn quiet"
@@ -137,8 +143,9 @@ export default function ContractEditor({
                         </div>
                         {!pinned && (
                             <p className="st-muted">
-                                Pin a version to save the original scope in this browser before the agent
-                                starts.
+                                {msg(
+                                    "Pin a version to save the original scope in this browser before the agent starts.",
+                                )}
                             </p>
                         )}
                     </div>

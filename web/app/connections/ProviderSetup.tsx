@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { CircleCheck, ListFilter, Server, ShieldCheck } from "lucide-react";
 import { Copy } from "../components/Studio";
@@ -5,44 +6,52 @@ import { modelLabel } from "../components/ConnectedModels";
 import { manage, setup, type Catalog, type Provider } from "./catalog";
 
 function ServerSetup({ provider }: { provider: Provider }) {
+    const msg = useMessages();
     const snippet = setup(provider);
     return (
         <div className="st-stack">
             <div className="st-flex st-between">
                 <h3>
-                    <Server /> Server configuration
+                    <Server /> {msg("Server configuration")}
                 </h3>
-                <Copy text={snippet} label="Copy settings" />
+                <Copy text={snippet} label={msg("Copy settings")} />
             </div>
             <pre>{snippet}</pre>
             <ol className="conn-steps">
                 <li>
-                    Open <code>.env</code> in the project root. Add these settings or append{" "}
-                    <code>{provider.id}</code> to the existing provider list.
+                    {msg(
+                        "Open .env in the project root. Add these settings or append {provider} to the existing provider list.",
+                        { provider: provider.id },
+                    )}
                 </li>
                 <li>
                     {provider.local ? (
-                        "Start the model server on this computer."
+                        msg("Start the model server on this computer.")
                     ) : (
-                        <>
-                            Set <code>{provider.keyEnv}</code> privately on the server.
-                        </>
+                        <>{msg("Set {key} privately on the server.", { key: provider.keyEnv ?? "" })}</>
                     )}{" "}
                     {provider.account && (
                         <>
-                            Replace <code>your-resource-id</code> with the {provider.account}.{" "}
+                            {msg("Replace your-resource-id with the {account}.", {
+                                account: msg(provider.account),
+                            })}{" "}
                         </>
                     )}
-                    {provider.id === "custom" && "Point CUSTOM_BASE_URL at the trusted HTTPS endpoint."}{" "}
+                    {provider.id === "custom" && msg("Point CUSTOM_BASE_URL at the trusted HTTPS endpoint.")}{" "}
                     {provider.id === "openrouter"
-                        ? "Leave OPENROUTER_MODELS unset for the built-in catalog."
-                        : "Replace your-model-id with the exact model ID. Separate multiple IDs with commas."}
+                        ? msg("Leave OPENROUTER_MODELS unset for the built-in catalog.")
+                        : msg(
+                              "Replace your-model-id with the exact model ID. Separate multiple IDs with commas.",
+                          )}
                 </li>
-                <li>Restart the API and reload this page. Check one model before running a batch.</li>
+                <li>
+                    {msg("Restart the API and reload this page. Check one model before running a batch.")}
+                </li>
             </ol>
             <p className="st-muted">
-                A shared server uses the operator’s credentials for all visitors. Enable live calls only
-                behind access controls and set provider spending limits.
+                {msg(
+                    "A shared server uses the operator’s credentials for all visitors. Enable live calls only behind access controls and set provider spending limits.",
+                )}
             </p>
         </div>
     );
@@ -55,6 +64,7 @@ type Props = {
 };
 
 export default function ProviderSetup({ provider: p, data, reload }: Props) {
+    const msg = useMessages();
     const canConnect = data.personal && p.id !== "custom";
     const [server, setServer] = useState(!canConnect);
     const [key, setKey] = useState("");
@@ -99,23 +109,26 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
         }
     }
     return (
-        <section className="conn-detail st-stack pc-entry" aria-label={p.name + " settings"}>
+        <section
+            className="conn-detail st-stack pc-entry"
+            aria-label={msg("{provider} settings", { provider: p.name })}
+        >
             <div className="st-flex st-between">
                 <div>
                     <h2>{p.name}</h2>
                     <p className="st-muted">
                         {p.protocol === "messages"
-                            ? "Messages API"
+                            ? msg("Messages API")
                             : p.protocol === "responses"
-                              ? "Responses API"
-                              : "Chat Completions API"}
-                        {p.local ? " · Local runtime" : " · API key"}
+                              ? msg("Responses API")
+                              : msg("Chat Completions API")}
+                        {p.local ? " " + msg("· Local runtime") : " " + msg("· API key")}
                     </p>
                 </div>
                 {canConnect && (
                     <div className="st-switch">
                         <button aria-pressed={!server} onClick={() => setServer(false)}>
-                            This session
+                            {msg("This session")}
                         </button>
                         <button
                             aria-pressed={server}
@@ -124,7 +137,7 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                                 setServer(true);
                             }}
                         >
-                            Server
+                            {msg("Server")}
                         </button>
                     </div>
                 )}
@@ -132,7 +145,7 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
             {!!saved.length && (
                 <div className="conn-configured">
                     <strong>
-                        <CircleCheck size={15} /> Configured models
+                        <CircleCheck size={15} /> {msg("Configured models")}
                     </strong>
                     <p>{saved.map(modelLabel).join(", ")}</p>
                 </div>
@@ -148,7 +161,7 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                                 autoComplete="off"
                                 maxLength={63}
                                 spellCheck={false}
-                                placeholder="ID only, without the URL"
+                                placeholder={msg("ID only, without the URL")}
                                 value={account}
                                 onChange={(e) => {
                                     setOptions([]);
@@ -160,13 +173,13 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                     )}
                     {!p.local && (
                         <label className="st-field">
-                            {p.name} API key
+                            {p.name} {msg("API key")}
                             <input
                                 type="password"
                                 autoComplete="off"
                                 maxLength={4096}
                                 spellCheck={false}
-                                placeholder="Paste a key for this session"
+                                placeholder={msg("Paste a key for this session")}
                                 value={key}
                                 onChange={(e) => {
                                     setOptions([]);
@@ -178,13 +191,13 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                     )}
                     <div className="conn-field">
                         <div className="st-flex st-between">
-                            <label htmlFor="provider-models">Model IDs</label>
+                            <label htmlFor="provider-models">{msg("Model IDs")}</label>
                             <button
                                 className="st-btn small"
                                 onClick={() => submit("discover")}
                                 disabled={missingAccess}
                             >
-                                <ListFilter /> Load models
+                                <ListFilter /> {msg("Load models")}
                             </button>
                         </div>
                         <input
@@ -194,8 +207,8 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                             maxLength={4800}
                             placeholder={
                                 p.id === "azure"
-                                    ? "Azure deployment names, separated by commas"
-                                    : "One or more IDs, separated by commas"
+                                    ? msg("Azure deployment names, separated by commas")
+                                    : msg("One or more IDs, separated by commas")
                             }
                             value={ids}
                             onChange={(e) => setIds(e.target.value)}
@@ -203,7 +216,7 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                         {!!options.length && (
                             <select
                                 value=""
-                                aria-label="Available models"
+                                aria-label={msg("Available models")}
                                 onChange={(e) => {
                                     const values = ids
                                         .split(",")
@@ -213,7 +226,7 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                                 }}
                             >
                                 <option value="" disabled>
-                                    Choose from {options.length} models
+                                    {msg("Choose from")} {options.length} {msg("models")}
                                 </option>
                                 {options.map((m) => (
                                     <option key={m.id} value={m.id}>
@@ -224,15 +237,18 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                             </select>
                         )}
                         <p className="st-muted">
-                            Load models requests the provider’s catalog. If unavailable, enter the exact text
-                            model ID manually.
+                            {msg(
+                                "Load models requests the provider’s catalog. If unavailable, enter the exact text model ID manually.",
+                            )}
                         </p>
                     </div>
                     <p className="conn-private">
                         <ShieldCheck size={17} />
                         {p.local
-                            ? "Start the local runtime and load your model first."
-                            : "This key stays in the local API’s memory until you disconnect or stop the studio."}
+                            ? msg("Start the local runtime and load your model first.")
+                            : msg(
+                                  "This key stays in the local API’s memory until you disconnect or stop the studio.",
+                              )}
                     </p>
                     <div className="st-flex">
                         <button
@@ -240,16 +256,16 @@ export default function ProviderSetup({ provider: p, data, reload }: Props) {
                             disabled={missingAccess || !ids.trim()}
                             onClick={() => submit("connect")}
                         >
-                            {inSession ? "Replace session connection" : "Add connection"}
+                            {inSession ? msg("Replace session connection") : msg("Add connection")}
                         </button>
                         {inSession && (
                             <button className="st-btn" onClick={() => submit("disconnect")}>
-                                Disconnect
+                                {msg("Disconnect")}
                             </button>
                         )}
                     </div>
-                    {busy && <p role="status">Checking provider…</p>}
-                    {message && <p role="status">{message}</p>}
+                    {busy && <p role="status">{msg("Checking provider…")}</p>}
+                    {message && <p role="status">{msg(message)}</p>}
                 </fieldset>
             )}
         </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { toast } from "sonner";
 import { downloadFile } from "../lib/downloadFile";
@@ -21,12 +22,13 @@ export default function DownloadButton({
   label = "Download",
   variant = "gray",
 }: DownloadButtonProps) {
+  const msg = useMessages();
   const [downloaded, setDownloaded] = useState(false);
 
   const handleDownload = () => {
     downloadFile(content, filename, mimeType);
     setDownloaded(true);
-    toast.success(`Downloaded ${filename}`);
+    toast.success(msg("Downloaded {file}", { file: filename }));
     setTimeout(() => setDownloaded(false), 2000);
   };
 
@@ -41,8 +43,8 @@ export default function DownloadButton({
       type="button"
       onClick={handleDownload}
       className={`${baseClasses} ${variantClasses} ${className}`}
-      title={downloaded ? "Downloaded!" : `${label} (${filename})`}
-      aria-label={downloaded ? "Downloaded" : `${label} ${filename}`}
+      title={downloaded ? msg("Downloaded!") : `${msg(label)} (${filename})`}
+      aria-label={downloaded ? msg("Downloaded") : `${msg(label)} ${filename}`}
       aria-live="polite"
     >
       {downloaded ? (
@@ -61,7 +63,7 @@ export default function DownloadButton({
           >
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          <span className="sr-only">Downloaded!</span>
+          <span className="sr-only">{msg("Downloaded!")}</span>
         </>
       ) : (
         <>
@@ -81,7 +83,7 @@ export default function DownloadButton({
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{msg(label)}</span>
         </>
       )}
     </button>

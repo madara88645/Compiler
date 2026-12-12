@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { ArrowRight, Check, Download, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ type Props = {
     openLab: (p: Probe) => void;
 };
 export default function ActivationTests({ draft, host, state, update, openLab }: Props) {
+    const msg = useMessages();
     const [query, setQuery] = useState("");
     const [check, setCheck] = useState("");
     const [activate, setActivate] = useState(true);
@@ -56,37 +58,43 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
         try {
             if (file.size > 1_000_000) throw Error("Choose a report up to 1 MB.");
             update(restoreActivation(draft, await file.text()));
-            toast.success("Restored the requests and observations for this draft.");
+            toast.success(msg("Restored the requests and observations for this draft."));
         } catch (e) {
-            toast.error(e instanceof SyntaxError ? "Unable to read the JSON report." : (e as Error).message);
+            toast.error(
+                msg(e instanceof SyntaxError ? "Unable to read the JSON report." : (e as Error).message),
+            );
         }
     }
     return (
         <>
             <p>
-                In a clean {HOSTS[host]} session, give the host only the request. Record {activation} from the
-                trace, up to three attempts per case. Leave uncertain attempts blank.
+                {msg(
+                    "In a clean {host} session, give the host only the request. Record {event} from the trace, up to three attempts per case. Leave uncertain attempts blank.",
+                    { host: HOSTS[host], event: msg(activation) },
+                )}
             </p>
             <dl className="gen-rates">
                 <div>
-                    <dt>Expected {activation}</dt>
-                    <dd>{ratio(metrics.hits, metrics.positive)}</dd>
+                    <dt>
+                        {msg("Expected")} {msg(activation)}
+                    </dt>
+                    <dd>{msg(ratio(metrics.hits, metrics.positive))}</dd>
                 </div>
                 <div>
-                    <dt>False activations</dt>
-                    <dd>{ratio(metrics.falseAlarms, metrics.negative)}</dd>
+                    <dt>{msg("False activations")}</dt>
+                    <dd>{msg(ratio(metrics.falseAlarms, metrics.negative))}</dd>
                 </div>
             </dl>
             <details className="st-details">
-                <summary>Compare hosts</summary>
+                <summary>{msg("Compare hosts")}</summary>
                 <div className="st-overflow">
                     <table>
                         <thead>
                             <tr>
-                                <th>Host</th>
-                                <th>Expected</th>
-                                <th>False activations</th>
-                                <th>Cases tried</th>
+                                <th>{msg("Host")}</th>
+                                <th>{msg("Expected")}</th>
+                                <th>{msg("False activations")}</th>
+                                <th>{msg("Cases tried")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,23 +117,24 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                     </table>
                 </div>
                 <p className="st-muted">
-                    Each attempt counts once. Repeat the same cases equally on each host. Rates describe
-                    triggering only. Judge output quality separately in Agent Lab.
+                    {msg(
+                        "Each attempt counts once. Repeat the same cases equally on each host. Rates describe triggering only. Judge output quality separately in Agent Lab.",
+                    )}
                 </p>
             </details>
             <details className="st-details">
                 <summary>
-                    Add a test request · {probes.length} / {MAX_CASES}
+                    {msg("Add a test request ·")} {probes.length} / {MAX_CASES}
                 </summary>
                 <div className="st-stack">
                     <label className="st-field">
-                        Request for all hosts
+                        {msg("Request for all hosts")}
                         <textarea
                             rows={3}
                             maxLength={800}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Use an actual request that was hard to route…"
+                            placeholder={msg("Use an actual request that was hard to route…")}
                         />
                     </label>
                     <div className="st-switch">
@@ -135,20 +144,20 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                                 aria-pressed={activate === v}
                                 onClick={() => setActivate(v)}
                             >
-                                {v ? "Should trigger" : "Should skip"}
+                                {v ? msg("Should trigger") : msg("Should skip")}
                             </button>
                         ))}
                     </div>
                     <label className="st-field">
-                        Outcome check (optional)
+                        {msg("Outcome check (optional)")}
                         <input
                             maxLength={250}
                             value={check}
                             onChange={(e) => setCheck(e.target.value)}
-                            placeholder="What would prove this request was handled correctly?"
+                            placeholder={msg("What would prove this request was handled correctly?")}
                         />
                     </label>
-                    {query.trim() && issue && <p role="alert">{issue}</p>}
+                    {query.trim() && issue && <p role="alert">{msg(issue)}</p>}
                     <button
                         disabled={!!issue}
                         className="st-btn"
@@ -156,26 +165,26 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                             update({ decisions, probes: [...probes, next] });
                             setQuery("");
                             setCheck("");
-                            toast.success("Added this request for all three hosts.");
+                            toast.success(msg("Added this request for all three hosts."));
                         }}
                     >
-                        Add to all hosts
+                        {msg("Add to all hosts")}
                     </button>
                 </div>
             </details>
             <div className="st-flex">
                 <button className="st-btn small" onClick={save}>
                     <Download />
-                    Save cases and observations
+                    {msg("Save cases and observations")}
                 </button>
                 {!hasWork && (
                     <label className="st-btn small file-action">
                         <Upload />
-                        Restore report
+                        {msg("Restore report")}
                         <input
                             type="file"
                             accept=".json,application/json"
-                            aria-label="Restore activation report"
+                            aria-label={msg("Restore activation report")}
                             className="sr-only"
                             onChange={(e) => {
                                 void restore(e.target.files?.[0]);
@@ -186,8 +195,9 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                 )}
             </div>
             <p className="st-muted">
-                Save before leaving the page. The private report contains all three hosts’ files, requests and
-                observations. Restore it on the same draft with no new observations.
+                {msg(
+                    "Save before leaving the page. The private report contains all three hosts’ files, requests and observations. Restore it on the same draft with no new observations.",
+                )}
             </p>
             {probes.map((probe, i) => {
                 const attempts = rows[i] ?? [];
@@ -195,13 +205,17 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                     <div key={i} className="gen-probe">
                         <div className="st-flex st-between">
                             <strong>
-                                {probe.activate ? "Should trigger" : "Should skip"}
-                                {i >= r.probes.length ? " · Custom" : ""}
+                                {probe.activate ? msg("Should trigger") : msg("Should skip")}
+                                {i >= r.probes.length ? " " + msg("· Custom") : ""}
                             </strong>
                             <Copy text={probe.query} />
                         </div>
                         <p>{probe.query}</p>
-                        {probe.check && <p className="st-muted">Check · {probe.check}</p>}
+                        {probe.check && (
+                            <p className="st-muted">
+                                {msg("Check ·")} {probe.check}
+                            </p>
+                        )}
                         <div className="st-flex">
                             {[true, false].map((value) => (
                                 <button
@@ -210,16 +224,16 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                                     disabled={attempts.length >= 3}
                                     onClick={() => setAttempts(i, [...attempts, value])}
                                 >
-                                    {value ? "Triggered" : "Skipped"}
+                                    {value ? msg("Triggered") : msg("Skipped")}
                                 </button>
                             ))}
                             <span className="st-count">
-                                {attempts.length}/3 · {attempts.filter(Boolean).length} triggered
+                                {attempts.length}/3 · {attempts.filter(Boolean).length} {msg("triggered")}
                             </span>
                             {!!attempts.length && (
                                 <button
                                     className="st-btn quiet"
-                                    aria-label="Undo last observation"
+                                    aria-label={msg("Undo last observation")}
                                     onClick={() => setAttempts(i, attempts.slice(0, -1))}
                                 >
                                     <RotateCcw />
@@ -227,13 +241,13 @@ export default function ActivationTests({ draft, host, state, update, openLab }:
                             )}
                         </div>
                         <button className="st-btn quiet link" onClick={() => openLab(probe)}>
-                            Test outcome in Agent Lab <ArrowRight />
+                            {msg("Test outcome in Agent Lab")} <ArrowRight />
                         </button>
                     </div>
                 );
             })}
             <details className="st-details">
-                <summary>Outcome checks</summary>
+                <summary>{msg("Outcome checks")}</summary>
                 <ul>
                     {r.checks.map((c) => (
                         <li className="gen-check" key={c}>

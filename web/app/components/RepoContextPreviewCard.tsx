@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import type { GitHubRepoContextPayload } from "@/lib/api/types";
 
 type RepoContextPreviewCardProps = {
@@ -22,6 +23,7 @@ export default function RepoContextPreviewCard({
   repoContext,
   accent,
 }: RepoContextPreviewCardProps) {
+  const msg = useMessages();
   const styles = accentMap[accent];
 
   return (
@@ -29,7 +31,7 @@ export default function RepoContextPreviewCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-xs font-mono uppercase tracking-[0.2em] text-zinc-500">
-            Repo Brief
+            {msg("Repo Brief")}
           </div>
           <div className="mt-1 text-sm font-semibold text-white">{repoContext.repo_full_name}</div>
         </div>
@@ -57,7 +59,7 @@ export default function RepoContextPreviewCard({
 
       {repoContext.highlights.length > 0 ? (
         <div className="mt-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Highlights</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{msg("Highlights")}</div>
           <ul className="mt-2 space-y-1">
             {repoContext.highlights.map((item) => (
               <li key={item} className="text-xs leading-relaxed text-zinc-300">
@@ -70,7 +72,7 @@ export default function RepoContextPreviewCard({
 
       {repoContext.files_used.length > 0 ? (
         <div className="mt-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Files Used</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{msg("Files Used")}</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {repoContext.files_used.map((item) => (
               <span

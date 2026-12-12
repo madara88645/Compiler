@@ -112,8 +112,10 @@ describe("scoring", () => {
         expect(score(checks, { ...o, output: "cloud", decisions: { 2: false } })).toBe(0);
         expect(score("!secret", { ...o, output: "  " })).toBeNull();
     });
-    it("computes signed differences and prefers the shorter tie", () => {
-        const [a, b] = report(example(), sampleReplies());
+    it.each(["en", "tr"] as const)("keeps the %s example scores and shorter tie", (language) => {
+        const [a, b] = report(example(language), sampleReplies(language));
+        expect(a.rows.map((row) => row.mean)).toEqual([25, 75, 50, 100]);
+        expect(b.rows.map((row) => row.mean)).toEqual([50, 100, 25, 100]);
         expect(a.contextLift).toBe(50);
         expect(a.skillLift).toBe(25);
         expect(a.skillWithContext).toBe(25);
@@ -122,8 +124,10 @@ describe("scoring", () => {
         expect(b.best?.id).toBe("context");
         expect(b.best?.totalCost).toBeNull();
         expect(b.contextWithSkills).toBe(75);
-        expect(report(example(), sampleReplies(), a.rows[0].estimate)[0].best?.id).toBe("raw");
-        expect(report(example(), sampleReplies(), 1)[0].best).toBeNull();
+        expect(report(example(language), sampleReplies(language), a.rows[0].estimate)[0].best?.id).toBe(
+            "raw",
+        );
+        expect(report(example(language), sampleReplies(language), 1)[0].best).toBeNull();
     });
     it("requires every repeat before making a recommendation", () => {
         const input = { ...task(), checks: "ok", repeats: 2 };
@@ -195,7 +199,9 @@ describe("portable trials", () => {
         expect(validate(input)).toBe("");
         const rows = exportPlan(input).trials;
         expect(rows).toHaveLength(8);
-        expect(rows.every((row) => !row.output && !row.prompt.includes("İz kaydında"))).toBe(true);
+        expect(input.prompt).toContain("in English");
+        expect(compilerTask("tr").prompt).toContain("Türkçe");
+        expect(rows.every((row) => !row.output && !row.prompt.includes("The trace shows"))).toBe(true);
         expect(report(input, {}).every((row) => row.best === null)).toBe(true);
         expect(rows[0].prompt).toBe(rows[4].prompt);
         expect(rows[4].files?.[0].path).toBe(".agents/skills/compiler-onboarding/SKILL.md");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { ListChecks } from "lucide-react";
 import { apiJson, buildGeneratorApiHeaders } from "@/config";
@@ -9,6 +10,7 @@ type Selection = { description: string; kind: DraftKind; language: string; profi
 type Decision = { language: "tr" | "en"; profile: string; signals: string[]; deliverable: string };
 
 export default function WorkflowPreview({ description, kind, language, profile }: Selection) {
+    const msg = useMessages();
     // Preview only sends these fields, once requested. No model, references, attachments or draft history.
     const body = JSON.stringify({ description, kind, language, profile });
     const [result, setResult] = useState<{ body: string; decision?: Decision; error?: string }>();
@@ -53,23 +55,25 @@ export default function WorkflowPreview({ description, kind, language, profile }
                     onClick={check}
                 >
                     <ListChecks />
-                    {loading ? "Checking…" : plan ? "Hide preview" : "Preview workflow"}
+                    {loading ? msg("Checking…") : plan ? msg("Hide preview") : msg("Preview workflow")}
                 </button>
-                <span className="st-muted">Task only · Server rules</span>
+                <span className="st-muted">{msg("Task only · Server rules")}</span>
             </div>
-            {current?.error && <p role="alert">{current.error}</p>}
+            {current?.error && <p role="alert">{msg(current.error)}</p>}
             {plan && (
                 <div className="st-callout gen-verdict" role="status">
                     <strong>
-                        {PROFILES[plan.profile]} · {plan.language === "tr" ? "Türkçe" : "English"}
+                        {msg(PROFILES[plan.profile])} · {plan.language === "tr" ? "Türkçe" : "English"}
                     </strong>
                     <p>{plan.deliverable}</p>
                     <p className="st-muted">
                         {profile !== "auto"
-                            ? "Selected manually."
+                            ? msg("Selected manually.")
                             : plan.signals.length
-                              ? `Matched “${plan.signals.join(", ")}”. Change Workflow above if needed.`
-                              : "No specific match. Select a workflow above to specialize this draft."}
+                              ? msg("Matched “{signals}”. Change Workflow above if needed.", {
+                                    signals: plan.signals.join(", "),
+                                })
+                              : msg("No specific match. Select a workflow above to specialize this draft.")}
                     </p>
                 </div>
             )}

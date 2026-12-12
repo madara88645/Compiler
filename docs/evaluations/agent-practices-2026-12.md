@@ -1,56 +1,58 @@
-# Ajan, skill ve bağlam tasarımında hangi kararları aldık?
+# Designing and testing prompts, context, skills and agents
 
-12 Aralık 2026 · [Kullanım rehberi](../agent-lab-tr.md) · [64 ilk istek](authoring-cases.tsv) · [32 ek istek](authoring-challenges.tsv) · [48 ayrı kontrol](authoring-holdout.tsv) · [Yerel tekrar komutu](../../scripts/evaluate_authoring.py)
+December 12, 2026 · [Walkthrough](../agent-lab.md) · [64 initial cases](authoring-cases.tsv) · [32 challenge cases](authoring-challenges.tsv) · [48 held-out cases](authoring-holdout.tsv) · [Evaluation script](../../scripts/evaluate_authoring.py) · [Türkçe](agent-practices-2026-12-tr.md)
 
-## Hangi bilgiyi nereye koymalı?
+## Where does an instruction belong?
 
-| İhtiyaç | Başlangıç seçimi | Ne zaman değiştirilmeli? |
+| Need | Start with | When to change it |
 | --- | --- | --- |
-| Tek görev ve o göreve ait sınırlar | Prompt, doğrulanacak sonuç ve izin verilen dosyalar | Aynı talimat birkaç işte yeniden kullanılıyorsa ortak kısmı ayır. |
-| Bir projeye ait değişmeyen kurallar | Ajanın desteklediği proje talimatı, örneğin `AGENTS.md` | Alt dizine özgü kuralı o dizine taşı. Üst ve alt kurallarda çelişkiyi kontrol et. |
-| Sadece bu işte gerekli bilgi | Kaynak, tarih ve ilgili kısa bölümden oluşan context | Yeni bölüm, somut bir eksikliği gideriyorsa ekle. Kalan kısmı gerektiğinde erişilebilir bırak. |
-| Tekrar eden prosedür | Açık tetikleyici, yakın bir istisna, işlem ve doğrulama içeren `SKILL.md` | Ajan kendiliğinden kullanmıyorsa önce açıklamasını, kullanıyor ama yanılıyorsa adımları incele. |
-| Ayrı bir karar veya bağımsız inceleme | Dar sorumluluk alanı olan bir ajan profili | İkinci ajan için önce kendi başına doğrulayabileceği kanıtı, kimin yazabileceğini ve devir sonunu tanımla. |
+| One task and its constraints | A prompt with the outcome, allowed paths and checks | Extract a common procedure when it recurs across tasks. |
+| Stable project rules | The client's project instructions, such as `AGENTS.md` | Scope directory-specific rules to the relevant directory. Check for conflicts with inherited instructions. |
+| Facts needed for this task | A short context excerpt with source and date | Add material when it fixes a specific miss. Keep the rest available on demand. |
+| A repeated procedure | A `SKILL.md` with a trigger, a nearby exclusion, steps and verification | If the agent misses the skill, inspect its description. If it uses the skill and fails, inspect its steps. |
+| An independent decision or review | A narrowly scoped agent profile | Specify evidence the reviewer can verify, who may write and when to hand back the result. |
 
-Bu tablo bir başlangıç önerisidir. Her ajan için geçerli bir token miktarı ya da ideal skill sayısı bilinmiyor. Compiler, seçtiğin ölçütlerde ve o görevde denenen seçenekler arasından öneri verir.
+A useful context length and skill count depend on the task and client. Compiler compares the combinations you tested against your checks. Validate a promising setup on other tasks before making it a default.
 
-## Güncel belgelerin uygulamadaki karşılığı
+## How the tools apply these ideas
 
-### Ajanlar ve izinler
+### Agent profiles and permissions
 
-- [OpenAI subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) ve [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) ayrımına göre özel rolü `.codex/agents/<ad>.toml` dosyasına yazıyoruz. Alanlar `name`, `description` ve `developer_instructions`. Ebeveyn oturumunun izinleri, sandbox ve onay kuralları geçerlidir. Dosya bunları genişletmez.
-- [Claude Code alt ajanları](https://code.claude.com/docs/en/sub-agents) için `.claude/agents/<ad>.md` üretiyoruz. Varsayılan araçlar `Read, Grep, Glob`. Açık yazma tercihi, işi üstlenen ajana `Edit, Write` ekliyor. İncelemecinin listesi değişmiyor.
-- [GitHub Copilot özel ajan yapılandırması](https://docs.github.com/en/copilot/reference/custom-agents-configuration) için `.github/agents/<ad>.agent.md` kullanıyoruz. Araçlar `read` ve `search`, isteğe bağlı olarak da `edit`. İstemciye ve kuruluş ayarlarına göre destek değişebilir.
-- [Anthropic'in ajan tasarım örnekleri](https://www.anthropic.com/research/building-effective-agents) doğrultusunda önce tek rol kullanıyoruz. İkinci rolü açarsan bir kez kanıtı kontrol eder ve sonucu işi üstlenen ajana döndürür. Bu, Compiler’ın varsayılan iş bölümüdür. Üretilen dosyanın kendisi bir ajanı başlatmaz.
-- [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview) gibi çalıştırma ortamları ek araç ve oturum yönetimi sağlar. Buradaki **Live models** yalnızca metin isteğidir. CLI ile yapılan bir çalıştırma gibi değerlendirilmez.
+- [OpenAI subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) and [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) have separate roles. Compiler exports a specialist to `.codex/agents/<name>.toml` with `name`, `description` and `developer_instructions`. The parent session's sandbox and approval rules still apply.
+- [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) use `.claude/agents/<name>.md`. The default tools are `Read, Grep, Glob`. Allowing edits adds `Edit, Write` to the worker. The reviewer keeps read-only tools.
+- [GitHub Copilot custom agents](https://docs.github.com/en/copilot/reference/custom-agents-configuration) use `.github/agents/<name>.agent.md`. The default tools are `read` and `search`, with optional `edit`. Client and organization settings affect availability.
+- Following [Anthropic's agent patterns](https://www.anthropic.com/research/building-effective-agents), the generator starts with one role. An optional reviewer checks the evidence once and returns the findings to the worker. A host client must load and run the profile.
+- Agent runtimes such as the [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview) can manage tools and sessions. **Live models** measures a text request. **Agents** records runs from an actual host.
 
-### Skill seçimi ve bağlam
+### Skill discovery and context
 
-- [Agent Skills biçimi](https://agentskills.io/specification), [OpenAI Skills](https://learn.chatgpt.com/docs/build-skills), [Claude Code Skills](https://code.claude.com/docs/en/skills) ve [Anthropic yazım rehberi](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) üzerinden hazırladık. Dizin ile `name` aynı olmalı. Taşınabilirlik için küçük Latin harfleri, rakamlar, tekil tireler ve en fazla 64 karakter kullanıyoruz. Açıklama ne zaman kullanılacağını ve yakın bir istisnayı içerir. Standart en fazla 1.024 karakter kabul ediyor. Yerel üretici bunu 512 ile sınırlar. 500 satır eşiği bir düzenleme önerisidir.
-- [Açıklama optimizasyonu](https://agentskills.io/skill-creation/optimizing-descriptions) ile [skill değerlendirmesi](https://agentskills.io/skill-creation/evaluating-skills) iki ölçümü ayırıyor. **Activation tests** bölümünde iki olumlu ve iki benzer olumsuz istek için her hedefte üçer denemeye kadar kullanım kaydı tutulabilir. İstenen durumda tetiklenme ve gereksiz tetiklenme paydaları ayrıdır. Başlangıç örneklerini kendi işlerinden toplam 20 vakaya kadar genişletebilirsin. Üç hedefin sonuçları aynı rapora girer. Geri yüklemede dosya yolları ve içerikleri karşılaştırılır. Yeni kararlar varsa önce onları kaydet. İş akışını ayarlarken kullanılmayan örnekleri son kontrol için ayrı tut.
-- [Bağlam mühendisliği](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) gereksiz içeriğin maliyetini ve doğru zamanda bilgi yüklemeyi vurguluyor. Agent Lab’de %25, %50, %75 ve tamamı ilk metindeki sıraya göre denenir. Kelime bölünmez, tekrar eden parçalar elenir. Bu yüzdeler yaklaşık metin uzunluğudur. Önemli bilgi sonda olabilir. Aynı ölçümü farklı sıralamayla tekrarla.
+The [Agent Skills specification](https://agentskills.io/specification), [OpenAI Skills](https://learn.chatgpt.com/docs/build-skills), [Claude Code skills](https://code.claude.com/docs/en/skills) and [Anthropic authoring guide](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) inform the exports. Match the directory to `name`. Use lowercase Latin letters, digits and single hyphens, up to 64 characters. Describe when to use the skill and a similar request to exclude. The specification permits descriptions of up to 1,024 characters. The local generator limits them to 512. Its 500-line warning is an editing suggestion.
 
-### Karşılaştırma ve bütçe
+[Description optimization](https://agentskills.io/skill-creation/optimizing-descriptions) and [skill evaluation](https://agentskills.io/skill-creation/evaluating-skills) address different questions. **Activation tests** starts with two positive cases and two near misses. Expand to 20 cases with up to three observations per case per target. Expected and unwanted activations have separate denominators. The report covers all three targets. Restore compares file paths and contents. Save any new observations before restoring. Keep some examples separate for final verification.
 
-- [OpenAI değerlendirme rehberi](https://developers.openai.com/api/docs/guides/evaluation-best-practices) değerlendirmede sıra ve uzunluk yanlılığına dikkat çekiyor. Benchmark yanıtların yerini rastgele belirler, adları gizler ve sonuçları özgün sıraya geri taşır. İsteğe bağlı referansı yalnızca değerlendiren model alır. Uzun yanıtta modelin gördüğü baş ve son bölüm açıklanır. **Check both answer orders** aynı iki yanıtı ters sırayla bir kez daha puanlatır. İki geçerli değerlendirmede ölçüt puanları ortalanır. Tercih değişirse **Order sensitive**, değerlendirme eksikse **Review required** gösterilir. İki karar da aynı modelden geldiği için bu yöntem bağımsız doğrulama sağlamaz. Kritik kararlarda insan incelemesi gerekir.
-- [Ajan değerlendirmesi](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) sonucu, ara faaliyetlerden ayrı tutmayı önerir. Kullanımı ancak iz kaydı varsa sayıyoruz. Kaydı olmayan deneme belirsiz kalır. Kod değişikliğini doğrulamak için çalışan test, ortaya çıkan dosya ya da inceleme kanıtı gerekir. Metin eşleşmesi tek başına yeterli değildir.
-- [OpenAI prompt önbelleği](https://developers.openai.com/api/docs/guides/prompt-caching) tam eşleşen başlangıca dayanır. Token Optimizer iki yazının ortak başlangıcını gösterir. Araç tanımları, mesaj yapısı ve sağlayıcı politikası da etkili olduğundan bu bir önbellek isabeti veya indirim garantisi değildir. Fiyatların kaynağı [OpenRouter model kataloğu](https://openrouter.ai/api/v1/models), son kontrol 12 Aralık 2026. Model seçimi isteğe özeldir.
+[Context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) emphasizes the cost of irrelevant material and the timing of retrieval. Agent Lab tries the first 25%, 50%, 75% and the whole excerpt in source order. These are approximate text lengths. It preserves whole words and skips duplicate excerpts. Repeat with a different ordering to distinguish length from the location of a crucial fact.
 
-## İş akışı önerisini nasıl ölçtük?
+### Comparison and budget
 
-Her isteğe kuralları çalıştırmadan önce tek bir hedef iş akışı ve dil etiketi verdik. Yedi uzmanlık ve bir genel görev var. İlk 64 örnek ve daha dolaylı ifadeler içeren 32 ek örnek geliştirme sırasında kullanıldı. Eylemle çıktıyı birlikte arayacak şekilde kuralları değiştirdikten sonra aynı örnekleri yeniden çalıştırdık.
+- [OpenAI's evaluation guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices) discusses order and length bias. Benchmark randomizes answer order, hides names and maps scores back to the original answers. Only the judge receives the optional reference. The UI discloses which parts of a long answer reach the judge. **Check both answer orders** repeats the judgment in reverse and averages criterion scores when both evaluations are valid. **Order sensitive** means the preferred answer changed. **Review required** indicates an incomplete judgment. The same judge sees both orders. Use human review for consequential decisions.
+- [Evaluating agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) distinguishes outcomes from intermediate actions. Compiler counts verified use only with trace evidence. Missing evidence remains unknown. A code change needs a passing test, an artifact or review evidence in addition to any text checks.
+- [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) relies on matching prefixes. Token Optimizer displays the shared prefix of two texts. Tool definitions, message structure and provider rules also affect cache hits and prices. Price references come from the [OpenRouter model catalog](https://openrouter.ai/api/v1/models), last checked December 12, 2026. Model selection is per request.
 
-**Ayrı kontrol grubu** için kuralları `7dfdff1` sürümünde sabitledik. Ardından her iş akışı için üç Türkçe ve üç İngilizce yeni görev yazdık. İlk sürümü aynı etiketlerle yeniden çalıştırdık. Bu 48 örneği kuralları değiştirmek için kullanmadık.
+## Measuring workflow selection
 
-| Ölçüm | İş akışı | Dil |
+Each request had one workflow label and one language label before the rules ran. The eight workflows comprise seven specialties and a general task. We used 64 initial cases and 32 more indirect cases during development. We reran them after adjusting the rules to consider the action and requested output together.
+
+We froze the rules at `7dfdff1` before writing three new English and three new Turkish requests per workflow. We evaluated the earlier version with the same labels. These 48 held-out cases were excluded from tuning.
+
+| Evaluation | Correct workflow | Correct language |
 | --- | ---: | ---: |
-| İlk 64 örnekte ilk sürüm, `f8124e9` | 53/64 | 63/64 |
-| 32 ek örnekte ikinci düzenleme öncesi | 14/32 | 32/32 |
-| Geliştirme setinde güncel kurallar | 96/96 | 96/96 |
-| Ayrı kontrol grubunda ilk sürüm, `f8124e9` | 18/48 | 48/48 |
-| Ayrı kontrol grubunda güncel kurallar, `7dfdff1` | 31/48 | 48/48 |
+| Initial 64, first version `f8124e9` | 53/64 | 63/64 |
+| 32 challenges before the second revision | 14/32 | 32/32 |
+| Development set after tuning | 96/96 | 96/96 |
+| Held-out set, first version `f8124e9` | 18/48 | 48/48 |
+| Held-out set, frozen version `7dfdff1` | 31/48 | 48/48 |
 
-Son satırda 24 Türkçe isteğin 14’ü, 24 İngilizce isteğin 17’si doğru iş akışına gitti. Kaçan 17 isteğin 13’ü genel göreve düştü. Dört istekte farklı bir uzmanlık seçildi. Örneğin ilk cümle yalnızca sorunu tarif ediyorsa ikinci cümledeki asıl istek gözden kaçabiliyor. Özellikle kısa ve dolaylı ifadelerde **Preview workflow** ile seçimi gör. Gerekirse **Workflow** ve **Language** ile açıkça belirle. Profil seçimi izinleri değiştirmez.
+The frozen version selected the intended workflow on 17 of 24 English requests and 14 of 24 Turkish requests. Of the 17 misses, 13 fell back to the general workflow and four selected a different specialty. For example, a first sentence describing the problem can overshadow a request in the second sentence. Check **Preview workflow** and override **Workflow** or **Output language** as needed. Profile selection leaves permissions unchanged.
 
 ```sh
 python scripts/evaluate_authoring.py
@@ -58,4 +60,4 @@ python scripts/evaluate_authoring.py --holdout
 python -m pytest -q tests/test_authoring.py tests/test_optimization_guards.py tests/test_blind_benchmark.py
 ```
 
-Bunlar elle hazırlanmış küçük örnekler. Etiketleri ikinci bir değerlendirici doğrulamadı. Kullanıcı trafiği, gerçek bir ajan çalışması, skill tetiklenmesi veya çıktı kalitesi ölçülmedi. Yayımlanan bu örnekler sonraki iyileştirmelerde kullanılırsa yeni bir kontrol kümesi ayır. Model fiyatları, erişim ve istemci davranışı zaman içinde değişebilir.
+The cases are small, hand-written sets with a single labeler. They measure routing and language detection for the generator. They tell us little about production traffic, skill activation or the quality of a real agent's work. Set aside a new test set if future changes use these published examples. Prices, access and client behavior can change.

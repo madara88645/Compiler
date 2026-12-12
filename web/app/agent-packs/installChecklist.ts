@@ -1,10 +1,7 @@
+import { translator, type Translate } from "@/lib/i18n/messages";
 import type { AgentPackFile, AgentPackFileKind, AgentPackManifest, AgentPackType } from "./types";
 
-export type InstallChecklistSectionId =
-  | "generatedFiles"
-  | "reviewFirst"
-  | "validationSteps"
-  | "nextAction";
+export type InstallChecklistSectionId = "generatedFiles" | "reviewFirst" | "validationSteps" | "nextAction";
 
 export interface InstallChecklistSection {
   id: InstallChecklistSectionId;
@@ -12,12 +9,7 @@ export interface InstallChecklistSection {
   items: string[];
 }
 
-const REVIEW_KINDS: ReadonlySet<AgentPackFileKind> = new Set([
-  "settings",
-  "workflow",
-  "mcp",
-  "agents",
-]);
+const REVIEW_KINDS: ReadonlySet<AgentPackFileKind> = new Set(["settings", "workflow", "mcp", "agents"]);
 
 const EXECUTABLE_EXTENSIONS = [".py", ".sh", ".js", ".ts", ".mjs"];
 
@@ -26,17 +18,23 @@ function isExecutablePath(path: string): boolean {
   return EXECUTABLE_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
-function buildReviewItems(files: AgentPackFile[]): string[] {
+function buildReviewItems(files: AgentPackFile[], msg: Translate): string[] {
   const items: string[] = [];
 
   for (const file of files) {
     if (REVIEW_KINDS.has(file.kind)) {
-      items.push(`Review ${file.path} for permissions, secrets, and unsafe defaults before committing.`);
+      items.push(
+        msg("Review {path} for permissions, secrets, and unsafe defaults before committing.", {
+          path: file.path,
+        }),
+      );
       continue;
     }
 
     if (isExecutablePath(file.path)) {
-      items.push(`Inspect ${file.path} as untrusted code before running or deploying it.`);
+      items.push(
+        msg("Inspect {path} as untrusted code before running or deploying it.", { path: file.path }),
+      );
     }
   }
 
@@ -60,7 +58,9 @@ function buildValidationSteps(packType: AgentPackType, files: AgentPackFile[]): 
         steps.push("Place CLAUDE.md at your repository root so Claude Code can load repo memory.");
       }
       if (hasSettings) {
-        steps.push("Merge .claude/settings.json carefully and confirm tool permissions match your risk tolerance.");
+        steps.push(
+          "Merge .claude/settings.json carefully and confirm tool permissions match your risk tolerance.",
+        );
       }
       if (hasAgents) {
         steps.push("Copy generated agent files into .claude/agents/ and skim each prompt for your workflow.");
@@ -128,14 +128,14 @@ function buildNextAction(downloaded: boolean): string[] {
 
 export function buildInstallChecklist(
   manifest: AgentPackManifest,
-  options: { downloaded?: boolean } = {},
+  options: { downloaded?: boolean; msg?: Translate } = {},
 ): InstallChecklistSection[] {
-  const { downloaded = false } = options;
-  const generatedFiles = manifest.files.map(
-    (file) => `Add ${file.path} to the matching path in your repository.`,
+  const { downloaded = false, msg = translator() } = options;
+  const generatedFiles = manifest.files.map((file) =>
+    msg("Add {path} to the matching path in your repository.", { path: file.path }),
   );
 
-  const reviewItems = buildReviewItems(manifest.files);
+  const reviewItems = buildReviewItems(manifest.files, msg);
   const validationSteps = buildValidationSteps(manifest.pack_type, manifest.files);
 
   return [
