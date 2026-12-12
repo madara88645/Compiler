@@ -10,6 +10,7 @@ main.st {
 }
 .st .st-header {
     display: flex;
+    background: var(--pc-panel);
     min-height: 56px;
     align-items: center;
     justify-content: space-between;
@@ -43,8 +44,8 @@ main.st {
     isolation: isolate;
 }
 .st h1 {
-    font-size: clamp(25px, 2.1vw, 30px);
-    font-weight: 600;
+    font-size: clamp(26px, 2.2vw, 32px);
+    font-weight: 640;
     line-height: 1.16;
     letter-spacing: -1.2px;
 }
@@ -73,6 +74,11 @@ main.st {
     height: 16px;
     color: var(--pc-quiet);
     stroke-width: 1.8;
+}
+.st .st-card-head h2 > svg {
+    color: var(--pc-link);
+    width: 17px;
+    height: 17px;
 }
 .st p {
     line-height: 1.55;
@@ -132,14 +138,17 @@ main.st {
     min-height: 34px;
     line-height: 1.35;
     padding: 7px 12px;
-    border-radius: 6px;
+    border-radius: 8px;
     color: var(--pc-text);
     font-size: 13px;
     font-weight: 510;
     letter-spacing: -0.12px;
     transition:
-        background 0.12s,
-        border-color 0.12s;
+        background-color 0.16s,
+        color 0.16s,
+        border-color 0.16s,
+        box-shadow 0.16s,
+        translate 0.2s var(--pc-ease);
     cursor: pointer;
     box-shadow: var(--pc-shadow);
 }
@@ -176,14 +185,22 @@ main.st {
     background: var(--pc-hover);
 }
 .st .st-btn.primary {
-    background: var(--pc-primary);
-    border-color: var(--pc-primary);
+    background-color: var(--pc-primary);
+    background-image: linear-gradient(108deg, transparent 12%, var(--pc-indigo));
+    border-color: #112fa52b;
     color: var(--pc-on-primary);
-    font-weight: 540;
+    font-weight: 560;
+    box-shadow:
+        inset 0 1px 0 #ffffff24,
+        0 2px 4px #204db421;
 }
 .st .st-btn.primary:hover:not(:disabled) {
-    background: var(--pc-primary-hover);
+    background-color: var(--pc-primary-hover);
+    background-image: linear-gradient(108deg, transparent 12%, var(--pc-indigo));
     border-color: var(--pc-primary-hover);
+    box-shadow:
+        inset 0 1px 0 #ffffff24,
+        0 4px 12px #204db436;
     color: var(--pc-on-primary);
 }
 .st .st-btn[aria-pressed="true"] {
@@ -223,9 +240,9 @@ main.st {
 .st-card {
     background: var(--pc-panel);
     border: 1px solid var(--pc-line);
-    border-radius: 10px;
+    border-radius: 13px;
     min-width: 0;
-    box-shadow: var(--pc-shadow);
+    box-shadow: var(--pc-elevation);
 }
 .st-card-head {
     display: flex;
@@ -260,7 +277,7 @@ main.st {
     color: var(--pc-quiet);
 }
 .st :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select) {
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--pc-field);
     border: 1px solid var(--pc-border);
     padding: 10px 12px;
@@ -290,6 +307,10 @@ main.st {
 .st :is(input, textarea, select):focus {
     outline: 1px solid var(--pc-link);
     outline-offset: 0;
+}
+.st :is(textarea, select, input[type="text"], input[type="number"], input:not([type])):focus,
+.lab-text:focus-within {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc-link) 10%, transparent);
 }
 .st input:is([type="checkbox"], [type="radio"]) {
     accent-color: var(--pc-link);
@@ -321,8 +342,8 @@ main.st {
     font-weight: 500;
 }
 .st-switch button[aria-pressed="true"] {
-    background: var(--pc-line);
-    color: var(--pc-text);
+    background: var(--pc-panel);
+    color: var(--pc-link);
     box-shadow: 0 1px 3px #1112;
 }
 .st-switch button:hover {
@@ -477,6 +498,38 @@ main.st {
     color: inherit;
 }
 
+/* The three input layers keep their positions as counts change. */
+.lab-tabs.input-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    position: relative;
+}
+.input-tabs button {
+    justify-content: center;
+}
+@supports selector(:has(*)) {
+    .input-tabs button[aria-pressed="true"] {
+        border-color: transparent;
+    }
+    .input-tabs::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        width: calc(100% / 3);
+        height: 2px;
+        border-radius: 2px;
+        background: var(--pc-primary);
+    }
+    .input-tabs:has(> button:nth-child(2)[aria-pressed="true"])::after {
+        translate: 100%;
+    }
+    .input-tabs:has(> button:nth-child(3)[aria-pressed="true"])::after {
+        translate: 200%;
+    }
+}
+
 .lab-text {
     border: 1px solid var(--pc-border);
     background: var(--pc-field);
@@ -489,6 +542,7 @@ main.st {
     min-height: 100px;
     padding: 13px 14px;
     outline: none;
+    box-shadow: none;
 }
 .lab-text:focus-within {
     border-color: var(--pc-link);
@@ -637,7 +691,6 @@ main.st {
     display: block;
     border-radius: 0 2px 2px 0;
     height: 100%;
-    transition: width 0.3s;
     position: relative;
 }
 .lab-breakdown > .st-flex {
@@ -1155,8 +1208,11 @@ main.st {
     box-shadow: 0 1px 2px #1113;
 }
 .pc-engines button[aria-checked="true"] > [aria-hidden] {
-    justify-content: flex-end;
     background: var(--pc-primary);
+}
+.pc-engines button[aria-checked="true"] > [aria-hidden]::before,
+.gen-toggle[aria-checked="true"] span::before {
+    translate: 10px;
 }
 .pc-engines button span span:last-child {
     font-size: 11.5px;
@@ -1200,61 +1256,244 @@ main.st {
     align-self: stretch;
     overflow: hidden;
 }
-.pc-output [role="tabpanel"] {
-    min-height: 380px;
-    flex: 1;
-    overflow: auto;
-}
-.pc-output [role="tabpanel"] > div:last-child {
-    z-index: 25;
-    flex-wrap: wrap;
-}
-.pc-empty {
+.pc-compiled {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    padding: 30px 28px;
-    gap: 32px;
+    flex: 1;
+    min-width: 0;
 }
-.pc-empty h3 {
+.pc-output .pc-result-info {
+    gap: 6px;
+    padding: 15px 18px 4px;
+}
+.pc-result-info:empty {
+    display: none;
+}
+.pc-result-info [role="list"] {
+    padding: 0;
+}
+.pc-result-info [data-tone] {
+    letter-spacing: normal;
+    text-transform: none;
+    font-weight: 500;
+}
+.pc-critique {
+    margin: 8px 18px 0;
+    overflow-wrap: anywhere;
+}
+.pc-output-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 12px 16px;
+}
+.pc-output-tabs button {
+    padding: 6px 9px;
+    font-size: 12.5px;
+    font-weight: 510;
+    color: var(--pc-quiet);
+    border-radius: 7px;
+}
+.pc-output-tabs button:hover {
+    color: var(--pc-text);
+    background: var(--pc-fill);
+}
+.pc-output-tabs button[aria-selected="true"] {
+    color: var(--pc-link);
+    background: var(--pc-selected);
     font-weight: 590;
+}
+.pc-output-tabs button span:last-child {
+    display: none;
+}
+.pc-view:not([hidden]) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    flex: 1;
+}
+.pc-view > p {
+    padding: 0 19px 10px;
+}
+.pc-view > textarea,
+.pc-view > pre,
+.pc-view > :is(.pc-intent, .pc-quality) {
+    min-height: 250px;
+    flex: 1 1 0;
+}
+.pc-compiled .pc-view :is(textarea#compiled-output, pre) {
+    margin: 0 16px;
+    width: calc(100% - 32px);
+    max-height: 70vh;
+    overflow: auto;
+    background: var(--pc-field);
+    font: 13px/1.65 var(--font-mono);
+    padding: 15px;
+    color: var(--pc-copy);
+    border: 1px solid var(--pc-line);
+    border-radius: 9px;
+    resize: none;
+}
+.pc-compiled .pc-view > :is(.pc-intent, .pc-quality) {
+    height: auto;
+    max-height: 55vh;
+}
+.pc-intent-grid {
+    display: grid;
+    gap: 12px;
+}
+.pc-intent-section {
+    border: 1px solid var(--pc-line);
+    border-radius: 9px;
+    padding: 14px;
+    min-width: 0;
+}
+@container (min-width: 508px) {
+    .pc-intent-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+.pc-intent,
+.pc-quality {
+    border-top: 1px solid var(--pc-line);
+    padding: 16px 20px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.pc-output-actions {
+    justify-content: flex-end;
+    padding: 13px 16px;
+}
+.pc-output-actions .st-btn {
+    min-height: 36px;
+}
+.pc-output-actions .st-btn:not(.small) {
+    width: 36px;
+}
+.pc-output-actions .st-btn.small {
+    margin-right: auto;
+}
+.pc-compiled .pc-next {
+    padding: 10px 12px;
+    border-top: 1px solid var(--pc-line);
+}
+@container (max-width: 653px) {
+    .pc-output-tabs button span:first-child {
+        display: none;
+    }
+    .pc-output-tabs button span:last-child {
+        display: inline;
+    }
+    .pc-output-tabs button {
+        flex: 1 0 auto;
+    }
+}
+@container (max-width: 526px) {
+    .pc-output-tabs button {
+        flex-basis: 22%;
+        white-space: nowrap;
+        padding: 7px 2px;
+        font-size: 12px;
+    }
+    .pc-compiled .pc-next {
+        gap: 2px;
+        padding-inline: 7px;
+    }
+    .pc-next .st-btn.quiet {
+        font-size: 12px;
+        padding-inline: 6px;
+    }
+    .pc-next .st-btn svg {
+        width: 14px;
+    }
+}
+/* The drawing leaves room for the copy in split panes and narrow windows. */
+.pc-empty,
+.gen-empty {
+    container-type: inline-size;
+}
+.pc-guide {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.st .pc-guide h3 {
+    font-weight: 615;
     font-size: 18px;
     letter-spacing: -0.5px;
     margin-bottom: 7px;
 }
-.pc-empty h3 + p {
-    font-size: 14px;
+.st .pc-guide p {
+    max-width: 48ch;
+    color: var(--pc-quiet);
+    font-size: 13.5px;
+}
+.pc-drawing {
+    width: min(34%, 176px);
+    color: var(--pc-link);
+    background: radial-gradient(circle, var(--pc-line) 0.8px, transparent 1px) 0 0 / 9px 9px;
+}
+.pc-inlet {
+    color: var(--pc-border);
+    fill: var(--pc-panel);
+}
+.pc-inlet svg {
     color: var(--pc-quiet);
 }
-.pc-empty .pc-examples {
+.pc-inlet[data-active="true"] {
+    color: var(--pc-link);
+    fill: var(--pc-selected);
+}
+.pc-inlet[data-active="true"] svg {
+    color: inherit;
+}
+@container (max-width: 364px) {
+    .pc-drawing {
+        display: none;
+    }
+}
+.pc-examples {
     display: grid;
-    gap: 0;
     width: 100%;
     border-top: 1px solid var(--pc-line);
 }
-.pc-examples button {
+.pc-examples :is(button, a) {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
     color: var(--pc-copy);
     line-height: 1.5;
     font-size: 13px;
-    padding: 15px 3px;
+    padding: 12px 7px;
     text-align: left;
     border-bottom: 1px solid var(--pc-line);
-    font-weight: 470;
+    font-weight: 480;
     cursor: pointer;
 }
-.pc-examples button svg {
+.pc-examples svg {
     color: var(--pc-quiet);
     width: 16px;
     height: 16px;
 }
-.pc-examples button svg:last-child {
+.pc-examples svg:first-child:not(:last-child) {
+    width: 27px;
+    height: 27px;
+    padding: 6px;
+    color: var(--pc-link);
+    background: var(--pc-selected);
+    border-radius: 7px;
+}
+.pc-examples svg:last-child {
     margin-left: auto;
 }
-.pc-examples button:hover,
-.pc-examples button:hover svg {
+.pc-examples :is(button, a):hover {
+    background: var(--pc-fill);
     color: var(--pc-link);
+}
+.pc-examples :is(button, a):hover svg:last-child {
+    color: inherit;
 }
 .pc-empty li {
     display: flex;
@@ -1264,9 +1503,17 @@ main.st {
     align-items: baseline;
 }
 .pc-empty li strong {
-    min-width: 74px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 84px;
     color: var(--pc-copy);
     font-weight: 520;
+}
+.pc-empty li i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
 }
 .pc-empty ul {
     display: grid;
@@ -1295,18 +1542,6 @@ main.st {
     }
     .pc-compiler .pc-input #prompt-input {
         min-height: 160px;
-    }
-    .pc-output [role="tabpanel"] {
-        min-height: 450px;
-    }
-    .pc-output [role="tabpanel"] > div:last-child {
-        bottom: 8px;
-        right: 8px;
-        gap: 5px;
-    }
-    .pc-output [role="tabpanel"] > div:last-child button {
-        font-size: 11px;
-        padding: 6px;
     }
 }
 

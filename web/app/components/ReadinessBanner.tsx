@@ -10,30 +10,30 @@ export const VERDICT_META: Record<
     title: "Ready to compile",
     tone: "text-green-300 border-green-500/40 bg-green-500/10",
     dot: "bg-green-400",
-    meaning: "Clear and safe — go ahead and spend the run.",
+    meaning: "The checks found no obvious blockers.",
   },
   clarify: {
     title: "Clarify before compiling",
     tone: "text-amber-300 border-amber-500/40 bg-amber-500/10",
     dot: "bg-amber-400",
-    meaning: "Answer a question or two first so you don't waste a run.",
+    meaning: "Resolve the missing details before running the task.",
   },
   risky: {
     title: "Risky — review first",
     tone: "text-red-300 border-red-500/40 bg-red-500/10",
     dot: "bg-red-400",
-    meaning: "Touches something sensitive — review before running.",
+    meaning: "Review sensitive actions and permissions first.",
   },
   noise: {
     title: "Not a real task",
     tone: "text-zinc-300 border-zinc-500/40 bg-zinc-500/10",
     dot: "bg-zinc-400",
-    meaning: "Nothing concrete to compile yet.",
+    meaning: "Describe a concrete action or desired outcome.",
   },
 };
 
 export const READINESS_FOOTER =
-  "Deterministic rule-based check — runs before any LLM or agent call, never guesses.";
+  "These rules flag common issues. Review the task and permissions before giving it to an agent.";
 
 export default function ReadinessBanner({
   report,

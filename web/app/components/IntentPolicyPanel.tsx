@@ -12,8 +12,8 @@ type IntentPolicyPanelProps = {
 function FieldLabel({ children, hint }: { children: ReactNode; hint?: string }) {
   return (
     <div>
-      <div className="text-xs text-zinc-500">{children}</div>
-      {hint && <div className="mt-0.5 text-[11px] leading-snug text-zinc-600">{hint}</div>}
+      <div className="text-[13px] font-medium">{children}</div>
+      {hint && <div className="mt-0.5 st-muted">{hint}</div>}
     </div>
   );
 }
@@ -30,22 +30,22 @@ function FieldList({
   hint?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/5 bg-black/20 p-4">
-      <div className="mb-1 text-xs font-mono uppercase tracking-[0.18em] text-zinc-500">{title}</div>
-      {hint && <div className="mb-3 text-[11px] leading-snug text-zinc-600">{hint}</div>}
+    <div className="pc-intent-section">
+      <div className="mb-1 text-sm font-semibold">{title}</div>
+      {hint && <div className="mb-3 st-muted">{hint}</div>}
       {items.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {items.map((item) => (
             <span
               key={item}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-200"
+              className="st-chip"
             >
               {item}
             </span>
           ))}
         </div>
       ) : (
-        <div className="text-sm text-zinc-500">{emptyLabel}</div>
+        <div className="st-muted">{emptyLabel}</div>
       )}
     </div>
   );
@@ -59,7 +59,7 @@ function IntentGroupBadge({ group }: { group: IntentDisplayGroup }) {
   };
 
   return (
-    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-mono uppercase tracking-[0.18em] ${styles[group]}`}>
+    <span className={`rounded-md border px-2 py-1 text-[11px] font-medium ${styles[group]}`}>
       {group}
     </span>
   );
@@ -69,19 +69,19 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
   const intentPolicy = normalizeIntentPolicy(result);
 
   return (
-    <div className="h-full overflow-y-auto p-6 text-zinc-200">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-3xl border border-cyan-500/15 bg-gradient-to-br from-cyan-500/10 to-transparent p-5">
-          <div className="mb-1 text-[11px] font-mono uppercase tracking-[0.18em] text-cyan-300/80">
+    <div className="pc-intent">
+      <div className="pc-intent-grid">
+        <div className="pc-intent-section">
+          <div className="mb-1 text-sm font-semibold">
             Intent
           </div>
-          <p className="mb-3 text-[11px] leading-snug text-cyan-200/70">
+          <p className="mb-3 st-muted">
             What the compiler thinks you are trying to do.
           </p>
           <div className="space-y-3">
             <div>
               <FieldLabel hint="What kind of work this request is about (code, ops, writing, …).">Domain</FieldLabel>
-              <div className="mt-1 text-lg font-semibold text-white">{intentPolicy.domain}</div>
+              <div className="mt-1 text-sm font-semibold">{intentPolicy.domain}</div>
             </div>
             <div>
               <FieldLabel hint="Who the AI should act as while answering.">Persona</FieldLabel>
@@ -95,20 +95,20 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
                     {intentPolicy.intentDetails.map((intent) => (
                       <div
                         key={intent.key}
-                        className="rounded-2xl border border-white/8 bg-black/20 p-3"
+                        className="pt-2"
                       >
-                        <div className="mb-2 flex items-center justify-between gap-3">
+                        <div className="mb-1 st-flex st-between">
                           <div className="text-sm font-semibold text-white">{intent.label}</div>
                           <IntentGroupBadge group={intent.group} />
                         </div>
-                        <div className="text-xs leading-relaxed text-zinc-400">{intent.description}</div>
+                        <div className="st-muted">{intent.description}</div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 p-4">
+                  <div className="pt-2">
                     <div className="text-sm font-medium text-white">General Request</div>
-                    <div className="mt-1 text-sm text-zinc-500">
+                    <div className="mt-1 st-muted">
                       No special intent signals were inferred, so the compiler is treating this as a general-purpose request.
                     </div>
                   </div>
@@ -118,21 +118,21 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-amber-500/15 bg-gradient-to-br from-amber-500/10 to-transparent p-5">
-          <div className="mb-1 text-[11px] font-mono uppercase tracking-[0.18em] text-amber-300/80">
+        <div className="pc-intent-section">
+          <div className="mb-1 text-sm font-semibold">
             Policy
           </div>
-          <p className="mb-3 text-[11px] leading-snug text-amber-200/70">
+          <p className="mb-3 st-muted">
             Safety rules the compiler applied to this request.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             <div>
               <FieldLabel hint="How cautious the compiler was when shaping the output.">Risk Level</FieldLabel>
-              <div className="mt-1 text-lg font-semibold text-white">{humanizeIntentPolicyValue(intentPolicy.riskLevel)}</div>
+              <div className="mt-1 text-sm font-semibold">{humanizeIntentPolicyValue(intentPolicy.riskLevel)}</div>
             </div>
             <div>
               <FieldLabel hint="Whether the result is meant to be run automatically or only suggested.">Execution Mode</FieldLabel>
-              <div className="mt-1 text-lg font-semibold text-white">{humanizeIntentPolicyValue(intentPolicy.executionMode)}</div>
+              <div className="mt-1 text-sm font-semibold">{humanizeIntentPolicyValue(intentPolicy.executionMode)}</div>
             </div>
             <div>
               <FieldLabel hint="How private the input data looked to the scanner.">Data Sensitivity</FieldLabel>
@@ -161,7 +161,7 @@ export default function IntentPolicyPanel({ result }: IntentPolicyPanelProps) {
           items={intentPolicy.forbiddenTools.map(humanizeIntentPolicyValue)}
           emptyLabel="No explicit forbidden tools inferred."
         />
-        <div className="lg:col-span-2">
+        <div className="col-span-full">
           <FieldList
             title="Sanitization Rules"
             hint="Cleanups applied to the prompt before it was used."

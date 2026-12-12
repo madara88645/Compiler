@@ -50,7 +50,6 @@
     box-shadow: 0 1px 2px #1113;
 }
 .gen-toggle[aria-checked="true"] span {
-    justify-content: flex-end;
     background: var(--pc-primary);
 }
 .gen-controls {
@@ -76,18 +75,6 @@
 .st-card > .st-stack.gen-empty {
     padding: 28px;
     gap: 25px;
-}
-.gen-empty h3 {
-    font-size: 17px;
-    margin-bottom: 7px;
-    letter-spacing: -0.45px;
-}
-.gen-empty p {
-    color: var(--pc-quiet);
-}
-.gen-empty .pc-examples {
-    display: grid;
-    border-top: 1px solid var(--pc-line);
 }
 .gen .gen-guide h3 {
     font-size: 14px;

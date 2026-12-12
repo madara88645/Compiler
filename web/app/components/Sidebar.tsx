@@ -60,15 +60,16 @@ const resources: Item[] = [
     ["MCP setup", repo + "/blob/main/integrations/mcp-server/README.md", Plug],
 ];
 
-function Brand() {
+function Brand({ onClick }: { onClick?: () => void }) {
     return (
-        <Link href="/" className="pc-brand" aria-label="Prompt Compiler home">
-            <svg width="27" height="27" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-                <path d="M1 8 14 1l13 7-5.2 2.8L14 6.6 6.2 10.8 1 8Z" />
-                <path d="M1 11.7 6.2 14.5v3.9L14 22.6l13-7V21l-13 7-13-7v-9.3Z" />
-                <path d="m9.7 12.7 4.3-2.3 4.3 2.3L14 15l-4.3-2.3Z" />
-            </svg>
-            Compiler
+        <Link href="/" className="pc-brand" aria-label="Prompt Compiler home" onClick={onClick}>
+            <span
+                aria-hidden="true"
+                className="pc-monogram h-10 w-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20 shrink-0"
+            >
+                P
+            </span>
+            Prompt Compiler
         </Link>
     );
 }
@@ -167,7 +168,7 @@ export default function Sidebar() {
         <nav aria-label="Main" className="pc-nav">
             <div>
                 <div className="pc-brand-row">
-                    <Brand />
+                    <Brand onClick={mobile ? close : undefined} />
                     {mobile && (
                         <button aria-label="Close navigation" onClick={close}>
                             <X size={18} />

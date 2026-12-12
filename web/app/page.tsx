@@ -1,25 +1,32 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ContextManager from "./components/ContextManager";
-import { ArrowRight, FileText, GitCompareArrows, Layers3, FileSliders } from "lucide-react";
+import {
+    ArrowRight,
+    FileText,
+    GitCompareArrows,
+    Layers3,
+    FileSliders,
+    PencilLine,
+    TextAlignStart,
+    CircleDot,
+    GitPullRequest,
+    ListChecks,
+    Terminal,
+} from "lucide-react";
 import { toast } from "sonner";
-import { CircleDot, GitPullRequest, ListChecks, Terminal } from "lucide-react";
 import { Assistant, StudioHeader, useServerFeatures } from "./components/Studio";
+import GuideIntro from "./components/GuideIntro";
 import { blank, tokens } from "@/lib/lab/experiment";
 import { draftQuestions, starterChecks } from "@/lib/lab/advisor";
 import { handOff } from "@/lib/lab/records";
 import { LoadText } from "./lab/Setup";
-import QualityCoach from "./components/QualityCoach";
-import ReadinessBanner, { VERDICT_META } from "./components/ReadinessBanner";
-import ResultValueStrip from "./components/ResultValueStrip";
+import CompilerOutput from "./components/CompilerOutput";
+import { VERDICT_META } from "./components/ReadinessBanner";
 import SecurityAlert from "./components/SecurityAlert";
-import IntentPolicyPanel from "./components/IntentPolicyPanel";
 import OutputSkeleton from "./components/OutputSkeleton";
-import PolicyBadge from "./components/PolicyBadge";
-import CopyButton from "./components/CopyButton";
-import DownloadButton from "./components/DownloadButton";
 import { useCompiler } from "./hooks/useCompiler";
 import { combineInput, sensitiveDraft, splitRedacted } from "@/lib/privacy";
 import { useContextManager } from "./hooks/useContextManager";
@@ -28,8 +35,6 @@ import { describeRequestError } from "../config";
 import type { CompileMode, ReadinessVerdict } from "../lib/api/types";
 import { getCompileTabContent } from "../lib/compileTabContent";
 
-type OutputTab = "intent" | "system" | "user" | "plan" | "expanded" | "json" | "quality";
-
 const READINESS_LEGEND: { verdict: ReadinessVerdict; label: string }[] = [
     { verdict: "ready", label: "Ready" },
     { verdict: "clarify", label: "Clarify" },
@@ -37,61 +42,30 @@ const READINESS_LEGEND: { verdict: ReadinessVerdict; label: string }[] = [
     { verdict: "noise", label: "Not a task" },
 ];
 
-function TabButton({
-    tabKey,
-    label,
-    hint,
-    isActive,
-    primary,
-    onSelect,
-}: {
-    tabKey: OutputTab;
-    label: string;
-    hint: string;
-    isActive: boolean;
-    primary: boolean;
-    onSelect: (key: OutputTab) => void;
-}) {
-    const [showTip, setShowTip] = useState(false);
-    const tipId = useId();
-
+function InputGuide({ section, hasPrompt }: { section: number; hasPrompt: boolean }) {
+    const [title, help] = [
+        hasPrompt
+            ? [
+                  "Check your request",
+                  "Compile to review the prompt, or compare the effect of context and skills in Agent Lab.",
+              ]
+            : [
+                  "Start with a task",
+                  "Describe the result you want. Add context for facts and a skill for steps the agent should follow.",
+              ],
+        [
+            "Add the facts",
+            "Include details the agent can’t infer, like a deadline or the file it should leave alone.",
+        ],
+        [
+            "Define a repeatable step",
+            "Give the agent a method it can reuse. For example, flag missing dates instead of guessing.",
+        ],
+    ][section];
     return (
-        <span className="relative inline-flex">
-            <button
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={`tabpanel-${tabKey}`}
-                aria-describedby={showTip ? tipId : undefined}
-                id={`tab-${tabKey}`}
-                onClick={() => onSelect(tabKey)}
-                onMouseEnter={() => setShowTip(true)}
-                onMouseLeave={() => setShowTip(false)}
-                onFocus={() => setShowTip(true)}
-                onBlur={() => setShowTip(false)}
-                className={`relative whitespace-nowrap rounded-t-lg px-3 py-2 text-[13px] font-medium transition-all focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-4 ${
-                    isActive
-                        ? "text-white bg-white/10 border-t border-x border-white/10"
-                        : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
-                }`}
-            >
-                <span>{label}</span>
-                {primary && (
-                    <span className="ml-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 align-middle text-[9px] font-mono uppercase tracking-wider text-emerald-300">
-                        Use this
-                    </span>
-                )}
-            </button>
-            {showTip && (
-                <span
-                    id={tipId}
-                    role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 w-64 -translate-x-1/2 rounded-md border border-neutral-700 bg-neutral-900 p-2.5 text-left text-xs font-normal leading-snug text-neutral-300 shadow-xl animate-fade-in"
-                >
-                    {hint}
-                </span>
-            )}
-        </span>
+        <GuideIntro kind="compiler" active={section} title={title}>
+            {help}
+        </GuideIntro>
     );
 }
 
@@ -129,7 +103,6 @@ export default function Home() {
     const [section, setSection] = useState(0);
     const [submitted, setSubmitted] = useState<{ text: string; attached: boolean }>();
     const { enabled: available, compiler: cloudCompiler } = useServerFeatures();
-    const [activeTab, setActiveTab] = useState<OutputTab>("user");
     const [conservativeMode, setConservativeMode] = useState(true);
     const [heuristicsOnly, setHeuristicsOnly] = useState(false);
 
@@ -348,11 +321,14 @@ export default function Home() {
                 <div className="pc-compiler-grid">
                     <section className="st-card pc-input">
                         <div className="st-card-head">
-                            <h2>Input</h2>
+                            <h2>
+                                <PencilLine />
+                                Input
+                            </h2>
                             <span className="st-count">~{tokens(combined)} tokens</span>
                         </div>
                         <div className="st-stack">
-                            <div className="lab-tabs">
+                            <div className="lab-tabs input-tabs">
                                 {[
                                     { name: "Prompt", Icon: FileText },
                                     { name: "Context", Icon: Layers3 },
@@ -371,7 +347,7 @@ export default function Home() {
                                     </button>
                                 ))}
                             </div>
-                            <div hidden={section === 0}>
+                            <div className="pc-entry" hidden={section === 0}>
                                 <label className="st-field">
                                     {section === 1 ? "Project context" : "Skill instructions"}
                                     <textarea
@@ -395,7 +371,7 @@ export default function Home() {
                                     Included when you compile. Sent separately to Agent Lab for comparison.
                                 </p>
                             </div>
-                            <div hidden={section !== 0} className="relative">
+                            <div hidden={section !== 0} className="pc-entry relative">
                                 <label htmlFor="prompt-input" className="sr-only" id="prompt-input-label">
                                     Describe what you want compiled
                                 </label>
@@ -579,9 +555,12 @@ export default function Home() {
                     </section>
                     <section className="st-card pc-output">
                         <div className="st-card-head">
-                            <h2>Output</h2>
+                            <h2>
+                                <TextAlignStart />
+                                Output
+                            </h2>
                             <span className="st-count" role="status">
-                                {status}
+                                {result && submitted && !fresh ? "Input changed · previous output" : status}
                             </span>
                         </div>
                         {/* ── Compiler Output View ── */}
@@ -590,313 +569,17 @@ export default function Home() {
                         ) : loading ? (
                             <OutputSkeleton />
                         ) : result ? (
-                            <>
-                                {result?.readiness && <ReadinessBanner report={result.readiness} />}
-                                <ResultValueStrip result={result} />
-                                <div className="flex items-center justify-end px-4 pt-3">
-                                    <button
-                                        type="button"
-                                        onClick={handleBenchmarkThisPrompt}
-                                        className="group inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:border-purple-400/30 hover:bg-purple-500/5 hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/50"
-                                        aria-label="Benchmark this prompt — raw vs compiled"
-                                    >
-                                        Benchmark this prompt — raw vs compiled
-                                        <span
-                                            aria-hidden="true"
-                                            className="transition-transform group-hover:translate-x-0.5"
-                                        >
-                                            {"->"}
-                                        </span>
-                                    </button>
-                                </div>
-                                {/* Tabs + policy verdict */}
-                                <div className="animate-fade-in flex items-center gap-3 border-b border-white/5 px-4 pt-4 pb-1">
-                                    <div className="relative flex min-w-0 flex-1">
-                                        <div
-                                            role="tablist"
-                                            aria-label="Output views"
-                                            className="custom-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto scroll-smooth sm:pr-6 lg:pr-0"
-                                        >
-                                            {(
-                                                [
-                                                    {
-                                                        key: "user",
-                                                        label: "User Prompt",
-                                                        hint: "The prompt to copy and send to your model. Most users want this tab.",
-                                                        primary: true,
-                                                    },
-                                                    {
-                                                        key: "system",
-                                                        label: "System Prompt",
-                                                        hint: "Role and behavior rules for the model — paste this into a system message.",
-                                                        primary: false,
-                                                    },
-                                                    {
-                                                        key: "plan",
-                                                        label: "Execution Plan",
-                                                        hint: "Step-by-step plan the compiler suggests for carrying out the request.",
-                                                        primary: false,
-                                                    },
-                                                    {
-                                                        key: "expanded",
-                                                        label: "Long-form",
-                                                        hint: "Verbose, fully expanded version of the prompt with all context inlined.",
-                                                        primary: false,
-                                                    },
-                                                    {
-                                                        key: "intent",
-                                                        label: "Intent",
-                                                        hint: "Detected intent and safety policy for this request.",
-                                                        primary: false,
-                                                    },
-                                                    {
-                                                        key: "json",
-                                                        label: "JSON",
-                                                        hint: "Raw machine-readable compile output — useful for piping into other tools.",
-                                                        primary: false,
-                                                    },
-                                                    {
-                                                        key: "quality",
-                                                        label: "Quality Scores",
-                                                        hint: "Quality, clarity, and safety scores the compiler assigned to the result.",
-                                                        primary: false,
-                                                    },
-                                                ] satisfies ReadonlyArray<{
-                                                    key: OutputTab;
-                                                    label: string;
-                                                    hint: string;
-                                                    primary: boolean;
-                                                }>
-                                            ).map(({ key, label, hint, primary }) => (
-                                                <TabButton
-                                                    key={key}
-                                                    tabKey={key}
-                                                    label={label}
-                                                    hint={hint}
-                                                    isActive={activeTab === key}
-                                                    primary={primary}
-                                                    onSelect={setActiveTab}
-                                                />
-                                            ))}
-                                        </div>
-                                        <div
-                                            aria-hidden="true"
-                                            className="pointer-events-none absolute inset-y-0 right-0 hidden items-center pr-1 sm:flex lg:hidden"
-                                        >
-                                            <div className="h-full w-8 bg-gradient-to-l from-black/60 to-transparent" />
-                                            <span className="ml-[-14px] rounded-full border border-white/10 bg-black/60 px-1.5 text-[11px] leading-none text-zinc-300 backdrop-blur-sm">
-                                                ›
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={handleBuildAgentPack}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition-colors hover:bg-cyan-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
-                                        title="Send this compiled prompt to Agent Packs to generate repo-ready files"
-                                        aria-label="Build agent pack from this compiled prompt"
-                                    >
-                                        Build agent pack from this
-                                    </button>
-                                    <PolicyBadge result={result} />
-                                </div>
-
-                                {/* Content — one stable tabpanel per tab, hidden when inactive */}
-
-                                {/* intent panel */}
-                                <div
-                                    role="tabpanel"
-                                    id="tabpanel-intent"
-                                    aria-labelledby="tab-intent"
-                                    hidden={activeTab !== "intent"}
-                                    className="flex-1 min-h-0 p-0 overflow-hidden relative group bg-black/20"
-                                >
-                                    {activeTab === "intent" && (
-                                        <div className="absolute inset-0 bg-transparent z-20 animate-fade-in">
-                                            <IntentPolicyPanel result={result} />
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* text-content panels: system, user, plan, expanded */}
-                                {(["system", "user", "plan", "expanded"] as const).map((tab) => (
-                                    <div
-                                        key={tab}
-                                        role="tabpanel"
-                                        id={`tabpanel-${tab}`}
-                                        aria-labelledby={`tab-${tab}`}
-                                        hidden={activeTab !== tab}
-                                        className="flex-1 min-h-0 p-0 overflow-hidden relative group bg-black/20"
-                                    >
-                                        {activeTab === tab && (
-                                            <>
-                                                {/* CRITIC & STRATEGIST UI OVERLAY (Top Right) */}
-                                                <div className="absolute top-4 right-6 z-10 flex gap-2">
-                                                    {/* Context sources badge */}
-                                                    {sources.length > 0 && (
-                                                        <div
-                                                            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md"
-                                                            title={sources.map((s) => s.path).join(", ")}
-                                                        >
-                                                            <div className="text-[10px]">🔎</div>
-                                                            <span className="text-[10px] text-indigo-200 font-medium">
-                                                                {sources.length}{" "}
-                                                                {sources.length === 1 ? "source" : "sources"}{" "}
-                                                                retrieved
-                                                            </span>
-                                                        </div>
-                                                    )}
-
-                                                    {/* Quality check badge */}
-                                                    {result.critique && (
-                                                        <div
-                                                            tabIndex={0}
-                                                            className={`flex items-center gap-1.5 px-2 py-1 rounded-md border backdrop-blur-md cursor-help group/critic relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                                                                result.critique.verdict === "REJECT"
-                                                                    ? "bg-red-500/10 border-red-500/30"
-                                                                    : "bg-green-500/10 border-green-500/30"
-                                                            }`}
-                                                        >
-                                                            <div
-                                                                className={`w-1.5 h-1.5 rounded-full ${result.critique.verdict === "REJECT" ? "bg-red-400" : "bg-green-400"}`}
-                                                            />
-                                                            <span
-                                                                className={`text-[10px] font-medium ${result.critique.verdict === "REJECT" ? "text-red-200" : "text-green-200"}`}
-                                                            >
-                                                                Quality check: {result.critique.score}/100
-                                                            </span>
-
-                                                            {/* Hover Popup */}
-                                                            <div className="absolute top-8 right-0 w-64 bg-zinc-900 border border-white/10 rounded-xl p-3 shadow-2xl opacity-0 invisible group-hover/critic:opacity-100 group-hover/critic:visible group-focus-visible/critic:opacity-100 group-focus-visible/critic:visible transition-all z-50">
-                                                                <div className="flex justify-between items-center mb-2">
-                                                                    <span className="text-xs font-bold text-zinc-300">
-                                                                        Quality check
-                                                                    </span>
-                                                                    <span
-                                                                        className={`text-[10px] px-1.5 py-0.5 rounded ${result.critique.verdict === "REJECT" ? "bg-red-900 text-red-300" : "bg-green-900 text-green-300"}`}
-                                                                    >
-                                                                        {result.critique.verdict}
-                                                                    </span>
-                                                                </div>
-                                                                <p className="text-[10px] text-zinc-400 mb-2 leading-relaxed">
-                                                                    {result.critique.feedback}
-                                                                </p>
-                                                                {result.critique.issues.length > 0 && (
-                                                                    <div className="space-y-1">
-                                                                        {result.critique.issues.map(
-                                                                            (issue, i) => (
-                                                                                <div
-                                                                                    key={i}
-                                                                                    className="text-[9px] bg-black/20 p-1.5 rounded border border-white/5 text-zinc-400"
-                                                                                >
-                                                                                    <span className="text-red-400 font-semibold">
-                                                                                        [{issue.type}]
-                                                                                    </span>{" "}
-                                                                                    {issue.description}
-                                                                                </div>
-                                                                            ),
-                                                                        )}
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <label
-                                                    htmlFor="compiled-output"
-                                                    className="sr-only"
-                                                    id="compiled-output-label"
-                                                >
-                                                    Compiled prompt output
-                                                </label>
-                                                <textarea
-                                                    id="compiled-output"
-                                                    aria-labelledby="compiled-output-label"
-                                                    className="animate-fade-in w-full h-full overflow-y-auto bg-transparent p-6 pb-24 font-mono text-sm text-zinc-300 resize-none focus:outline-none leading-relaxed selection:bg-blue-500/30"
-                                                    readOnly
-                                                    value={getCompileTabContent(result, tab)}
-                                                />
-
-                                                <div className="absolute bottom-6 right-6 z-20 flex items-center gap-2">
-                                                    <DownloadButton
-                                                        content={getCompileTabContent(result, tab)}
-                                                        filename={`${tab}-prompt.md`}
-                                                        mimeType="text/markdown"
-                                                        label="Download as Markdown"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleSendToOptimizer(
-                                                                getCompileTabContent(result, tab),
-                                                            )
-                                                        }
-                                                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-3 text-xs font-semibold text-emerald-200 shadow-lg transition-all hover:scale-105 hover:bg-emerald-500/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                                                        title="Send this tab's content to the Token Optimizer"
-                                                        aria-label="Send to Optimizer"
-                                                    >
-                                                        Send to Optimizer
-                                                    </button>
-                                                    <CopyButton text={getCompileTabContent(result, tab)} />
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                ))}
-
-                                {/* json panel */}
-                                <div
-                                    role="tabpanel"
-                                    id="tabpanel-json"
-                                    aria-labelledby="tab-json"
-                                    hidden={activeTab !== "json"}
-                                    className="flex-1 min-h-0 p-0 overflow-hidden relative group bg-black/20"
-                                >
-                                    {activeTab === "json" && (
-                                        <>
-                                            <div className="absolute inset-0 bg-transparent z-20 overflow-auto p-6 animate-fade-in">
-                                                <pre className="bg-black/30 p-4 rounded-xl border border-white/5 text-xs font-mono text-zinc-300 overflow-auto h-full shadow-inner">
-                                                    {JSON.stringify(result, null, 2)}
-                                                </pre>
-                                            </div>
-                                            <div className="absolute bottom-6 right-6 flex items-center gap-2">
-                                                <DownloadButton
-                                                    content={JSON.stringify(result, null, 2)}
-                                                    filename="compile-result.json"
-                                                    mimeType="application/json"
-                                                    label="Download as JSON"
-                                                />
-                                                <CopyButton text={JSON.stringify(result, null, 2)} />
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
-
-                                {/* quality panel */}
-                                <div
-                                    role="tabpanel"
-                                    id="tabpanel-quality"
-                                    aria-labelledby="tab-quality"
-                                    hidden={activeTab !== "quality"}
-                                    className="flex-1 min-h-0 p-0 overflow-hidden relative group bg-black/20"
-                                >
-                                    {activeTab === "quality" && (
-                                        <div className="absolute inset-0 bg-transparent z-20 animate-fade-in">
-                                            <QualityCoach prompt={prompt} />
-                                        </div>
-                                    )}
-                                </div>
-                            </>
+                            <CompilerOutput
+                                result={result}
+                                prompt={prompt}
+                                allowModel={cloudCompiler === true && !heuristicsOnly}
+                                benchmark={handleBenchmarkThisPrompt}
+                                buildPack={handleBuildAgentPack}
+                                optimize={handleSendToOptimizer}
+                            />
                         ) : (
                             <div className="pc-empty">
-                                <div>
-                                    <h3>Start with a task</h3>
-                                    <p>
-                                        Describe the outcome you want, or open an example to see how the
-                                        compiler structures a request.
-                                    </p>
-                                </div>
+                                <InputGuide section={section} hasPrompt={!!prompt.trim()} />
                                 <div className="pc-examples">
                                     {!prompt.trim() &&
                                         !contextText.trim() &&
@@ -956,11 +639,14 @@ export default function Home() {
                                     </button>
                                 </div>
                                 <div>
-                                    <h3 style={{ fontSize: 14, letterSpacing: "-.2px" }}>Readiness checks</h3>
+                                    <h3>Readiness checks</h3>
                                     <ul>
                                         {READINESS_LEGEND.map(({ verdict, label }) => (
                                             <li key={verdict}>
-                                                <strong>{label}</strong>
+                                                <strong>
+                                                    <i aria-hidden className={VERDICT_META[verdict].dot} />
+                                                    {label}
+                                                </strong>
                                                 <span>{VERDICT_META[verdict].meaning}</span>
                                             </li>
                                         ))}

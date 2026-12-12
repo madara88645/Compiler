@@ -12,6 +12,7 @@ import { handOff } from "@/lib/lab/records";
 import { blank } from "@/lib/lab/experiment";
 import { counterFor, optimizeInBrowser, sharedPrefix, type Changes } from "@/lib/optimization";
 import DiffViewer from "../components/DiffViewer";
+import GuideIntro from "../components/GuideIntro";
 import { BENCHMARK_MODELS, DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
 
 type OptimizeResponse = {
@@ -726,13 +727,10 @@ export default function OptimizerPage() {
                             </div>
                         ) : (
                             <div className="st-stack gen-empty">
-                                <div>
-                                    <h3>Compare the input and result</h3>
-                                    <p>
-                                        The report shows which lines changed, how the budget was affected and
-                                        whether reuse covers the cost of rewriting.
-                                    </p>
-                                </div>
+                                <GuideIntro kind="optimizer" title="Compare the input and result">
+                                    See which lines changed, how many tokens you saved and when reuse covers
+                                    the cost of rewriting.
+                                </GuideIntro>
                                 <div className="gen-guide">
                                     <h3>What to check</h3>
                                     <dl>

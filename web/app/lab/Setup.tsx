@@ -142,7 +142,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
             </div>
             <fieldset className="st-stack" disabled={pending}>
                 <div>
-                    <div className="lab-tabs">
+                    <div className="lab-tabs input-tabs">
                         {fields.map(({ name, icon: Icon }, i) => (
                             <button key={name} aria-pressed={tab === i} onClick={() => setTab(i)}>
                                 <Icon />

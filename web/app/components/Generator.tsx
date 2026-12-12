@@ -23,6 +23,7 @@ import { PROFILES, STARTERS, type Draft, type DraftKind } from "@/lib/authoring"
 import { withTimeout } from "@/lib/promise/withTimeout";
 import WorkflowPreview from "./WorkflowPreview";
 import GenerationEngine from "./GenerationEngine";
+import GuideIntro from "./GuideIntro";
 import { DEFAULT_AUTHOR_MODEL } from "../benchmark/modelCatalog";
 import { useContextManager } from "../hooks/useContextManager";
 import { StudioHeader, useAvailability } from "./Studio";
@@ -80,14 +81,11 @@ function BriefGuide({ kind, load }: { kind: DraftKind; load: (value: string) => 
     const agent = kind === "agent";
     return (
         <div className="st-stack gen-empty">
-            <div>
-                <h3>Start with a specific task</h3>
-                <p>
-                    {agent
-                        ? "Describe the result you want the agent to return and what it may change."
-                        : "Choose a repeatable procedure. Describe what should trigger it and when it should stay out of the way."}
-                </p>
-            </div>
+            <GuideIntro kind={kind} title="Start with a specific task">
+                {agent
+                    ? "Describe the result the agent should return and what it may change."
+                    : "Describe the steps to repeat, when to use them and when to skip them."}
+            </GuideIntro>
             <div className="pc-examples">
                 {STARTERS.map(({ task, label }, i) => {
                     const Icon = [GitBranch, FileCode2, ClipboardList][i];

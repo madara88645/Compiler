@@ -25,6 +25,18 @@ describe("Sidebar", () => {
         mockUsePathname.mockReturnValue("/");
     });
 
+    test("keeps the original P on both desktop and mobile home links", () => {
+        render(<Sidebar />);
+        const brands = screen.getAllByRole("link", { name: "Prompt Compiler home" });
+        expect(brands).toHaveLength(2);
+        for (const link of brands) {
+            expect(link).toHaveAttribute("href", "/");
+            const mark = link.querySelector("[aria-hidden=true]");
+            expect(mark).toHaveTextContent(/^P$/);
+            expect(mark).toHaveClass("from-blue-600", "to-indigo-600", "text-white");
+        }
+    });
+
     test("keeps prompt tools, repo checks, and external links available on prompt routes", () => {
         render(<Sidebar />);
 

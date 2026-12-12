@@ -4,8 +4,16 @@
 
 @import "./theme.css";
 @import "./shell.css";
+@import "./motion.css";
 @import "@fontsource-variable/inter";
 
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/IBMPlexSans-700.woff2") format("woff2");
+}
 @font-face {
     font-family: "IBM Plex Mono";
     font-style: normal;
@@ -39,17 +47,6 @@ body {
     scrollbar-width: thin;
     scrollbar-color: var(--pc-border) transparent;
 }
-.animate-fade-in,
-.animate-slide-in,
-.animate-slide-in-down,
-.animate-scale-in {
-    animation: appear 0.13s ease-out;
-}
-@keyframes appear {
-    from {
-        opacity: 0;
-    }
-}
 .skeleton {
     background: var(--pc-hover);
     border-radius: 4px;
@@ -77,7 +74,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
-    ::after {
+    ::after,
+    ::backdrop {
+        animation-delay: 0ms !important;
+        transition-delay: 0ms !important;
         animation-duration: 0.001ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
