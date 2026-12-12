@@ -31,11 +31,12 @@ You do **not** need to commit `.env`. It is gitignored and only needed for local
 
 | Variable | Required for | Default / Notes |
 |---|---|---|
-| `OPENROUTER_API_KEY` | LLM compile, optimize, benchmark | No default — must be set for cloud LLM paths |
+| `OPENROUTER_API_KEY` | Default OpenRouter compiler and legacy routes | Leave unset for Rules |
 | `OPENROUTER_BASE_URL` | LLM provider URL | `https://openrouter.ai/api/v1` |
 | `OPENROUTER_MODEL` | Default cloud model slug | `openai/gpt-oss-20b` |
-| `PROMPTC_LAB_ENABLED` | Optional live trials, assistant and web benchmarks | `false` by default. Requires a server-side provider key |
-| `BENCHMARK_DAILY_RUN_LIMIT` | Shared, per-process UTC limit | `10000` by default. One request unit per trial, assistant response or authenticated benchmark. Three per web comparison |
+| `PROMPTC_LAB_ENABLED` | Shared live model catalog | `false` by default. Enable only on a trusted server |
+| `PROMPTC_PROVIDERS` | Allowlisted server providers | Defaults to `openrouter`. Each provider has its own model list and credentials. See [AI connections](docs/connections.md) |
+| `BENCHMARK_DAILY_RUN_LIMIT` | Shared, per-process UTC limit | `10000` by default. One request unit per trial, assistant response or authenticated benchmark. Three per web comparison, four with the order check |
 | `INTERNAL_API_URL` | Next.js server proxy | Preferred over `NEXT_PUBLIC_API_URL`. Only needed when the API runs elsewhere |
 | `LLM_GENERATOR_TIMEOUT` | Agent/swarm/skill generation deadline | `90` seconds; valid range `1..120`. Separate from the compiler's `LLM_TIMEOUT`; generator proxies allow 150 seconds |
 | `PROMPT_COMPILER_MODE` | Compiler aggressiveness | `conservative` (default) or `default` |
@@ -63,8 +64,8 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8080
 ### Auth / API key notes
 
 - Public app routes are intended to work **without** asking visitors for a Prompt Compiler API key.
-- Cloud-backed features may still need a server-side provider credential such as `OPENROUTER_API_KEY`, but that stays on the server and is never typed by end users.
-- OpenRouter is the **only** supported cloud provider for this repo. Do not reintroduce Groq or OpenAI fallbacks into public product flows, defaults, or docs.
+- Keep shared provider keys on the API server. Only `promptc studio` supports personal session keys and ChatGPT plan sign-in over the private loopback bridge. Never expose the bridge through public servers or tunnels.
+- Use the catalog in `app/llm/connections.py` and the request transports in `app/llm/inference.py`. OpenRouter remains the legacy default. Explicit model requests must use the requested account, provider and model. Never retry a billable request on another connection.
 - `x-api-key`, `PROMPTC_SERVER_API_KEY`, and similar custom backend keys are legacy/internal mechanisms and should not be introduced into public web flows.
 - In tests, authentication is **automatically bypassed** by `conftest.py` unless the test is marked `@pytest.mark.auth_required`.
 
@@ -72,7 +73,7 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8080
 
 The codebase is designed so that offline heuristics in `app/heuristics/` run without any LLM key. Set `PROMPT_COMPILER_MODE=conservative` and simply omit `OPENROUTER_API_KEY`; the compiler falls back to local heuristics for most operations. Test files under `tests/` do the same — no live LLM calls are made.
 
-WorkerClient currently uses fixed output ceilings of 4,000 tokens for agents and 3,000 for skills. The previously documented `LLM_AGENT_MAX_TOKENS` and `LLM_SKILL_MAX_TOKENS` variables are not read by this client. For slow generation, configure `LLM_GENERATOR_TIMEOUT`; changing a time limit does not raise the output-token ceiling. Generation runs off the API event loop, and the provider HTTP timeout matches the operation deadline with SDK retries disabled.
+For providers supporting an output-token limit, WorkerClient currently requests up to 4,000 tokens for agents and 3,000 for skills. ChatGPT plan requests use streaming without a requested token cap. The previously documented `LLM_AGENT_MAX_TOKENS` and `LLM_SKILL_MAX_TOKENS` variables are not read by this client. For slow generation, configure `LLM_GENERATOR_TIMEOUT`; changing a time limit does not raise the output-token ceiling. Generation runs off the API event loop, and the provider HTTP timeout matches the operation deadline with SDK retries disabled.
 
 Swarm reasoning and truncation runbook: the verified OpenRouter `openai/gpt-oss-20b` family receives `reasoning_effort=low` only for swarm requests; do not forward that parameter unconditionally to unknown model families. Completion metadata should be inspected without logging prompts or secrets (`finish_reason`, prompt/completion/total tokens, and reasoning tokens when supplied). Agent and skill generation reject provider responses ending with `finish_reason=length` so partial output cannot be presented as a successful export. References: [GPT-OSS-20B](https://openrouter.ai/openai/gpt-oss-20b), [OpenRouter reasoning tokens](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens), and [chat completion API](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion).
 

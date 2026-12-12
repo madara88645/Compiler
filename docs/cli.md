@@ -9,6 +9,19 @@ promptc --version
 
 ## Top-level commands
 
+### `studio`
+
+Start a personal web app and API on this computer from a source checkout. Install the Python package from that checkout and build `web` first. The published command-line package alone does not contain the web app.
+
+```sh
+python -m pip install -e .
+npm --prefix web ci
+npm --prefix web run build
+promptc studio --port 3000
+```
+
+Visit [AI connections](http://127.0.0.1:3000/connections) on the same computer. Use `127.0.0.1` and the port printed by the launcher. Press Ctrl+C to stop both processes and drop session keys. [Setup, privacy and ChatGPT sign-in](connections.md)
+
 ### `version`
 
 Print the installed package version.
