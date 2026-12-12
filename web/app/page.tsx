@@ -70,7 +70,15 @@ function InputGuide({ section, hasPrompt }: { section: number; hasPrompt: boolea
     );
 }
 
-function CompilerErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+function CompilerErrorState({
+    error,
+    onRetry,
+    usedModel,
+}: {
+    error: unknown;
+    onRetry?: () => void;
+    usedModel: boolean;
+}) {
     return (
         <div className="flex-1 flex items-center justify-center p-10 text-center" role="alert">
             <div className="max-w-md rounded-lg border border-red-500/20 bg-red-500/10 p-6 shadow-xl shadow-red-950/10">
@@ -80,16 +88,20 @@ function CompilerErrorState({ error, onRetry }: { error: unknown; onRetry: () =>
                 <h3 className="text-base font-semibold text-white">Compile failed</h3>
                 <p className="mt-2 text-sm leading-relaxed text-red-100/80">{describeRequestError(error)}</p>
                 <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-                    Your prompt is safe in the editor. Try again — if it keeps failing, your connection or the
-                    compiler service may be down.
+                    {onRetry
+                        ? "Your draft is still in the editor."
+                        : "Input or settings changed. Review them and choose Compile Prompt to send a new request."}
+                    {usedModel && " The previous request may already have used credits."}
                 </p>
-                <button
-                    type="button"
-                    onClick={onRetry}
-                    className="mt-5 rounded-lg border border-red-400/30 bg-red-500/20 px-4 py-2 text-sm font-medium text-red-50 transition-colors hover:bg-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                >
-                    Retry compile
-                </button>
+                {onRetry && (
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className="mt-5 rounded-lg border border-red-400/30 bg-red-500/20 px-4 py-2 text-sm font-medium text-red-50 transition-colors hover:bg-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                    >
+                        Retry compile
+                    </button>
+                )}
             </div>
         </div>
     );
@@ -102,7 +114,12 @@ export default function Home() {
     const [contextText, setContextText] = useState("");
     const [skill, setSkill] = useState("");
     const [section, setSection] = useState(0);
-    const [submitted, setSubmitted] = useState<{ text: string; attached: boolean }>();
+    const [submitted, setSubmitted] = useState<{
+        text: string;
+        attached: boolean;
+        mode: CompileMode;
+        engine: string | null;
+    }>();
     const { enabled: available, compiler: serverCompiler, models } = useServerFeatures();
     const [selectedModel, chooseModel] = useState("");
     const model = selectedModel || undefined;
@@ -158,9 +175,13 @@ export default function Home() {
     const activeMode: CompileMode = conservativeMode ? "conservative" : "default";
     const useLlm = !heuristicsOnly && cloudCompiler === true;
 
+    // A retry replays the original request. Do not offer it for a different engine or draft.
+    const engine = useLlm ? (model ?? "openrouter-default") : null;
     const combined = combineInput(prompt, contextText, skill);
     const sources = result?.ir_v2?.metadata?.context_snippets ?? result?.ir?.metadata?.context_snippets ?? [];
     const fresh = submitted?.text === combined && submitted.attached === contextAttached;
+    const sameRequest = fresh && submitted.mode === activeMode && submitted.engine === engine;
+    const retryCurrent = sameRequest ? () => void retry() : undefined;
     const openLab = () => {
         if (!prompt.trim()) {
             router.push("/lab");
@@ -190,14 +211,14 @@ export default function Home() {
             toast.error("Keep the prompt, context and skill under 20,001 characters.");
             return;
         }
-        setSubmitted({ text: combined, attached: contextAttached });
+        setSubmitted({ text: combined, attached: contextAttached, mode: activeMode, engine });
         await runCompile(combined, activeMode, useLlm, contextAttached);
     };
 
     const handleSecurityDecision = async () => {
-        if (!fresh || !redactedText.trim()) {
+        if (!sameRequest || !redactedText.trim()) {
             cancelSecurityReview();
-            toast.error("The input has changed or cannot be redacted. Review it before compiling.");
+            toast.error("Review the input and settings before compiling the redacted text.");
             return;
         }
         const clean = splitRedacted(redactedText, !!contextText.trim(), !!skill.trim());
@@ -205,7 +226,7 @@ export default function Home() {
         setContextText(clean.context);
         setSkill(clean.skill);
         setSection(0);
-        setSubmitted({ text: redactedText, attached: contextAttached });
+        setSubmitted({ text: redactedText, attached: contextAttached, mode: activeMode, engine });
         await resolveSecurityDecision(activeMode, useLlm, contextAttached);
     };
 
@@ -235,7 +256,7 @@ export default function Home() {
         requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("#prompt-input")?.focus());
         if (autoCompile) {
             // The demonstration never sends context or invokes a model.
-            setSubmitted({ text, attached: false });
+            setSubmitted({ text, attached: false, mode: activeMode, engine: null });
             void runCompile(text, activeMode, false, false);
         }
     };
@@ -447,34 +468,23 @@ export default function Home() {
                                     onClick={() => setHeuristicsOnly((prev) => !prev)}
                                     role="switch"
                                     aria-checked={heuristicsOnly}
-                                    aria-label={
-                                        heuristicsOnly
-                                            ? "Heuristics-only engine ON"
-                                            : "Heuristics-only engine OFF"
-                                    }
-                                    title={
-                                        heuristicsOnly
-                                            ? "Heuristics only: deterministic server-side engine, no LLM call"
-                                            : cloudCompiler === false
-                                              ? "The server is using deterministic rules."
-                                              : "Use the selected AI connection"
-                                    }
+                                    aria-label="Rules only"
+                                    aria-describedby="compiler-engine-note"
+                                    title="Use server rules without sending the brief to a model"
                                 >
                                     <span aria-hidden="true" />
                                     <span className="flex flex-col items-start leading-none">
-                                        <span>
+                                        <span>Rules only</span>
+                                        <span id="compiler-engine-note" className="mt-1">
                                             {heuristicsOnly
-                                                ? "No-LLM"
-                                                : cloudCompiler === false
-                                                  ? "Rules"
-                                                  : "Automatic"}
-                                        </span>
-                                        <span className="mt-1 text-[10px] font-normal opacity-75">
-                                            {heuristicsOnly
-                                                ? "Heuristics only (no LLM)"
-                                                : cloudCompiler === false
-                                                  ? "Server rules · AI off"
-                                                  : "LLM-backed engine"}
+                                                ? "No model call"
+                                                : model
+                                                  ? "Using selected model"
+                                                  : serverCompiler
+                                                    ? "OpenRouter · may use credits"
+                                                    : available
+                                                      ? "No model selected"
+                                                      : "No model connected"}
                                         </span>
                                     </span>
                                 </button>
@@ -559,12 +569,12 @@ export default function Home() {
                                 </button>
                             </div>
 
-                            {!!lastError && !loading && (
+                            {!!lastError && !loading && retryCurrent && (
                                 <button
                                     type="button"
                                     aria-label="Retry compile"
                                     className="st-btn"
-                                    onClick={() => void retry()}
+                                    onClick={retryCurrent}
                                 >
                                     Retry
                                 </button>
@@ -597,7 +607,11 @@ export default function Home() {
                         </div>
                         {/* ── Compiler Output View ── */}
                         {!!lastError && !loading ? (
-                            <CompilerErrorState error={lastError} onRetry={() => void retry()} />
+                            <CompilerErrorState
+                                error={lastError}
+                                onRetry={retryCurrent}
+                                usedModel={!!submitted?.engine}
+                            />
                         ) : loading ? (
                             <OutputSkeleton />
                         ) : result ? (

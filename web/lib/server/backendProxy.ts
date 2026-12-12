@@ -101,13 +101,12 @@ export function resolveBackendApiBase(): string {
   return process.env.INTERNAL_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || DEFAULT_BACKEND_API_BASE;
 }
 
-// Older compiler clients rely on retries when the backend wakes up. A model
-// selected by the user may already have used credits when a response is lost.
-export async function compilerProxyOptions(request: Request): Promise<ProxyOptions> {
+// Both routes can invoke OpenRouter when the client omits the engine flags.
+// Only replay requests that explicitly opt out of inference for this route.
+export async function compilerProxyOptions(request: Request, route: "compile" | "validate"): Promise<ProxyOptions> {
   const body = await request.clone().json().catch(() => null);
-  return body?.model
-    ? { retryNetworkErrors: false, upstreamTimeoutMs: 45_000 }
-    : { retryNetworkErrors: true };
+  if (body?.model) return { retryNetworkErrors: false, upstreamTimeoutMs: 45_000 };
+  return { retryNetworkErrors: route === "compile" ? body?.v2 === false : body?.offline_only === true };
 }
 
 export async function proxyBackendRequest(

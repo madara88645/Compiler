@@ -163,7 +163,7 @@ describe("Next backend proxy route wiring", () => {
         await expect(response.json()).resolves.toEqual({ score: 82 });
     });
 
-    it("retries compile requests after a transient backend connection failure", async () => {
+    it("retries rules-only requests after a transient backend connection failure", async () => {
         const fetchMock = vi
             .spyOn(globalThis, "fetch")
             .mockRejectedValueOnce(new Error("fetch failed"))
@@ -178,7 +178,7 @@ describe("Next backend proxy route wiring", () => {
             new Request("http://localhost:3000/compile", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: "summarize this" }),
+                body: JSON.stringify({ text: "summarize this", v2: false }),
             }),
         );
 
@@ -235,14 +235,23 @@ describe("Next backend proxy route wiring", () => {
         },
     );
 
-    it.each([["compile", compileRoute], ["validate", validateRoute]] as const)(
-        "does not replay a %s request for a connected model after network failure",
-        async (path, handler) => {
+    it.each([
+        ["compile", compileRoute, { model: "openai::model-a" }],
+        ["validate", validateRoute, { model: "openai::model-a" }],
+        ["compile", compileRoute, { v2: true }],
+        ["validate", validateRoute, { offline_only: false }],
+        ["compile", compileRoute, {}],
+        ["validate", validateRoute, {}],
+        ["compile", compileRoute, { offline_only: true }],
+        ["validate", validateRoute, { v2: false }],
+    ] as const)(
+        "does not replay a potentially billed %s request after network failure (%#)",
+        async (path, handler, settings) => {
             const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
             const response = await handler(new Request("http://localhost:3000/" + path, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: "Only once", model: "openai::model-a" }),
+                body: JSON.stringify({ text: "Only once", ...settings }),
             }));
             expect(response.status).toBe(502);
             expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -284,7 +293,7 @@ describe("Next backend proxy route wiring", () => {
         expect(proxySpy).toHaveBeenCalledTimes(1);
         const [, proxiedPath, proxyOptions] = proxySpy.mock.calls[0]!;
         expect(proxiedPath).toBe("/compile");
-        expect(proxyOptions).toEqual(expect.objectContaining({ retryNetworkErrors: true }));
+        expect(proxyOptions).toEqual(expect.objectContaining({ retryNetworkErrors: false }));
         expect(proxyOptions).not.toHaveProperty("upstreamTimeoutMs");
         await expect(response.json()).resolves.toEqual({ ok: true });
     });

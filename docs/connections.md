@@ -2,7 +2,7 @@
 
 [English overview](../README.md) · [Türkçe kurulum](../README.tr.md#yapay-zekâ-bağlantısı) · [Product tour](https://prcompiler.com/tour)
 
-You can compile with **Rules**, inspect the Agent Lab sample, compare recorded replies and use the browser optimizer without signing in. For a live request, choose who supplies the model.
+You can turn on **Rules only** in Compiler, inspect the Agent Lab sample, compare recorded replies and use the browser optimizer without signing in. For a live request, choose who supplies the model.
 
 | Where you run Prompt Compiler | What you can connect | Who covers live usage |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ You can compile with **Rules**, inspect the Agent Lab sample, compare recorded r
 | Personal studio on your computer | Eligible ChatGPT account, session API key, local runtime or configured server models | The selected account or connection |
 | Your own API server | A list of approved models per provider, plus a trusted compatible endpoint | Server operator |
 
-**Rules** skips model inference. The web compiler still sends the text to your Prompt Compiler API. Keep private work on a computer you control. Context library uploads send files to the API. Browser optimizer edits run in the browser.
+**Rules only** skips model inference for compilation and quality analysis. With the switch off, the server default can use OpenRouter credits. If a model request fails, check usage before retrying. A missing reply can still cost credits. The web compiler still sends the text to your Prompt Compiler API. Keep private work on a computer you control. Context library uploads send files to the API. Browser optimizer edits run in the browser.
 
 ## Start the personal studio
 
@@ -40,7 +40,7 @@ Use the exact `127.0.0.1` URL printed by the launcher. Keep the studio on loopba
 
 Choose **Continue with ChatGPT** in the personal studio. Complete the browser sign-in with OpenAI, select a workspace and review the permission to use your plan. Prompt Compiler only lists models visible to the selected account. Eligibility and availability are determined by OpenAI and workspace policy.
 
-- OpenAI separates sign-in and plan usage. If you declined plan access, you can opt in later with **Enable plan usage**. You can also continue using Rules.
+- OpenAI separates sign-in and plan usage. If you declined plan access, you can opt in later with **Enable plan usage**. You can also continue using **Rules only**.
 - Look for **Using ChatGPT plan** beside a model selection. **Manage usage** opens [ChatGPT usage settings](https://chatgpt.com/settings/usage). Check both plan and app limits. A limit pauses requests using that account. Check usage, then select **Refresh models**.
 - After a restart, select **Refresh models** to fetch the current catalog. Each registration has its own label. Switching the active registration replaces its model list. An unavailable selection cannot charge another account.
 - **Sign out** attempts to revoke the renewable session, then removes that registration’s local tokens. If revocation cannot be confirmed, also disconnect the app in ChatGPT settings. The saved account label, identity, client ID and host ID are retained for future sign-ins.

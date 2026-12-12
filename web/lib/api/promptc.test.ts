@@ -118,16 +118,16 @@ describe("compilePrompt", () => {
     apiJsonMock.mockReset();
   });
 
-  it("does not retry a selected model after a transient API failure", async () => {
+  it.each([undefined, "chatgpt.profile::selected"])("does not replay a possible model call (%s) after a transient failure", async (model) => {
     apiJsonMock.mockRejectedValue(new ApiError(503, "Unavailable", null));
     await expect(compilePrompt({
-      text: "Summarize a report.", model: "chatgpt.profile::selected",
+      text: "Summarize a report.", model,
       diagnostics: true, v2: true, render_v2_prompts: true, mode: "conservative",
     })).rejects.toThrow();
     expect(apiJsonMock).toHaveBeenCalledTimes(1);
   });
 
-  it("retries transient compile API failures once", async () => {
+  it("retries transient rules-only API failures once", async () => {
     apiJsonMock
       .mockRejectedValueOnce(new ApiError(503, "Backend unavailable", null))
       .mockResolvedValueOnce({
@@ -141,7 +141,7 @@ describe("compilePrompt", () => {
     const response = await compilePrompt({
       text: "Summarize an incident report.",
       diagnostics: true,
-      v2: true,
+      v2: false,
       render_v2_prompts: true,
       mode: "conservative",
     });
@@ -164,7 +164,7 @@ describe("compilePrompt", () => {
     const response = await compilePrompt({
       text: "Summarize an incident report.",
       diagnostics: true,
-      v2: true,
+      v2: false,
       render_v2_prompts: true,
       mode: "conservative",
     });
@@ -187,7 +187,7 @@ describe("compilePrompt", () => {
     const response = await compilePrompt({
       text: "Summarize an incident report.",
       diagnostics: true,
-      v2: true,
+      v2: false,
       render_v2_prompts: true,
       mode: "conservative",
     });
@@ -203,7 +203,7 @@ describe("compilePrompt", () => {
       compilePrompt({
         text: "Summarize an incident report.",
         diagnostics: true,
-        v2: true,
+        v2: false,
         render_v2_prompts: true,
         mode: "conservative",
       }),

@@ -17,8 +17,8 @@ A reusable skill sets the order
 and the wording for privacy.
 
 00:00:18.000 --> 00:00:22.900
-Compile with Rules and read the combined
-prompt. No model call is needed.
+Turn on Rules only and compile.
+Read the prompt without a model call.
 
 00:00:23.000 --> 00:00:25.950
 Send all three inputs to Agent Lab.

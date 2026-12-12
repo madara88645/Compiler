@@ -14,7 +14,7 @@ const chapters = [
     },
     {
         start: 18,
-        title: "Compile with Rules",
+        title: "Compile with Rules only",
         link: "Open Compiler",
         href: "/",
         detail: "Check the combined instructions before using them. Compare in Agent Lab keeps each input separate, so you can test its effect.",

@@ -367,7 +367,8 @@ async function postCompile(request: CompileRequest, signal?: AbortSignal): Promi
 }
 
 export async function compilePrompt(request: CompileRequest, signal?: AbortSignal): Promise<CompileResponse> {
-  const maxAttempts = request.model ? 1 : 2;
+  // Server-default compilation can also spend credits before a response is lost.
+  const maxAttempts = request.v2 === false && !request.model ? 2 : 1;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
