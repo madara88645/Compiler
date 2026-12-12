@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { Archive, Download, FolderSearch, ScanLine } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { LoadText } from "../lab/Setup";
 import DiffViewer from "../components/DiffViewer";
 
 export default function Configuration({ workspace: w }: { workspace: Workspace }) {
+    const msg = useMessages();
     const [selected, setSelected] = useState(["Codex", "Claude Code"]);
     const [preview, setPreview] = useState("");
     const [manifest, setManifest] = useState("");
@@ -55,7 +57,7 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
             if (!response.ok || !isInstructionReview(value)) throw Error();
             setReport({ id, value });
         } catch {
-            toast.error("Could not inspect instructions. Try fewer targets or shorter inputs.");
+            toast.error(msg("Could not inspect instructions. Try fewer targets or shorter inputs."));
         } finally {
             setBusy(false);
         }
@@ -65,14 +67,15 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
             <div className="st-card-head">
                 <h2>
                     <Archive />
-                    Agent configuration
+                    {msg("Agent configuration")}
                 </h2>
-                <span className="st-chip purple">Preview</span>
+                <span className="st-chip purple">{msg("Preview")}</span>
             </div>
             <div className="st-stack">
                 <p>
-                    Build project instructions from the task, context and skill. Private notes stay out of the
-                    pack.
+                    {msg(
+                        "Build project instructions from the task, context and skill. Private notes stay out of the pack.",
+                    )}
                 </p>
                 <div className="wk-fields">
                     {TARGETS.map(({ name }) => (
@@ -95,7 +98,7 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                 <div className="st-flex st-between">
                     <select
                         title={current.path}
-                        aria-label="Preview file"
+                        aria-label={msg("Preview file")}
                         value={current.path}
                         onChange={(e) => setPreview(e.target.value)}
                     >
@@ -109,26 +112,26 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                 </div>
                 <pre>{current.content}</pre>
                 <details className="st-details">
-                    <summary>Compare with an existing file</summary>
+                    <summary>{msg("Compare with an existing file")}</summary>
                     <div className="st-stack">
                         <p>
-                            Compare the current {current.path} locally. Review removed instructions before
-                            merging.
+                            {msg("Compare the current")} {current.path}{" "}
+                            {msg("locally. Review removed instructions before merging.")}
                         </p>
                         <LoadText
                             onLoad={(value) => setExisting((old) => ({ ...old, [current.path]: value }))}
                         />
                         <textarea
-                            aria-label="Existing instructions"
+                            aria-label={msg("Existing instructions")}
                             rows={4}
                             maxLength={20000}
                             value={previous}
                             onChange={(e) => setExisting({ ...existing, [current.path]: e.target.value })}
-                            placeholder="Paste existing file contents…"
+                            placeholder={msg("Paste existing file contents…")}
                         />
                         {previous.trim() &&
                             (matches ? (
-                                <span className="st-chip">Matches current file</span>
+                                <span className="st-chip">{msg("Matches current file")}</span>
                             ) : (
                                 <div className="wk-diff">
                                     <DiffViewer oldText={previous} newText={current.content} />
@@ -139,37 +142,39 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                 <details className="st-details">
                     <summary>
                         <FolderSearch />
-                        Check commands against package.json
+                        {msg("Check commands against package.json")}
                     </summary>
                     <div className="st-stack">
                         <p>
-                            Check script names in your context, skill and criteria. Commands without a folder
-                            are checked against the selected manifest. Use a same-line{" "}
-                            <code>cd web &amp;&amp; npm run test</code> or{" "}
-                            <code>npm --prefix web run test</code> to specify a folder. No commands run.
+                            {msg(
+                                "Check script names in your context, skill and criteria. Commands without a folder are checked against the selected manifest. Use a same-line",
+                            )}{" "}
+                            <code>cd web &amp;&amp; npm run test</code> {msg("or")}{" "}
+                            <code>npm --prefix web run test</code>{" "}
+                            {msg("to specify a folder. No commands run.")}
                         </p>
                         <label className="st-field">
-                            Folder containing package.json
+                            {msg("Folder containing package.json")}
                             <input
                                 value={manifestDir}
                                 onChange={(e) => setManifestDir(e.target.value)}
-                                placeholder="Repository root, or enter web"
+                                placeholder={msg("Repository root, or enter web")}
                                 maxLength={200}
                             />
                         </label>
                         <LoadText onLoad={setManifest} />
                         <textarea
-                            aria-label="Package manifest"
+                            aria-label={msg("Package manifest")}
                             rows={4}
                             maxLength={20000}
                             value={manifest}
-                            placeholder={'{"scripts":{"test":"vitest run"}}'}
+                            placeholder={msg('{"scripts":{"test":"vitest run"}}')}
                             onChange={(e) => setManifest(e.target.value)}
                         />
                         {scriptError ? (
                             <p role="alert">{scriptError}</p>
                         ) : !scripts.length ? (
-                            <p>No matching command references to check.</p>
+                            <p>{msg("No matching command references to check.")}</p>
                         ) : (
                             scripts.map((s) => (
                                 <div className="st-flex st-between" key={JSON.stringify([s.folder, s.name])}>
@@ -179,10 +184,10 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                                     </code>
                                     <span className={"st-chip " + (s.found ? "" : "gold")}>
                                         {s.found == null
-                                            ? "Verify folder"
+                                            ? msg("Verify folder")
                                             : s.found
-                                              ? "Listed"
-                                              : "Missing in this manifest"}
+                                              ? msg("Listed")
+                                              : msg("Missing in this manifest")}
                                     </span>
                                 </div>
                             ))
@@ -191,7 +196,9 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                 </details>
                 {results && (
                     <div className="st-callout">
-                        <strong>{results.findings.length} instruction findings</strong>
+                        <strong>
+                            {results.findings.length} {msg("instruction findings")}
+                        </strong>
                         {results.findings.slice(0, 10).map((f, i) => (
                             <p key={i}>
                                 {f.path} · {f.line} — {f.message}
@@ -208,7 +215,7 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                                     )
                                 }
                             >
-                                Download report
+                                {msg("Download report")}
                             </button>
                         )}
                     </div>
@@ -216,7 +223,7 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                 <div className="st-flex st-between">
                     <button className="st-btn" onClick={inspect} disabled={!ready || busy}>
                         <ScanLine />
-                        {busy ? "Checking…" : "Check instructions"}
+                        {busy ? msg("Checking…") : msg("Check instructions")}
                     </button>
                     <button
                         className="st-btn primary"
@@ -224,13 +231,14 @@ export default function Configuration({ workspace: w }: { workspace: Workspace }
                         onClick={() => downloadFile(buildPackZip(files), "compiler-project.zip")}
                     >
                         <Download />
-                        Download ZIP
+                        {msg("Download ZIP")}
                     </button>
                 </div>
                 <p className="st-muted">
-                    {!ready ? "Add a task and select a target. " : ""}Check instructions sends the selected
-                    documents to the application server for rules-based review. Inspect files before
-                    installing. Merge existing instructions manually.
+                    {!ready ? msg("Add a task and select a target.") + " " : ""}
+                    {msg(
+                        "Check instructions sends the selected documents to the application server for rules-based review. Inspect files before installing. Merge existing instructions manually.",
+                    )}
                 </p>
             </div>
         </section>

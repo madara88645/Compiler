@@ -1,6 +1,6 @@
 # 🏷️ Tags & Snippets - User Guide
 
-> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Turkish Agent Lab walkthrough](agent-lab-tr.md).
+> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Agent Lab walkthrough](agent-lab.md).
 
 ## Overview
 Version 2.0.41 introduces **Tags** for organizing prompts and **Snippets** for quick reusable prompt pieces.

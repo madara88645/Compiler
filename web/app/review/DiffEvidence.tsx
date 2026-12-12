@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { ArrowUpRight, ChevronRight, Link2 } from "lucide-react";
 import { diffUrl, type PullResult, type scope } from "@/lib/lab/contracts";
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function DiffEvidence({ pull, repo, result, go }: Props) {
+    const msg = useMessages();
     const link = (path: string, label: string, anchor?: string) => {
         const href = diffUrl(repo, pull, path, anchor);
         return href ? (
@@ -23,7 +25,7 @@ export default function DiffEvidence({ pull, repo, result, go }: Props) {
     const otherEdits = pull.related.filter((r) => !pull.matching?.includes(r.number));
     const related = otherEdits.map((other, i) => (
         <button key={i} className="st-btn review-link" onClick={() => go(other.number)}>
-            <Link2 />#{other.number} · {other.sameEdit ? "Matching changed lines" : "Shared file"} ·{" "}
+            <Link2 />#{other.number} · {other.sameEdit ? msg("Matching changed lines") : msg("Shared file")} ·{" "}
             {other.path}
             <ChevronRight />
         </button>
@@ -32,7 +34,7 @@ export default function DiffEvidence({ pull, repo, result, go }: Props) {
         <>
             {pull.matching?.map((n) => (
                 <button key={n} className="st-btn review-link" onClick={() => go(n)}>
-                    <Link2 />#{n} · All supplied patches match
+                    <Link2 />#{n} {msg("· All supplied patches match")}
                     <ChevronRight />
                 </button>
             ))}
@@ -46,12 +48,13 @@ export default function DiffEvidence({ pull, repo, result, go }: Props) {
             {!!pull.removedDefinitions?.length && (
                 <details className="st-details" open>
                     <summary>
-                        Removed definitions ·{" "}
+                        {msg("Removed definitions ·")}{" "}
                         {pull.removedDefinitions.length === 32 ? "32+" : pull.removedDefinitions.length}
                     </summary>
                     <p className="st-muted">
-                        Old line numbers from complete patches. Check for moves or renames before assuming
-                        behavior was lost.
+                        {msg(
+                            "Old line numbers from complete patches. Check for moves or renames before assuming behavior was lost.",
+                        )}
                     </p>
                     <div className="review-paths">
                         {pull.removedDefinitions.map((item) => (
@@ -68,7 +71,9 @@ export default function DiffEvidence({ pull, repo, result, go }: Props) {
             )}
             {related.length > 4 ? (
                 <details className="st-details">
-                    <summary>Other overlapping files · {related.length}</summary>
+                    <summary>
+                        {msg("Other overlapping files ·")} {related.length}
+                    </summary>
                     <div className="st-stack">{related}</div>
                 </details>
             ) : (

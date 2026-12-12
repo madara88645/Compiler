@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { ArrowRight, Download, FolderArchive } from "lucide-react";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -87,6 +88,7 @@ const OUTPUT_OPTIONS: Record<ExportTarget, { id: OutputMode; label: string }[]> 
 };
 
 export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelProps) {
+  const msg = useMessages();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [target, setTarget] = useState<ExportTarget>("claude-agent-sdk");
@@ -235,15 +237,15 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
         onClick={handleToggle}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        aria-label={isOpen ? "Collapse export options" : "Expand export options"}
+        aria-label={isOpen ? msg("Collapse export options") : msg("Expand export options")}
         className="w-full flex items-center justify-between px-2 py-1 group"
       >
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest group-hover:text-zinc-200 transition-colors">
-            Export
+            {msg("Export")}
           </span>
           <span className="text-[10px] text-zinc-600 font-mono">
-            integration template; review before use
+            {msg("integration template; review before use")}
           </span>
         </div>
         <svg
@@ -264,7 +266,7 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
 
       {isOpen && (
         <div id={panelId} className="mt-3 rounded-2xl border border-white/8 bg-black/30 overflow-hidden">
-          <div className="flex gap-1 p-3 border-b border-white/5 flex-wrap" role="radiogroup" aria-label="Export Target">
+          <div className="flex gap-1 p-3 border-b border-white/5 flex-wrap" role="radiogroup" aria-label={msg("Export Target")}>
             {TARGETS.map((item) => (
               <button
                 type="button"
@@ -276,13 +278,13 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
                   target === item.id ? item.activeColor : item.color
                 }`}
               >
-                {item.label}
+                {msg(item.label)}
               </button>
             ))}
           </div>
 
           {outputTabs.length > 0 && (
-            <div className="flex gap-1 px-3 pt-3 flex-wrap" role="radiogroup" aria-label="Output Format">
+            <div className="flex gap-1 px-3 pt-3 flex-wrap" role="radiogroup" aria-label={msg("Output Format")}>
               {outputTabs.map((tab) => (
                 <button
                   type="button"
@@ -296,7 +298,7 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
                       : "text-zinc-500 hover:text-zinc-300"
                   }`}
                 >
-                  {tab.label}
+                  {msg(tab.label)}
                 </button>
               ))}
             </div>
@@ -306,22 +308,20 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
             {isAgentPacksHandoff ? (
               <div className="flex flex-col items-center gap-3 py-6 px-4 text-center">
                 <p className="text-xs leading-relaxed text-zinc-400 max-w-sm">
-                  Agent Packs is the single home for repo-ready Claude file bundles — CLAUDE.md,
-                  settings, subagents, and workflow assets, generated and reviewed together. Continue
-                  there with this agent description carried over.
+                  {msg("Agent Packs is the single home for repo-ready Claude file bundles — CLAUDE.md, settings, subagents, and workflow assets, generated and reviewed together. Continue there with this agent description carried over.")}
                 </p>
                 <button
                   type="button"
                   onClick={handleAgentPacksHandoff}
                   className="inline-flex items-center gap-2 rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  Continue in Agent Packs
+                  {msg("Continue in Agent Packs")}
                   <ArrowRight size={13} aria-hidden="true" />
                 </button>
               </div>
             ) : loading ? (
               <div className="flex items-center justify-center h-24 text-zinc-500 text-xs animate-pulse">
-                Generating {activeTarget.label} export...
+                {msg("Generating")} {activeTarget.label} {msg("export...")}
               </div>
             ) : error ? (
               <div
@@ -334,7 +334,7 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
                   onClick={() => void fetchExport(target, outputMode)}
                   className="rounded-lg border border-red-400/30 bg-red-500/20 px-3 py-1.5 text-[11px] font-medium text-red-100 transition-colors hover:bg-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                 >
-                  Retry export
+                  {msg("Retry export")}
                 </button>
               </div>
             ) : currentContent ? (
@@ -353,11 +353,11 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
                       type="button"
                       onClick={handleDownloadZip}
                       className="focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center gap-1.5 border border-white/10"
-                      aria-label="Download .zip"
-                      title="Download all exported files as a .zip"
+                      aria-label={msg("Download .zip")}
+                      title={msg("Download all exported files as a .zip")}
                     >
                       <FolderArchive size={12} aria-hidden="true" />
-                      .zip
+                      {msg(".zip")}
                     </button>
                   )}
                   <button
@@ -365,28 +365,28 @@ export default function ExportPanel({ systemPrompt, isMultiAgent }: ExportPanelP
                     onClick={handleDownloadFile}
                     disabled={!downloadFilename}
                     className="focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center gap-1.5 border border-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-                    aria-label="Download file"
-                    title={downloadFilename ? `Download ${downloadFilename}` : "No file to download"}
+                    aria-label={msg("Download file")}
+                    title={downloadFilename ? msg("Download {name}", {name:downloadFilename}) : msg("No file to download")}
                   >
                     <Download size={12} aria-hidden="true" />
-                    Download
+                    {msg("Download")}
                   </button>
                   <button
                     type="button"
                     onClick={handleCopy}
                     className="focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center gap-1.5 border border-white/10"
-                    aria-label={copied ? "Copied to clipboard" : "Copy code"}
+                    aria-label={copied ? msg("Copied to clipboard") : msg("Copy code")}
                   >
                     <span className="sr-only" aria-live="polite">
-                      {copied ? "Copied to clipboard" : ""}
+                      {copied ? msg("Copied to clipboard") : ""}
                     </span>
-                    {copied ? "Copied!" : "Copy"}
+                    {copied ? msg("Copied!") : msg("Copy")}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-center h-16 text-zinc-600 text-xs">
-                Select a target above to generate export code
+                {msg("Select a target above to generate export code")}
               </div>
             )}
           </div>

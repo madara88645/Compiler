@@ -1,3 +1,4 @@
+import { translator } from "./i18n/messages";
 import type { CompileResponse, ReadinessVerdict } from "./api/types";
 import { normalizeIntentPolicy } from "../app/components/intent-policy-utils";
 
@@ -38,7 +39,7 @@ function countPlanSteps(planText: string): number {
  * readiness report, no policy, no critique) rather than rendered as a
  * placeholder.
  */
-export function getResultValuePills(result: CompileResponse): ResultValuePill[] {
+export function getResultValuePills(result: CompileResponse, msg = translator()): ResultValuePill[] {
   const pills: ResultValuePill[] = [];
 
   if (result.readiness) {
@@ -46,7 +47,7 @@ export function getResultValuePills(result: CompileResponse): ResultValuePill[] 
     if (meta) {
       pills.push({
         key: "readiness",
-        label: meta.label,
+        label: msg(meta.label),
         tone: meta.tone,
         title: "Readiness verdict from the deterministic pre-compile check.",
       });
@@ -55,7 +56,8 @@ export function getResultValuePills(result: CompileResponse): ResultValuePill[] 
     const clarifyCount = result.readiness.questions.length;
     pills.push({
       key: "clarify",
-      label: clarifyCount === 0 ? "No open questions" : `${clarifyCount} to clarify`,
+      label:
+        clarifyCount === 0 ? msg("No open questions") : msg("{count} to clarify", { count: clarifyCount }),
       tone: clarifyCount === 0 ? "green" : "amber",
       title: "Number of clarifying questions the compiler surfaced before you spend a run.",
     });
@@ -66,7 +68,7 @@ export function getResultValuePills(result: CompileResponse): ResultValuePill[] 
   if (planStepCount > 0) {
     pills.push({
       key: "plan",
-      label: `${planStepCount} plan step${planStepCount === 1 ? "" : "s"}`,
+      label: msg(planStepCount === 1 ? "{count} plan step" : "{count} plan steps", { count: planStepCount }),
       tone: "blue",
       title: "Number of steps in the generated execution plan.",
     });
@@ -78,7 +80,7 @@ export function getResultValuePills(result: CompileResponse): ResultValuePill[] 
     const meta = RISK_PILL_META[riskLevel] ?? { label: `${riskLevel} risk`, tone: "zinc" as const };
     pills.push({
       key: "risk",
-      label: meta.label,
+      label: msg(meta.label),
       tone: meta.tone,
       title: "Detected risk level from the policy handler.",
     });
@@ -87,7 +89,7 @@ export function getResultValuePills(result: CompileResponse): ResultValuePill[] 
   if (result.critique) {
     pills.push({
       key: "critique",
-      label: `Critique ${result.critique.score}/100`,
+      label: msg("Critique {score}/100", { score: result.critique.score }),
       tone: result.critique.verdict === "REJECT" ? "red" : "green",
       title: "Self-critique score the compiler assigned to its own output.",
     });

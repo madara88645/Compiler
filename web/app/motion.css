@@ -155,7 +155,7 @@
     }
     .pc-drawer::backdrop,
     .pc-find::backdrop,
-    .st-modal:not([aria-label="Blind review"])::backdrop {
+    .st-modal:not([data-blind])::backdrop {
         animation: pc-fade 170ms ease-out;
     }
     [aria-busy="true"] .skeleton {

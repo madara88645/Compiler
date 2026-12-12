@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { formatUsd } from "@/lib/money";
 import { useState } from "react";
 import { ArrowRight, Download, FileText, FolderDown } from "lucide-react";
@@ -24,16 +25,6 @@ import AgentExport from "../agent-generator/components/ExportPanel";
 import SkillExport from "../skills-generator/components/ExportPanel";
 import { Copy } from "./Studio";
 
-function openLab(draft: Draft, probe?: Probe, inline = false, target?: Host) {
-    try {
-        const input = experimentFor(draft, probe?.query, probe?.activate, inline, probe?.check);
-        if (target) input.agents = [HOSTS[target]];
-        window.location.assign(handOff({ to: "lab", input }));
-    } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Could not transfer this experiment.");
-    }
-}
-
 const tabs = ["Instructions", "Install files", "Activation tests"] as const;
 export default function GeneratedDraft({
     draft,
@@ -44,9 +35,20 @@ export default function GeneratedDraft({
     activationSet?: ActivationSet;
     updateActivation: (s: ActivationSet) => void;
 }) {
+    const msg = useMessages();
     const [tab, setTab] = useState<(typeof tabs)[number]>("Instructions");
     const [host, setHost] = useState<Host>("codex");
     const { report: r, content, kind, team } = draft;
+    function openLab(probe?: Probe, inline = false, target?: Host) {
+        try {
+            const input = experimentFor(draft, probe?.query, probe?.activate, inline, probe?.check);
+            if (target) input.agents = [HOSTS[target]];
+            window.location.assign(handOff({ to: "lab", input }));
+        } catch (e) {
+            toast.error(msg(e instanceof Error ? e.message : "Could not transfer this experiment."));
+        }
+    }
+
     const codeStatus = !draft.requested ? "" : draft.present ? "With Example Code" : "Example Code Missing";
     let files: ReturnType<typeof nativeFiles> = [];
     try {
@@ -62,21 +64,32 @@ export default function GeneratedDraft({
                     <div className="gen-meta">
                         <strong>{r.name}</strong>
                         <span>
-                            {PROFILES[r.profile]} · {r.language.toUpperCase()} · {r.model || "Server rules"}
+                            {msg(PROFILES[r.profile])} · {r.language.toUpperCase()} ·{" "}
+                            {r.model || msg("Server rules")}
                         </span>
                         {r.usage?.prompt_tokens != null && r.usage.completion_tokens != null && (
                             <span>
-                                Measured · {r.usage.prompt_tokens} in / {r.usage.completion_tokens} out
+                                {msg("Measured ·")} {r.usage.prompt_tokens} {msg("in /")}{" "}
+                                {r.usage.completion_tokens} {msg("out")}
                                 {typeof r.usage.cost === "number" ? " · " + formatUsd(r.usage.cost) : ""}
                             </span>
                         )}
-                        {r.signals.length > 0 && <span>Matched “{r.signals.join(", ")}”</span>}
-                        {r.references > 0 && <span>{r.references} reference excerpts included</span>}
+                        {r.signals.length > 0 && (
+                            <span>
+                                {msg("Matched “")}
+                                {r.signals.join(", ")}”
+                            </span>
+                        )}
+                        {r.references > 0 && (
+                            <span>
+                                {r.references} {msg("reference excerpts included")}
+                            </span>
+                        )}
                     </div>
                     <div className="lab-tabs gen-tabs">
                         {tabs.map((t) => (
                             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-                                {t}
+                                {msg(t)}
                             </button>
                         ))}
                     </div>
@@ -89,17 +102,17 @@ export default function GeneratedDraft({
                             {n}
                         </p>
                     ))}
-                    {draft.warning && <p role="alert">{draft.warning}</p>}
+                    {draft.warning && <p role="alert">{msg(draft.warning)}</p>}
                     <div className="st-flex st-between">
                         <span className="st-count">
-                            ~{tokens(content)} tokens {codeStatus && <span>{codeStatus}</span>}
+                            ~{tokens(content)} {msg("tokens")} {codeStatus && <span>{msg(codeStatus)}</span>}
                         </span>
                         <div className="st-flex">
-                            <Copy text={content} label="Copy Markdown" />
+                            <Copy text={content} label={msg("Copy Markdown")} />
                             <button
                                 className="st-btn quiet"
-                                aria-label="Download Markdown"
-                                title="Download Markdown"
+                                aria-label={msg("Download Markdown")}
+                                title={msg("Download Markdown")}
                                 onClick={() =>
                                     downloadFile(content, (r?.name || kind) + ".md", "text/markdown")
                                 }
@@ -120,27 +133,31 @@ export default function GeneratedDraft({
                         <div className="st-flex st-between">
                             <button className="st-btn" onClick={() => setTab("Install files")}>
                                 <FolderDown />
-                                Install files
+                                {msg("Install files")}
                             </button>
                             {agent && (
-                                <button className="st-btn" onClick={() => openLab(draft, undefined, true)}>
-                                    Test as prompt
+                                <button className="st-btn" onClick={() => openLab(undefined, true)}>
+                                    {msg("Test as prompt")}
                                 </button>
                             )}
                             <button
                                 className="st-btn primary"
                                 disabled={!files.length}
-                                onClick={() => openLab(draft)}
+                                onClick={() => openLab()}
                             >
-                                Compare in Agent Lab <ArrowRight />
+                                {msg("Compare in Agent Lab")} <ArrowRight />
                             </button>
                         </div>
                     )}
                     {r && (
                         <p className="st-muted">
                             {agent
-                                ? "Compare the same task with and without the native agent files. Record delegation from your host trace. Test as prompt puts the instructions directly into the request."
-                                : "Compare the same task with and without this SKILL.md in Codex and Claude Code. Rate the evidence after each run."}
+                                ? msg(
+                                      "Compare the same task with and without the native agent files. Record delegation from your host trace. Test as prompt puts the instructions directly into the request.",
+                                  )
+                                : msg(
+                                      "Compare the same task with and without this SKILL.md in Codex and Claude Code. Rate the evidence after each run.",
+                                  )}
                         </p>
                     )}
                 </>
@@ -160,11 +177,18 @@ export default function GeneratedDraft({
                                 <>
                                     <p>
                                         {agent && host === "codex"
-                                            ? "Codex inherits the parent session’s sandbox and approvals. Set those in the host before running."
+                                            ? msg(
+                                                  "Codex inherits the parent session’s sandbox and approvals. Set those in the host before running.",
+                                              )
                                             : agent
-                                              ? "The tool list allows inspection" +
-                                                (r.edit ? " and scoped edits by the owner." : " only.")
-                                              : "Install this folder in a clean project. Confirm that the host discovers it. The skill cannot enforce permissions."}
+                                              ? msg(
+                                                    r.edit
+                                                        ? "The tool list allows inspection and scoped edits by the owner."
+                                                        : "The tool list allows inspection only.",
+                                                )
+                                              : msg(
+                                                    "Install this folder in a clean project. Confirm that the host discovers it. The skill cannot enforce permissions.",
+                                                )}
                                     </p>
                                     {files.map((f) => (
                                         <div className="gen-file" key={f.path}>
@@ -179,8 +203,9 @@ export default function GeneratedDraft({
                                         </div>
                                     ))}
                                     <p className="st-muted">
-                                        Review every file before adding the hidden folder to the project root.
-                                        Keep any existing configuration intact.
+                                        {msg(
+                                            "Review every file before adding the hidden folder to the project root. Keep any existing configuration intact.",
+                                        )}
                                     </p>
                                     <button
                                         className="st-btn primary"
@@ -188,13 +213,14 @@ export default function GeneratedDraft({
                                             downloadFile(buildPackZip(files), `${r.name}-${host}.zip`)
                                         }
                                     >
-                                        <Download /> Download {HOSTS[host]} files
+                                        <Download /> {msg("Download")} {HOSTS[host]} {msg("files")}
                                     </button>
                                 </>
                             ) : (
                                 <p role="alert">
-                                    No valid install files available. Review the Markdown before generating
-                                    again.
+                                    {msg(
+                                        "No valid install files available. Review the Markdown before generating again.",
+                                    )}
                                 </p>
                             )}
                         </>
@@ -204,16 +230,16 @@ export default function GeneratedDraft({
                             host={host}
                             state={activationSet ?? { probes: r.probes, decisions: {} }}
                             update={updateActivation}
-                            openLab={(probe) => openLab(draft, probe, false, host)}
+                            openLab={(probe) => openLab(probe, false, host)}
                         />
                     ) : (
-                        <p role="alert">Correct the draft before testing native activation.</p>
+                        <p role="alert">{msg("Correct the draft before testing native activation.")}</p>
                     )}
                 </>
             )}
             {((tab === "Install files" && files.length > 0) || !r) && (
                 <details className="st-details">
-                    <summary>Additional export formats</summary>
+                    <summary>{msg("Additional export formats")}</summary>
                     {agent ? (
                         <AgentExport systemPrompt={content} isMultiAgent={team} />
                     ) : (

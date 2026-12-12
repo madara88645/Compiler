@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import type { CompileResponse } from "../../lib/api/types";
 import { humanizeIntentPolicyValue, normalizeIntentPolicy } from "./intent-policy-utils";
 
@@ -39,6 +40,7 @@ function viewForMode(mode: string): ModeView {
 }
 
 export default function PolicyBadge({ result }: PolicyBadgeProps) {
+  const msg = useMessages();
   const policy = result?.ir_v2?.policy ?? result?.ir?.policy;
   if (!policy) {
     return null;
@@ -47,18 +49,18 @@ export default function PolicyBadge({ result }: PolicyBadgeProps) {
   const { executionMode, riskLevel, riskDomains } = normalizeIntentPolicy(result);
   const { label, tone } = viewForMode(executionMode);
   const domainText = riskDomains.length > 0 ? riskDomains.slice(0, 2).join(", ") : "none";
-  const tooltip = `Risk: ${riskLevel} · Domains: ${domainText}`;
+  const tooltip = msg("Risk: {level} · Domains: {domains}", { level: riskLevel, domains: domainText });
 
   return (
     <div
-      aria-label={`Policy verdict: ${label}`}
+      aria-label={msg("Policy verdict: {verdict}", { verdict: msg(label) })}
       title={tooltip}
       data-testid="policy-badge"
       data-tone={tone}
       className={`animate-fade-in inline-flex shrink-0 items-center gap-1.5 self-center rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide ${TONE_CLASSES[tone]}`}
     >
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} />
-      <span>{label}</span>
+      <span>{msg(label)}</span>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { copyToClipboard } from "../lib/copyToClipboard";
 
@@ -16,6 +17,7 @@ export default function CopyButton({
   label = "Copy to Clipboard",
   variant = "default",
 }: CopyButtonProps) {
+  const msg = useMessages();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -36,8 +38,8 @@ export default function CopyButton({
       type="button"
       onClick={handleCopy}
       className={`${baseClasses} ${variantClasses} ${className}`}
-      title={copied ? "Copied!" : label}
-      aria-label={copied ? "Copied" : label}
+      title={copied ? msg("Copied!") : msg(label)}
+      aria-label={copied ? msg("Copied") : msg(label)}
       aria-live="polite"
     >
       {copied ? (
@@ -56,7 +58,7 @@ export default function CopyButton({
           >
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          <span className="sr-only">Copied!</span>
+          <span className="sr-only">{msg("Copied!")}</span>
         </>
       ) : (
         <>
@@ -75,7 +77,7 @@ export default function CopyButton({
             <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
           </svg>
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{msg(label)}</span>
         </>
       )}
     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { formatUsd } from "@/lib/money";
 import PairReview from "./PairReview";
 import { sensitiveDraft } from "@/lib/privacy";
@@ -14,11 +15,7 @@ import { choice, ModelOptions, PlanUsage, ConnectionsLink, useModel } from "../c
 import { StudioHeader, useServerFeatures } from "../components/Studio";
 import BenchmarkResults, { type BenchmarkData as BenchmarkPayload } from "../components/BenchmarkResults";
 import { showError } from "../lib/showError";
-import {
-    DEFAULT_AUTHOR_MODEL,
-    DEFAULT_WEB_MODEL,
-    getBenchmarkModelById,
-} from "./modelCatalog";
+import { DEFAULT_AUTHOR_MODEL, DEFAULT_WEB_MODEL, getBenchmarkModelById } from "./modelCatalog";
 
 // Client-side safety net so the UI can never wait forever on a request that
 // the network/proxy fails to settle. The backend + proxy already enforce their
@@ -184,6 +181,7 @@ const storageKey = "promptc_benchmark_prompt";
 const metricNames = { safety: "Safety", clarity: "Clarity", conciseness: "Conciseness" };
 const sign = (value: number) => (value > 0 ? "+" : "") + Number(value.toFixed(1));
 function Rubric({ data }: { data: BenchmarkPayload }) {
+    const msg = useMessages();
     const change = data.improvement_score;
     const checked = data.order_check && data.order_check !== "off";
     const totalCost = data.usage?.every((row) => row.cost_usd != null)
@@ -196,34 +194,36 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                 <div className="st-card-head">
                     <h2>
                         <ChartNoAxesColumn />
-                        Score comparison
+                        {msg("Score comparison")}
                     </h2>
                     <span className={"st-chip" + (demo ? " gold" : "")}>
                         {demo
-                            ? "Sample data"
+                            ? msg("Sample data")
                             : data.judge_method === "llm"
-                              ? "AI judge"
-                              : "Rule-based fallback"}
+                              ? msg("AI judge")
+                              : msg("Rule-based fallback")}
                     </span>
                 </div>
                 <div className="st-stack">
                     {demo && (
                         <p className="st-muted">
-                            Sample task · Explain how offline search works. The scores below are illustrative.
+                            {msg(
+                                "Sample task · Explain how offline search works. The scores below are illustrative.",
+                            )}
                         </p>
                     )}
                     <div className="st-flex st-between">
                         <div className="lab-legend">
                             <span>
                                 <i className="agent-1" />
-                                Raw
+                                {msg("Raw")}
                             </span>
                             <span>
                                 <i className="agent-0" />
-                                Compiled
+                                {msg("Compiled")}
                             </span>
                         </div>
-                        <span className="st-count">Score out of 10</span>
+                        <span className="st-count">{msg("Score out of 10")}</span>
                     </div>
                     <div>
                         {Object.entries(metricNames).map(([key, title]) => {
@@ -231,8 +231,10 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                             return (
                                 <div key={key} className="lab-chart-row">
                                     <div>
-                                        <strong>{title}</strong>
-                                        <small>{sign(pair.compiled - pair.raw)} points</small>
+                                        <strong>{msg(title)}</strong>
+                                        <small>
+                                            {sign(pair.compiled - pair.raw)} {msg("points")}
+                                        </small>
                                     </div>
                                     <div className="lab-bars">
                                         {[pair.raw, pair.compiled].map((value, index) => (
@@ -245,7 +247,7 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                                                 </span>
                                                 <span>
                                                     <span className="sr-only">
-                                                        {index ? "Compiled" : "Raw"}{" "}
+                                                        {index ? msg("Compiled") : msg("Raw")}{" "}
                                                     </span>
                                                     {value.toFixed(1)}
                                                 </span>
@@ -260,34 +262,38 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                         <div className="st-between st-flex">
                             <strong>
                                 {data.order_check === "disagreement"
-                                    ? "ORDER SENSITIVE"
+                                    ? msg("ORDER SENSITIVE")
                                     : data.order_check === "incomplete"
-                                      ? "REVIEW REQUIRED"
+                                      ? msg("REVIEW REQUIRED")
                                       : data.winner === "tie"
-                                        ? "TIE"
+                                        ? msg("TIE")
                                         : data.winner === "raw"
-                                          ? "RAW PROMPT"
-                                          : "COMPILED PROMPT"}
+                                          ? msg("RAW PROMPT")
+                                          : msg("COMPILED PROMPT")}
                             </strong>
                             <strong>{change === null ? "—" : sign(change) + "%"}</strong>
                         </div>
                         <p>
                             {change === null
-                                ? "The raw score is zero. Relative change is undefined."
-                                : "Percentage change in the mean score from raw to compiled. All three checks have equal weight."}
+                                ? msg("The raw score is zero. Relative change is undefined.")
+                                : msg(
+                                      "Percentage change in the mean score from raw to compiled. All three checks have equal weight.",
+                                  )}
                         </p>
                         {!demo && (
                             <p>
                                 {checked
                                     ? data.evaluation_note
                                     : data.judge_method === "llm"
-                                      ? "One model judgment. Verify the outcome independently."
-                                      : "Rule-based estimate only. Safety starts at a neutral 5. Formatting and repetition checks cannot establish correctness."}
+                                      ? msg("One model judgment. Verify the outcome independently.")
+                                      : msg(
+                                            "Rule-based estimate only. Safety starts at a neutral 5. Formatting and repetition checks cannot establish correctness.",
+                                        )}
                             </p>
                         )}
                         {!!data.order_deltas?.length && (
                             <p>
-                                Compiled minus original, out of 10 ·{" "}
+                                {msg("Compiled minus original, out of 10 ·")}{" "}
                                 {data.order_deltas
                                     .map(
                                         (n, i) =>
@@ -300,16 +306,16 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                     {!!data.usage?.length && (
                         <details className="st-details">
                             <summary>
-                                Reported usage {totalCost != null ? "· " + formatUsd(totalCost) : ""}
+                                {msg("Reported usage")} {totalCost != null ? "· " + formatUsd(totalCost) : ""}
                             </summary>
                             <div className="st-overflow">
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Step</th>
-                                            <th>Input</th>
-                                            <th>Output</th>
-                                            <th>USD</th>
+                                            <th>{msg("Step")}</th>
+                                            <th>{msg("Input")}</th>
+                                            <th>{msg("Output")}</th>
+                                            <th>{msg("USD")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -334,40 +340,51 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                                 </table>
                             </div>
                             <p className="st-muted">
-                                Token counts and costs from the provider. Missing measurements are shown as
-                                dashes.
+                                {msg(
+                                    "Token counts and costs from the provider. Missing measurements are shown as dashes.",
+                                )}
                             </p>
                         </details>
                     )}
                     {!demo && (
                         <details className="st-details">
-                            <summary>Scoring evidence</summary>
+                            <summary>{msg("Scoring evidence")}</summary>
                             <div className="st-stack">
                                 {data.judge_model && (
                                     <p>
-                                        Judge · {data.judge_model}
-                                        {data.judge_first && " · " + data.judge_first + " shown first"}
+                                        {msg("Judge ·")} {data.judge_model}
+                                        {data.judge_first &&
+                                            " · " +
+                                                msg("{version} shown first", {
+                                                    version: msg(data.judge_first),
+                                                })}
                                     </p>
                                 )}
                                 {data.judge_excerpts && (
                                     <p>
-                                        Long replies were excerpted. The judge saw the beginning and end of
-                                        each, up to {data.judge_limit} characters.
+                                        {msg(
+                                            "Long replies were excerpted. The judge saw the beginning and end of each, up to",
+                                        )}{" "}
+                                        {data.judge_limit} {msg("characters.")}
                                     </p>
                                 )}
                                 {data.reference_supplied && (
                                     <p>
                                         {data.judge_method === "llm"
-                                            ? "A grading reference was supplied only to the judge."
-                                            : "The fallback could not verify the supplied reference."}
+                                            ? msg("A grading reference was supplied only to the judge.")
+                                            : msg("The fallback could not verify the supplied reference.")}
                                     </p>
                                 )}
                                 {!checked && data.evaluation_note && <p>{data.evaluation_note}</p>}
                                 {data.raw_notes?.map((n, i) => (
-                                    <p key={"a" + i}>Original · {n}</p>
+                                    <p key={"a" + i}>
+                                        {msg("Original ·")} {n}
+                                    </p>
                                 ))}
                                 {data.compiled_notes?.map((n, i) => (
-                                    <p key={"b" + i}>Compiled · {n}</p>
+                                    <p key={"b" + i}>
+                                        {msg("Compiled ·")} {n}
+                                    </p>
                                 ))}
                             </div>
                         </details>
@@ -378,24 +395,24 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
                 <div className="st-card-head">
                     <h2>
                         <FileText />
-                        Responses
+                        {msg("Responses")}
                     </h2>
                 </div>
                 <div className="st-stack">
                     <div>
-                        <strong>Raw</strong>
+                        <strong>{msg("Raw")}</strong>
                         <pre>{data.raw_output}</pre>
                     </div>
                     <div>
-                        <strong>Compiled</strong>
+                        <strong>{msg("Compiled")}</strong>
                         <pre>{data.compiled_output}</pre>
                     </div>
                     <details className="st-details">
-                        <summary>Compiled prompt</summary>
+                        <summary>{msg("Compiled prompt")}</summary>
                         <pre>{data.compiled_prompt}</pre>
                     </details>
                     <details className="st-details">
-                        <summary>Highlight changes</summary>
+                        <summary>{msg("Highlight changes")}</summary>
                         <DiffViewer oldText={data.raw_output} newText={data.compiled_output} />
                     </details>
                     <BenchmarkResults data={data} />
@@ -406,6 +423,7 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
 }
 
 export default function BenchmarkPage() {
+    const msg = useMessages();
     const { enabled, models } = useServerFeatures();
     const [selectedView, setView] = useState<"run" | "pair" | null>(null);
     const view = selectedView ?? (enabled ? "run" : "pair");
@@ -428,7 +446,7 @@ export default function BenchmarkPage() {
           : data?.model === "mock"
             ? "Demo result"
             : data
-              ? `Benchmark complete (${data.processing_ms}ms)`
+              ? msg("Benchmark complete ({duration}ms)", { duration: String(data.processing_ms) })
               : "Ready";
     useEffect(() => {
         try {
@@ -515,17 +533,18 @@ export default function BenchmarkPage() {
             <StudioHeader name="Benchmark">
                 <button className="st-btn quiet" disabled={loading} onClick={toLab}>
                     <GitCompareArrows />
-                    Agent Lab
+                    {msg("Agent Lab")}
                     <ArrowRight />
                 </button>
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Prompt benchmark</h1>
+                        <h1>{msg("Prompt benchmark")}</h1>
                         <p>
-                            Compare two recorded replies or benchmark a raw prompt against its compiled
-                            version.
+                            {msg(
+                                "Compare two recorded replies or benchmark a raw prompt against its compiled version.",
+                            )}
                         </p>
                     </div>
                     <div className="st-switch">
@@ -534,14 +553,14 @@ export default function BenchmarkPage() {
                             onClick={() => setView("pair")}
                             aria-pressed={view === "pair"}
                         >
-                            Recorded replies
+                            {msg("Recorded replies")}
                         </button>
                         <button
                             disabled={loading}
                             onClick={() => setView("run")}
                             aria-pressed={view !== "pair"}
                         >
-                            {enabled ? "Model run" : "Worked example"}
+                            {enabled ? msg("Model run") : msg("Worked example")}
                         </button>
                     </div>
                 </div>
@@ -555,51 +574,53 @@ export default function BenchmarkPage() {
                         <div className="st-card-head">
                             <h2>
                                 <Scale />
-                                Comparison setup
+                                {msg("Comparison setup")}
                             </h2>
                             <span className="st-muted" role="status">
-                                {status}
+                                {msg(status)}
                             </span>
                         </div>
                         <fieldset className="st-stack" disabled={loading}>
                             <label className="st-field">
-                                Model
+                                {msg("Model")}
                                 <select
-                                    aria-label="Model"
+                                    aria-label={msg("Model")}
                                     value={model}
                                     onChange={(e) => choose(e.target.value)}
                                 >
-                                    <option value="mock">Worked example · fixed sample</option>
+                                    <option value="mock">{msg("Worked example · fixed sample")}</option>
                                     {enabled && <ModelOptions models={models} />}
                                 </select>
                             </label>
                             {isDemo ? (
                                 <p className="st-muted">
-                                    The demo uses a fixed sample task. Your prompt stays in this browser.
+                                    {msg(
+                                        "The demo uses a fixed sample task. Your prompt stays in this browser.",
+                                    )}
                                 </p>
                             ) : (
                                 <p className="st-muted">{getBenchmarkModelById(model)?.helperText}</p>
                             )}
                             <div className="st-field">
                                 <div className="st-flex st-between">
-                                    <label htmlFor="benchmark-prompt">Original prompt</label>
+                                    <label htmlFor="benchmark-prompt">{msg("Original prompt")}</label>
                                     {prompt && (
                                         <button
                                             className="st-btn quiet"
-                                            aria-label="Clear prompt"
+                                            aria-label={msg("Clear prompt")}
                                             onClick={() => change("")}
                                         >
-                                            Clear
+                                            {msg("Clear")}
                                         </button>
                                     )}
                                 </div>
                                 <textarea
-                                    aria-label="Benchmark prompt input"
+                                    aria-label={msg("Benchmark prompt input")}
                                     id="benchmark-prompt"
                                     value={prompt}
                                     rows={6}
                                     maxLength={4000}
-                                    placeholder="Write a request to compare or send to Agent Lab…"
+                                    placeholder={msg("Write a request to compare or send to Agent Lab…")}
                                     onChange={(e) => change(e.currentTarget.value)}
                                     onKeyDown={(e) => {
                                         if (
@@ -620,7 +641,7 @@ export default function BenchmarkPage() {
                             {!isDemo && (
                                 <>
                                     <label className="st-field">
-                                        Judge model
+                                        {msg("Judge model")}
                                         <select
                                             value={judge}
                                             onChange={(e) => {
@@ -633,14 +654,15 @@ export default function BenchmarkPage() {
                                     </label>
                                     {judge === model && (
                                         <p className="st-muted">
-                                            The judge is the same model as the respondent. Consider an
-                                            independent model to reduce self-preference.
+                                            {msg(
+                                                "The judge is the same model as the respondent. Consider an independent model to reduce self-preference.",
+                                            )}
                                         </p>
                                     )}
                                     <details className="st-details">
-                                        <summary>Add a reference for the judge</summary>
+                                        <summary>{msg("Add a reference for the judge")}</summary>
                                         <label className="st-field">
-                                            Expected answer or acceptance criteria
+                                            {msg("Expected answer or acceptance criteria")}
                                             <textarea
                                                 maxLength={2000}
                                                 value={reference}
@@ -649,11 +671,15 @@ export default function BenchmarkPage() {
                                                     setReference(e.target.value);
                                                     choose(model);
                                                 }}
-                                                placeholder="State the facts and constraints a good answer must preserve…"
+                                                placeholder={msg(
+                                                    "State the facts and constraints a good answer must preserve…",
+                                                )}
                                             />
                                         </label>
                                         <p className="st-muted">
-                                            Only sent to the judge. Excluded from the generated prompts.
+                                            {msg(
+                                                "Only sent to the judge. Excluded from the generated prompts.",
+                                            )}
                                         </p>
                                     </details>
                                     <label className="st-check">
@@ -665,25 +691,35 @@ export default function BenchmarkPage() {
                                                 choose(model);
                                             }}
                                         />
-                                        Check both answer orders
+                                        {msg("Check both answer orders")}
                                     </label>
                                     <PlanUsage ids={[model, judge]} />
                                     <p className="st-muted">
                                         {verifyOrder
-                                            ? "Up to four billable requests. Two answers and two judgments in opposite orders."
-                                            : "Up to three billable requests. Two answers and one comparison in randomized order."}{" "}
-                                        {choice(models, model).providerName} receives the task. {choice(models, judge).providerName} receives the task, reference and both replies. Remove sensitive information first.
+                                            ? msg(
+                                                  "Up to four billable requests. Two answers and two judgments in opposite orders.",
+                                              )
+                                            : msg(
+                                                  "Up to three billable requests. Two answers and one comparison in randomized order.",
+                                              )}{" "}
+                                        {choice(models, model).providerName} {msg("receives the task.")}{" "}
+                                        {choice(models, judge).providerName}{" "}
+                                        {msg(
+                                            "receives the task, reference and both replies. Remove sensitive information first.",
+                                        )}
                                     </p>
                                 </>
                             )}
                             {!enabled && (
                                 <div className="st-stack">
                                     <p className="st-muted">
-                                        Live models are off on this server. You can still evaluate your own
-                                        replies. <ConnectionsLink />
+                                        {msg(
+                                            "Live models are off on this server. You can still evaluate your own replies.",
+                                        )}{" "}
+                                        <ConnectionsLink />
                                     </p>
                                     <button className="st-btn" onClick={() => setView("pair")}>
-                                        Compare recorded replies <ArrowRight />
+                                        {msg("Compare recorded replies")} <ArrowRight />
                                     </button>
                                 </div>
                             )}
@@ -697,28 +733,30 @@ export default function BenchmarkPage() {
                                 }
                             >
                                 <Play />
-                                {isDemo ? "Run Benchmark demo" : "Run Benchmark"}
+                                {isDemo ? msg("Run Benchmark demo") : msg("Run Benchmark")}
                                 <kbd>⌘ / Ctrl ↵</kbd>
                             </button>
                             {error && (
                                 <div className="st-stack" role="alert">
                                     <strong>
-                                        {configIssue ? "Cloud Benchmark Unavailable" : "Benchmark Issue"}
+                                        {configIssue
+                                            ? msg("Cloud Benchmark Unavailable")
+                                            : msg("Benchmark Issue")}
                                     </strong>
                                     <p>
                                         {configIssue
-                                            ? "This server could not access the requested model."
+                                            ? msg("This server could not access the requested model.")
                                             : error}
                                     </p>
                                     {configIssue && (
                                         <button className="st-btn" onClick={() => choose("mock")}>
-                                            View worked example
+                                            {msg("View worked example")}
                                         </button>
                                     )}
                                 </div>
                             )}
                             <button className="st-btn quiet link" onClick={toLab}>
-                                Compare context and skills in Agent Lab
+                                {msg("Compare context and skills in Agent Lab")}
                                 <ArrowRight />
                             </button>
                         </fieldset>
@@ -730,18 +768,20 @@ export default function BenchmarkPage() {
                             <div className="st-card-head">
                                 <h2>
                                     <ChartNoAxesColumn />
-                                    Score comparison
+                                    {msg("Score comparison")}
                                 </h2>
                             </div>
                             <div className="st-stack">
                                 <p>
                                     {loading
-                                        ? "Waiting for both answers and their evaluation…"
-                                        : "Run the same task twice. Inspect how the compiler changes the answer, compare all three scores and copy the report."}
+                                        ? msg("Waiting for both answers and their evaluation…")
+                                        : msg(
+                                              "Run the same task twice. Inspect how the compiler changes the answer, compare all three scores and copy the report.",
+                                          )}
                                 </p>
                                 {!loading && (
                                     <button className="st-btn" onClick={() => choose("mock")}>
-                                        See a worked example
+                                        {msg("See a worked example")}
                                     </button>
                                 )}
                             </div>

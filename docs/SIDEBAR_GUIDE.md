@@ -1,6 +1,6 @@
 # 📜 Recent Prompts Sidebar - User Guide
 
-> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Turkish Agent Lab walkthrough](agent-lab-tr.md).
+> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Agent Lab walkthrough](agent-lab.md).
 
 ## Overview
 Version 2.0.40 introduces a **Recent Prompts Sidebar** that keeps track of your prompt history and favorites for quick access.

@@ -1,5 +1,6 @@
 "use client";
 
+import { Message, useMessages } from "@/lib/i18n/Language";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,7 @@ import { useProjects } from "../hooks/useProjects";
 import { LoadText } from "../lab/Setup";
 import Configuration from "./Configuration";
 import { downloadFile } from "../lib/downloadFile";
-import { fromLabel } from "../lab/labels";
+import { conditionLabel, fromLabel } from "../lab/labels";
 
 function fromBrief(p: ProjectBrief): Workspace {
     const w = emptyWorkspace();
@@ -79,6 +80,7 @@ function demo() {
 }
 
 export default function WorkspacePage() {
+    const msg = useMessages();
     const router = useRouter();
     const { projects, ready } = useProjects();
     const [w, set] = useState(emptyWorkspace);
@@ -124,7 +126,7 @@ export default function WorkspacePage() {
             if (location.hash === "#memory")
                 requestAnimationFrame(() => document.getElementById("memory")?.scrollIntoView());
         } catch {
-            toast.error("The task could not be restored.");
+            toast.error(<Message>The task could not be restored.</Message>);
         }
     }, [ready, projects]);
     const edit = (change: Partial<Workspace>) => {
@@ -136,7 +138,7 @@ export default function WorkspacePage() {
         if (
             dirty &&
             !window.confirm(
-                "Replace the unsaved workspace? Save a snapshot first to keep the current version.",
+                msg("Replace the unsaved workspace? Save a snapshot first to keep the current version."),
             )
         )
             return;
@@ -151,7 +153,7 @@ export default function WorkspacePage() {
         const title =
             w.contract.goal.trim() || w.notes.trim() || w.context.trim() || w.repo.trim() || w.skill.trim();
         if (!title) {
-            toast.error("Add a task, repository or note first.");
+            toast.error(msg("Add a task, repository or note first."));
             return;
         }
         try {
@@ -164,18 +166,18 @@ export default function WorkspacePage() {
             });
             refresh();
             setDirty(false);
-            toast.success("Saved a local snapshot.");
+            toast.success(msg("Saved a local snapshot."));
         } catch {
-            toast.error("Unable to save. Check browser storage or remove an older snapshot.");
+            toast.error(msg("Unable to save. Check browser storage or remove an older snapshot."));
         }
     }
     function remove(id: string) {
-        if (!window.confirm("Delete this snapshot from this browser?")) return;
+        if (!window.confirm(msg("Delete this snapshot from this browser?"))) return;
         try {
             deleteRecord(id);
             refresh();
         } catch {
-            toast.error("Unable to delete the snapshot.");
+            toast.error(msg("Unable to delete the snapshot."));
         }
     }
     async function restore(file?: File) {
@@ -185,12 +187,18 @@ export default function WorkspacePage() {
             const added = restoreRecords(await file.text());
             setFilter("");
             refresh();
-            toast.success(added ? `Restored ${added} snapshot(s).` : "All snapshots already exist.");
+            toast.success(
+                added
+                    ? msg("Restored {count} snapshot(s).", { count: added })
+                    : msg("All snapshots already exist."),
+            );
         } catch (error) {
             toast.error(
-                error instanceof Error && !(error instanceof DOMException)
-                    ? error.message
-                    : "Check storage space. The backup was not applied.",
+                msg(
+                    error instanceof Error && !(error instanceof DOMException)
+                        ? error.message
+                        : "Check storage space. The backup was not applied.",
+                ),
             );
         }
     }
@@ -208,9 +216,9 @@ export default function WorkspacePage() {
             set(next);
             refresh();
             setDirty(false);
-            toast.success("Task version saved.");
+            toast.success(msg("Task version saved."));
         } catch {
-            toast.error("Could not save the task version. Check browser storage.");
+            toast.error(msg("Could not save the task version. Check browser storage."));
         }
     }
     function go(to: "lab" | "review", item?: RecordItem) {
@@ -223,7 +231,7 @@ export default function WorkspacePage() {
                       : handOff({ to, input: fromWorkspace(w), origin: w });
             router.push(target);
         } catch {
-            toast.error("Browser session storage is unavailable.");
+            toast.error(msg("Browser session storage is unavailable."));
         }
     }
     async function fetchActivity() {
@@ -260,11 +268,26 @@ export default function WorkspacePage() {
     const tips = [
         ...(historyTip
             ? [
-                  `${fromLabel(historyTip.agent)} · ${historyTip.label} helped on ${historyTip.helped} of ${historyTip.count} saved tasks (${historyTip.mean > 0 ? "+" : ""}${historyTip.mean} pp on average). Check the task mix before reusing this setup.`,
+                  msg(
+                      "{agent} · {label} helped on {helped} of {count} saved tasks ({mean} pp on average). Check the task mix before reusing this setup.",
+                      {
+                          agent: fromLabel(historyTip.agent),
+                          label: conditionLabel(msg, historyTip.label),
+                          helped: historyTip.helped,
+                          count: historyTip.count,
+                          mean: (historyTip.mean > 0 ? "+" : "") + historyTip.mean,
+                      },
+                  ),
               ]
             : []),
         recent
-            ? `Latest commit · ${recent.title}. ${since ? changes.length + " of the last six commits are newer than your snapshot." : ""}`
+            ? msg("Latest commit · {title}.", { title: recent.title }) +
+              (since
+                  ? " " +
+                    msg("{count} of the last six commits are newer than your snapshot.", {
+                        count: changes.length,
+                    })
+                  : "")
             : "Load a public repository to see recent activity.",
         !w.contract.allowed.trim()
             ? "Define the files an agent may edit."
@@ -277,7 +300,7 @@ export default function WorkspacePage() {
         <main className="st" id="workspace-start">
             <StudioHeader name="Project memory">
                 <Link href="/agentic-coding" className="st-btn quiet">
-                    Project briefs
+                    {msg("Project briefs")}
                     <ArrowUpRight />
                 </Link>
                 <Assistant
@@ -285,7 +308,9 @@ export default function WorkspacePage() {
                     enabled={enabled}
                     tips={tips}
                     context={JSON.stringify({ workspace: w, activity })}
-                    initial="What changed, what is still unknown, and what should my next focused task be?"
+                    initial={msg(
+                        "What changed, what is still unknown, and what should my next focused task be?",
+                    )}
                     actions={[
                         {
                             name: "Draft task",
@@ -317,16 +342,18 @@ export default function WorkspacePage() {
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Project memory</h1>
-                        <p>Resume a project, define a task and prepare instructions for your agents.</p>
+                        <h1>{msg("Project memory")}</h1>
+                        <p>
+                            {msg("Resume a project, define a task and prepare instructions for your agents.")}
+                        </p>
                     </div>
                     <div className="st-flex">
                         <button className="st-btn" disabled={busy} onClick={() => replace(demo())}>
-                            Example
+                            {msg("Example")}
                         </button>
                         <button className="st-btn primary" onClick={save}>
                             <Save />
-                            Save snapshot
+                            {msg("Save snapshot")}
                         </button>
                     </div>
                 </div>
@@ -336,7 +363,7 @@ export default function WorkspacePage() {
                             <div className="st-card-head">
                                 <h2>
                                     <GitBranch />
-                                    Project
+                                    {msg("Project")}
                                 </h2>
                                 <button
                                     className="st-btn quiet"
@@ -344,12 +371,12 @@ export default function WorkspacePage() {
                                     onClick={() => replace(emptyWorkspace())}
                                 >
                                     <Plus />
-                                    New
+                                    {msg("New")}
                                 </button>
                             </div>
                             <div className="st-stack">
                                 <label className="st-field">
-                                    Saved brief
+                                    {msg("Saved brief")}
                                     <select
                                         disabled={!ready || busy}
                                         value={w.project}
@@ -358,7 +385,7 @@ export default function WorkspacePage() {
                                             replace(p ? fromBrief(p) : emptyWorkspace());
                                         }}
                                     >
-                                        <option value="">Standalone workspace</option>
+                                        <option value="">{msg("Standalone workspace")}</option>
                                         {w.project && !current && (
                                             <option value={w.project}>{w.project}</option>
                                         )}
@@ -370,11 +397,11 @@ export default function WorkspacePage() {
                                     </select>
                                 </label>
                                 <label className="st-field">
-                                    Public GitHub repository
+                                    {msg("Public GitHub repository")}
                                     <input
                                         disabled={busy}
                                         maxLength={180}
-                                        placeholder="owner/repository"
+                                        placeholder={msg("owner/repository")}
                                         value={w.repo}
                                         onChange={(e) => {
                                             edit({ repo: e.target.value });
@@ -390,15 +417,15 @@ export default function WorkspacePage() {
                                         onClick={fetchActivity}
                                     >
                                         <Github />
-                                        {busy ? "Reading…" : "Load activity"}
+                                        {busy ? msg("Reading…") : msg("Load activity")}
                                     </button>
                                     <button className="st-btn quiet link" onClick={() => go("review")}>
                                         <GitPullRequest />
-                                        Review PRs
+                                        {msg("Review PRs")}
                                         <ChevronRight />
                                     </button>
                                 </div>
-                                {error && <p role="alert">{error}</p>}
+                                {error && <p role="alert">{msg(error)}</p>}
                                 {activity && (
                                     <div className="wk-feed st-stack">
                                         <strong>
@@ -406,8 +433,10 @@ export default function WorkspacePage() {
                                         </strong>
                                         {since && (
                                             <p className="st-muted">
-                                                {changes.length} of the last six commits are newer than your
-                                                saved snapshot.
+                                                {changes.length}{" "}
+                                                {msg(
+                                                    "of the last six commits are newer than your saved snapshot.",
+                                                )}
                                             </p>
                                         )}
                                         {activity.commits.map((c) => (
@@ -424,7 +453,8 @@ export default function WorkspacePage() {
                                         ))}
                                         <details className="st-details">
                                             <summary>
-                                                Recently updated open PRs and issues ({activity.items.length})
+                                                {msg("Recently updated open PRs and issues (")}
+                                                {activity.items.length})
                                             </summary>
                                             {activity.items.map((item) => (
                                                 <a
@@ -451,14 +481,15 @@ export default function WorkspacePage() {
                                                         .map((p) => "#" + p.number + " " + p.title),
                                                 ].join("\n");
                                                 if (note.length <= 20000) edit({ notes: note });
-                                                else toast.error("Shorten the notes first.");
+                                                else toast.error(msg("Shorten the notes first."));
                                             }}
                                         >
-                                            Append activity to notes
+                                            {msg("Append activity to notes")}
                                         </button>
                                         <p className="st-muted">
-                                            Six latest commits and up to 15 items. Activity is saved only if
-                                            appended to notes.
+                                            {msg(
+                                                "Six latest commits and up to 15 items. Activity is saved only if appended to notes.",
+                                            )}
                                         </p>
                                     </div>
                                 )}
@@ -468,7 +499,7 @@ export default function WorkspacePage() {
                             <div className="st-card-head">
                                 <h2>
                                     <Layers3 />
-                                    Context & skill
+                                    {msg("Context & skill")}
                                 </h2>
                             </div>
                             <div className="st-stack">
@@ -476,7 +507,7 @@ export default function WorkspacePage() {
                                     <div className="st-flex st-between">
                                         <label htmlFor="wk-context">
                                             <FileText />
-                                            Project context
+                                            {msg("Project context")}
                                         </label>
                                         <LoadText onLoad={(context) => edit({ context })} />
                                     </div>
@@ -486,14 +517,16 @@ export default function WorkspacePage() {
                                         maxLength={20000}
                                         value={w.context}
                                         onChange={(e) => edit({ context: e.target.value })}
-                                        placeholder="Stack, repo facts, working directory and verified commands…"
+                                        placeholder={msg(
+                                            "Stack, repo facts, working directory and verified commands…",
+                                        )}
                                     />
                                 </div>
                                 <div className="st-field">
                                     <div className="st-flex st-between">
                                         <label htmlFor="wk-skill">
                                             <FileSliders />
-                                            Reusable skill
+                                            {msg("Reusable skill")}
                                         </label>
                                         <LoadText onLoad={(skill) => edit({ skill })} />
                                     </div>
@@ -503,35 +536,36 @@ export default function WorkspacePage() {
                                         maxLength={20000}
                                         value={w.skill}
                                         onChange={(e) => edit({ skill: e.target.value })}
-                                        placeholder="Add reusable steps or paste a SKILL.md file…"
+                                        placeholder={msg("Add reusable steps or paste a SKILL.md file…")}
                                     />
                                 </div>
                                 <button className="st-btn primary" onClick={() => go("lab")}>
                                     <GitCompareArrows />
-                                    Compare in Agent Lab
+                                    {msg("Compare in Agent Lab")}
                                 </button>
                             </div>
                         </section>
                         <section className="st-card st-stack">
                             <h2>
                                 <NotebookPen />
-                                Decisions & next steps
+                                {msg("Decisions & next steps")}
                             </h2>
                             <textarea
-                                aria-label="Decisions and next steps"
+                                aria-label={msg("Decisions and next steps")}
                                 rows={5}
                                 maxLength={20000}
                                 value={w.notes}
                                 onChange={(e) => edit({ notes: e.target.value })}
-                                placeholder="Where did you stop? What should the next session verify?"
+                                placeholder={msg("Where did you stop? What should the next session verify?")}
                             />
                             <p className="st-muted">
-                                Saved only in this browser. Notes are excluded from agent files and trials.
-                                The optional AI assistant includes them in its preview.
+                                {msg(
+                                    "Saved only in this browser. Notes are excluded from agent files and trials. The optional AI assistant includes them in its preview.",
+                                )}
                             </p>
                             <button className="st-btn" onClick={save}>
                                 <Save />
-                                Save snapshot
+                                {msg("Save snapshot")}
                             </button>
                         </section>
                     </div>
@@ -549,14 +583,14 @@ export default function WorkspacePage() {
                     <div className="st-card-head">
                         <h2>
                             <Clock3 />
-                            Saved sessions
+                            {msg("Saved sessions")}
                         </h2>
                         <select
-                            aria-label="Filter history"
+                            aria-label={msg("Filter history")}
                             value={filter}
                             onChange={(e) => setFilter(e.target.value)}
                         >
-                            <option value="">All projects</option>
+                            <option value="">{msg("All projects")}</option>
                             {projects.map((p) => (
                                 <option key={p.id} value={p.id}>
                                     {p.name}
@@ -573,7 +607,9 @@ export default function WorkspacePage() {
                     </div>
                     <div className="st-stack">
                         <div className="st-flex st-between">
-                            <span className="st-muted">{records.length} / 50 local snapshots</span>
+                            <span className="st-muted">
+                                {msg("{count} / 50 local snapshots", { count: records.length })}
+                            </span>
                             <div className="st-flex">
                                 <button
                                     className="st-btn small"
@@ -587,15 +623,15 @@ export default function WorkspacePage() {
                                     }
                                 >
                                     <Download />
-                                    Back up {visible.length} shown
+                                    {msg("Back up")} {visible.length} {msg("shown")}
                                 </button>
                                 <label className="st-btn small file-action">
                                     <Upload />
-                                    Restore backup
+                                    {msg("Restore backup")}
                                     <input
                                         type="file"
                                         accept=".json"
-                                        aria-label="Restore snapshot backup"
+                                        aria-label={msg("Restore snapshot backup")}
                                         onChange={(e) => {
                                             void restore(e.target.files?.[0]);
                                             e.target.value = "";
@@ -605,21 +641,22 @@ export default function WorkspacePage() {
                             </div>
                         </div>
                         <p className="st-muted">
-                            Private backups include notes, prompts, replies and ratings. Restore trusted files
-                            only. Existing snapshots stay intact.
+                            {msg(
+                                "Private backups include notes, prompts, replies and ratings. Restore trusted files only. Existing snapshots stay intact.",
+                            )}
                         </p>
                         <EvidenceTable rows={evidence} projects={projects} />
                         {storageError ? (
-                            <p role="alert">Unable to read saved sessions. Check browser storage.</p>
+                            <p role="alert">{msg("Unable to read saved sessions. Check browser storage.")}</p>
                         ) : !visible.length ? (
-                            <p>Save a workspace or an experiment to resume it on this device.</p>
+                            <p>{msg("Save a workspace or an experiment to resume it on this device.")}</p>
                         ) : (
                             visible.map((r) => (
                                 <div className="wk-record" key={r.id}>
                                     <div>
                                         <div className="st-flex">
                                             <span className={"st-chip " + (r.kind === "run" ? "purple" : "")}>
-                                                {r.kind === "run" ? "Experiment" : "Task"}
+                                                {r.kind === "run" ? msg("Experiment") : msg("Task")}
                                             </span>
                                             <span className="st-count">
                                                 {new Date(r.date).toLocaleString()}
@@ -627,11 +664,13 @@ export default function WorkspacePage() {
                                         </div>
                                         <h3>{r.title}</h3>
                                         {r.kind === "run" &&
-                                            conclusions(r.payload.input, r.payload.observations).map((c) => (
-                                                <p className="st-muted" key={c}>
-                                                    {c}
-                                                </p>
-                                            ))}
+                                            conclusions(r.payload.input, r.payload.observations, msg).map(
+                                                (c) => (
+                                                    <p className="st-muted" key={c}>
+                                                        {c}
+                                                    </p>
+                                                ),
+                                            )}
                                         {r.kind === "workspace" && r.payload.notes && (
                                             <p>{r.payload.notes.slice(0, 170)}</p>
                                         )}
@@ -644,7 +683,7 @@ export default function WorkspacePage() {
                                                 r.kind === "run" ? go("lab", r) : replace(r.payload)
                                             }
                                         >
-                                            Resume
+                                            {msg("Resume")}
                                             <ChevronRight />
                                         </button>
                                         <button

@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, it, expect } from "vitest";
 import { conditions, trials, type Experiment, type Observations } from "./experiment";
-import { example, sampleReplies } from "./example";
+import { compilerTask, example, sampleReplies } from "./example";
 import {
     backupJSON,
     restoreRecords,
@@ -155,6 +156,28 @@ describe("handoffs and project packs", () => {
         localStorage.clear();
         sessionStorage.clear();
     });
+    it("restores both starter languages as distinct, unscored experiments", () => {
+        for (const lang of ["en", "tr"] as const) {
+            const suffix = lang === "tr" ? "-tr" : "";
+            const json = readFileSync(
+                `${import.meta.dirname}/../../../docs/evaluations/compiler-starter${suffix}.json`,
+                "utf8",
+            );
+            expect(restoreRecords(json)).toBe(3);
+            expect(restoreRecords(json)).toBe(0);
+            const starters: RecordItem[] = JSON.parse(json).records;
+            const inputs = starters.map((record) => {
+                if (record.kind !== "run") throw Error("Expected a saved experiment");
+                expect(record.payload.observations).toEqual({});
+                expect(record.payload.live).toBe(false);
+                return record.payload.input;
+            });
+            expect(inputs[0]).toEqual(compilerTask(lang));
+            expect(inputs.map((input) => trials(input).length)).toEqual([8, 20, 6]);
+        }
+        expect(readRecords()).toHaveLength(6);
+    });
+
     it("keeps the task boundaries and project local, out of the URL", () => {
         const input = fromWorkspace(workspace);
         expect(input.checks).toBe("? Test suite passes\n? No change to routes");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import type { ReadinessReport, ReadinessVerdict } from "../../lib/api/types";
 
 export const VERDICT_META: Record<
@@ -42,6 +43,7 @@ export default function ReadinessBanner({
   report?: ReadinessReport | null;
   variant?: "full" | "compact";
 }) {
+  const msg = useMessages();
   if (!report) return null;
   const meta = VERDICT_META[report.verdict];
   const compact = variant === "compact";
@@ -57,10 +59,10 @@ export default function ReadinessBanner({
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`}
         />
-        <span className="text-sm font-bold">{meta.title}</span>
+        <span className="text-sm font-bold">{msg(meta.title)}</span>
       </div>
       <div className={`mt-1 text-zinc-200 opacity-90 ${compact ? "text-[11px]" : "text-xs"}`}>
-        {meta.meaning}
+        {msg(meta.meaning)}
       </div>
 
       {!compact && (
@@ -74,7 +76,7 @@ export default function ReadinessBanner({
           )}
           {report.questions.length > 0 && (
             <div className="mt-2">
-              <div className="text-[11px] uppercase tracking-wide opacity-70">Clarify first</div>
+              <div className="text-[11px] uppercase tracking-wide opacity-70">{msg("Clarify first")}</div>
               <ul className="mt-1 space-y-1">
                 {report.questions.map((q, i) => (
                   <li key={`q-${i}`} className="text-xs text-zinc-100">· {q}</li>
@@ -83,7 +85,7 @@ export default function ReadinessBanner({
             </div>
           )}
           <div className="mt-3 border-t border-white/10 pt-2 text-[10px] text-zinc-400">
-            {READINESS_FOOTER}
+            {msg(READINESS_FOOTER)}
           </div>
         </>
       )}

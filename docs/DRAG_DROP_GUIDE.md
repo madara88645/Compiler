@@ -1,6 +1,6 @@
 # Drag & Drop Feature Guide
 
-> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Turkish Agent Lab walkthrough](agent-lab-tr.md). In the web app, drag files into **Context library** to send them to the API. Agent Lab's **Load file** reads text in the browser.
+> Historical desktop guide. For the current web app see the [Compiler guide](../README.md#how-to-use) or the [Agent Lab walkthrough](agent-lab.md). In the web app, drag files into **Context library** to send them to the API. Agent Lab's **Load file** reads text in the browser.
 
 ## 📁 Drag & Drop File Loading
 

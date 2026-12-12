@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { Check, Circle, X } from "lucide-react";
 import { assess, type Observation } from "@/lib/lab/experiment";
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function Checks({ checks, observation, rate, manualOnly = false }: Props) {
+    const msg = useMessages();
     const verdicts = assess(checks, observation);
     function decide(index: number, value: boolean) {
         if (!observation || !rate) return;
@@ -31,8 +33,12 @@ export function Checks({ checks, observation, rate, manualOnly = false }: Props)
                             <X size={16} color="var(--pc-danger)" />
                         )}
                         <span>
-                            {c.kind === "manual" ? "Verify" : c.kind === "exclude" ? "Exclude" : "Include"} ·{" "}
-                            {c.text}
+                            {c.kind === "manual"
+                                ? msg("Verify")
+                                : c.kind === "exclude"
+                                  ? msg("Exclude")
+                                  : msg("Include")}{" "}
+                            · {c.text}
                         </span>
                         {c.kind === "manual" && !!observation?.output.trim() && rate && (
                             <div role="group" aria-label={c.text} className="st-switch">
@@ -42,7 +48,7 @@ export function Checks({ checks, observation, rate, manualOnly = false }: Props)
                                         aria-pressed={c.pass === value}
                                         onClick={() => decide(i, value)}
                                     >
-                                        {value ? "Pass" : "Fail"}
+                                        {value ? msg("Pass") : msg("Fail")}
                                     </button>
                                 ))}
                             </div>

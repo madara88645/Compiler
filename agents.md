@@ -360,7 +360,7 @@ Instruction review accepts pasted/uploaded text at `POST /instruction-review/ana
 
 `/offline` redirects to `/`. Use the heuristics toggle on the main page.
 
-From the repository root, `make dev` starts both services, `make check-server` probes the running API without a model, and `make check` runs the static checks. For Agent Lab changes use `python -m pytest -q tests/test_agent_lab.py tests/test_collect_agent_trials.py tests/test_review_queue.py` and `cd web && npm test -- lib/lab app/lab`. Keep example replies separate from recorded agents and live text models. Do not infer skill activation from a file path. See [the Turkish walkthrough](docs/agent-lab-tr.md) for the trial kit workflow.
+From the repository root, `make dev` starts both services, `make check-server` probes the running API without a model, and `make check` runs the static checks. For Agent Lab changes use `python -m pytest -q tests/test_agent_lab.py tests/test_collect_agent_trials.py tests/test_review_queue.py` and `cd web && npm test -- lib/lab app/lab`. Keep example replies separate from recorded agents and live text models. Do not infer skill activation from a file path. See [the walkthrough](docs/agent-lab.md) for the trial kit workflow. English is the default UI language. Keep Turkish available via the language menu, and preserve the original text of user content and exported files.
 
 ---
 

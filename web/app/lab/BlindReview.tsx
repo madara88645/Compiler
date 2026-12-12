@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { EyeOff } from "lucide-react";
 import { checksFor, type Experiment, type Observation, type Observations } from "@/lib/lab/experiment";
@@ -23,6 +24,7 @@ function shuffled(ids: string[]) {
 }
 
 export default function BlindReview({ input, data, record }: Props) {
+    const msg = useMessages();
     const [order, setOrder] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
     const ready = Object.keys(data).filter((id) => data[id].output.trim());
@@ -41,21 +43,22 @@ export default function BlindReview({ input, data, record }: Props) {
                 }}
             >
                 <EyeOff />
-                Blind review
+                {msg("Blind review")}
             </button>
             {observation && (
-                <Modal title="Blind review" close={close}>
+                <Modal title={msg("Blind review")} close={close} blind>
                     <div className="st-stack">
                         <p>
-                            Responses are shuffled. Agent names, inputs, prices and scores are hidden. A
-                            response may still identify its source.
+                            {msg(
+                                "Responses are shuffled. Agent names, inputs, prices and scores are hidden. A response may still identify its source.",
+                            )}
                         </p>
                         <details className="st-details">
-                            <summary>Original task</summary>
+                            <summary>{msg("Original task")}</summary>
                             <pre>{[input.prompt, input.boundaries].filter(Boolean).join("\n\n")}</pre>
                         </details>
                         <strong aria-live="polite">
-                            Response {index + 1} of {order.length}
+                            {msg("Response")} {index + 1} {msg("of")} {order.length}
                         </strong>
                         <pre key={id}>{observation.output}</pre>
                         <Checks
@@ -65,18 +68,19 @@ export default function BlindReview({ input, data, record }: Props) {
                             rate={(next) => record(id, next)}
                         />
                         <p className="st-muted">
-                            Select a rating again to clear it. Leave unknowns pending. Save the experiment
-                            after reviewing.
+                            {msg(
+                                "Select a rating again to clear it. Leave unknowns pending. Save the experiment after reviewing.",
+                            )}
                         </p>
                         <div className="st-flex st-between">
                             <button className="st-btn" disabled={!index} onClick={() => setIndex(index - 1)}>
-                                Previous response
+                                {msg("Previous response")}
                             </button>
                             <button
                                 className="st-btn primary"
                                 onClick={() => (last ? close() : setIndex(index + 1))}
                             >
-                                {last ? "Show results" : "Next response"}
+                                {last ? msg("Show results") : msg("Next response")}
                             </button>
                         </div>
                     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages, useLanguage } from "@/lib/i18n/Language";
+import { isLanguage, languages } from "@/lib/i18n/locale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +19,7 @@ import {
     GitCompareArrows,
     GitPullRequest,
     Github,
+    Globe,
     Menu,
     Moon,
     NotebookText,
@@ -65,8 +68,9 @@ const resources: Item[] = [
 ];
 
 function Brand({ onClick }: { onClick?: () => void }) {
+    const msg = useMessages();
     return (
-        <Link href="/" className="pc-brand" aria-label="Prompt Compiler home" onClick={onClick}>
+        <Link href="/" className="pc-brand" aria-label={msg("Prompt Compiler home")} onClick={onClick}>
             <span
                 aria-hidden="true"
                 className="pc-monogram h-10 w-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20 shrink-0"
@@ -77,7 +81,31 @@ function Brand({ onClick }: { onClick?: () => void }) {
         </Link>
     );
 }
+function LanguagePicker() {
+    const { language, chooseLanguage, msg } = useLanguage();
+    return (
+        <label className="pc-nav-item pc-language">
+            <Globe size={16} aria-hidden />
+            <select
+                aria-label={msg("Interface language")}
+                value={language}
+                onChange={(e) => {
+                    if (isLanguage(e.target.value)) chooseLanguage(e.target.value);
+                }}
+            >
+                {Object.entries(languages).map(([code, label]) => (
+                    <option key={code} lang={code} value={code}>
+                        {label}
+                    </option>
+                ))}
+            </select>
+            <ChevronDown size={14} aria-hidden />
+        </label>
+    );
+}
+
 function ThemeToggle() {
+    const msg = useMessages();
     function toggle() {
         const root = document.documentElement;
         const next = root.dataset.theme === "dark" ? "light" : "dark";
@@ -90,19 +118,20 @@ function ThemeToggle() {
     }
     return (
         <button type="button" className="pc-nav-item" onClick={toggle}>
-            <span className="pc-when-light">
+            <span className="pc-when-light" title={msg("Dark theme")}>
                 <Moon size={16} />
-                Dark theme
+                <span className="sr-only">{msg("Dark theme")}</span>
             </span>
-            <span className="pc-when-dark">
+            <span className="pc-when-dark" title={msg("Light theme")}>
                 <Sun size={16} />
-                Light theme
+                <span className="sr-only">{msg("Light theme")}</span>
             </span>
         </button>
     );
 }
 
 export default function Sidebar() {
+    const { language, msg } = useLanguage();
     const path = usePathname() ?? "/";
     const active =
         path.startsWith("/agentic-coding") ||
@@ -116,7 +145,9 @@ export default function Sidebar() {
     const search = useRef<HTMLDialogElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const matches = pages.filter(([name, href]) =>
-        (name + " " + href).toLowerCase().includes(query.toLowerCase().trim()),
+        [name, href, msg(name)].some((term) =>
+            term.toLocaleLowerCase(language).includes(query.toLocaleLowerCase(language).trim()),
+        ),
     );
 
     function close() {
@@ -152,86 +183,92 @@ export default function Sidebar() {
             <Link
                 key={href}
                 href={href}
-                aria-label={name}
+                aria-label={msg(name)}
                 aria-current={path === href || aliases?.includes(path) ? "page" : undefined}
                 className="pc-nav-item"
                 onClick={close}
             >
                 <Icon aria-hidden size={16} strokeWidth={1.7} />
-                <span>{name}</span>
+                <span>{msg(name)}</span>
             </Link>
         );
     }
     const group = (name: string, items: Item[]) => (
-        <div role="group" aria-label={name}>
-            <div className="pc-nav-label">{name}</div>
+        <div role="group" aria-label={msg(name)}>
+            <div className="pc-nav-label">{msg(name)}</div>
             {items.map(item)}
         </div>
     );
     const nav = (mobile: boolean) => (
-        <nav aria-label="Main" className="pc-nav">
-            <div>
-                <div className="pc-brand-row">
-                    <Brand onClick={mobile ? close : undefined} />
-                    {mobile && (
-                        <button aria-label="Close navigation" onClick={close}>
-                            <X size={18} />
-                        </button>
+        <nav aria-label={msg("Main")} className="pc-nav">
+            <div className="pc-nav-scroll">
+                <div>
+                    <div className="pc-brand-row">
+                        <Brand onClick={mobile ? close : undefined} />
+                        {mobile && (
+                            <button aria-label={msg("Close navigation")} onClick={close}>
+                                <X size={18} />
+                            </button>
+                        )}
+                    </div>
+                    <button
+                        className="pc-nav-item pc-search-trigger"
+                        type="button"
+                        onClick={find}
+                        aria-keyshortcuts="Control+k Meta+k"
+                    >
+                        <Search size={15} />
+                        {msg("Find a tool")}
+                        <kbd aria-hidden>{shortcutLabel}</kbd>
+                    </button>
+                </div>
+                {group("Prompt tools", promptTools)}
+                <div className="pc-nav-fold">
+                    <button
+                        type="button"
+                        className="pc-nav-label"
+                        aria-expanded={expanded}
+                        aria-controls={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}
+                        onClick={() => setExpanded(!expanded)}
+                    >
+                        {msg("Agentic Coding")}
+                        <ChevronDown size={13} aria-hidden />
+                    </button>
+                    {expanded && (
+                        <div id={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}>
+                            {generatorTools.map(item)}
+                        </div>
                     )}
                 </div>
-                <button
-                    className="pc-nav-item pc-search-trigger"
-                    type="button"
-                    onClick={find}
-                    aria-keyshortcuts="Control+k Meta+k"
-                >
-                    <Search size={15} />
-                    Find a tool<kbd aria-hidden>{shortcutLabel}</kbd>
-                </button>
+                {group("Repo checks", repoTools)}
+                <div className="pc-nav-footer">
+                    {item(tour)}
+                    {item(settings)}
+                    <details>
+                        <summary className="pc-nav-item">
+                            <BookOpen size={16} />
+                            {msg("Resources")}
+                            <ChevronDown size={14} />
+                        </summary>
+                        {resources.map(([label, url, Icon]) => (
+                            <a
+                                key={label}
+                                className="pc-nav-item"
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={msg(label)}
+                            >
+                                <Icon size={15} />
+                                {msg(label)}
+                                <ArrowUpRight size={13} />
+                            </a>
+                        ))}
+                    </details>
+                </div>
             </div>
-            {group("Prompt tools", promptTools)}
-            <div className="pc-nav-fold">
-                <button
-                    type="button"
-                    className="pc-nav-label"
-                    aria-expanded={expanded}
-                    aria-controls={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}
-                    onClick={() => setExpanded(!expanded)}
-                >
-                    Agentic Coding
-                    <ChevronDown size={13} aria-hidden />
-                </button>
-                {expanded && (
-                    <div id={mobile ? "mobile-agentic-coding" : "agentic-coding-navigation"}>
-                        {generatorTools.map(item)}
-                    </div>
-                )}
-            </div>
-            {group("Repo checks", repoTools)}
-            <div className="pc-nav-footer">
-                {item(tour)}
-                {item(settings)}
-                <details>
-                    <summary className="pc-nav-item">
-                        <BookOpen size={16} />
-                        Resources
-                        <ChevronDown size={14} />
-                    </summary>
-                    {resources.map(([label, url, Icon]) => (
-                        <a
-                            key={label}
-                            className="pc-nav-item"
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={label}
-                        >
-                            <Icon size={15} />
-                            {label}
-                            <ArrowUpRight size={13} />
-                        </a>
-                    ))}
-                </details>
+            <div className="pc-preferences">
+                <LanguagePicker />
                 <ThemeToggle />
             </div>
         </nav>
@@ -242,7 +279,7 @@ export default function Sidebar() {
             <div className="pc-mobile">
                 <Brand />
                 <button
-                    aria-label="Open navigation"
+                    aria-label={msg("Open navigation")}
                     onClick={() => {
                         setShowMobile(true);
                         menu.current?.showModal();
@@ -252,7 +289,7 @@ export default function Sidebar() {
                 </button>
                 <dialog
                     ref={menu}
-                    aria-label="Navigation"
+                    aria-label={msg("Navigation")}
                     className="pc-drawer"
                     onClose={() => setShowMobile(false)}
                     onClick={(e) => {
@@ -265,7 +302,7 @@ export default function Sidebar() {
             <dialog
                 ref={search}
                 className="pc-find"
-                aria-label="Find a tool"
+                aria-label={msg("Find a tool")}
                 onClose={() => setSearchOpen(false)}
                 onClick={(e) => {
                     if (e.target === search.current) close();
@@ -285,19 +322,19 @@ export default function Sidebar() {
                 <div className="pc-find-field">
                     <PanelLeft size={18} />
                     <input
-                        aria-label="Search tools"
-                        placeholder="Find a tool…"
+                        aria-label={msg("Search tools")}
+                        placeholder={msg("Find a tool…")}
                         ref={input}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                     />
-                    <button aria-label="Close search" onClick={close}>
+                    <button aria-label={msg("Close search")} onClick={close}>
                         <X size={17} />
                     </button>
                 </div>
                 {searchOpen && (
                     <div className="pc-find-items">
-                        {matches.length ? matches.map(item) : <p>No tools found.</p>}
+                        {matches.length ? matches.map(item) : <p>{msg("No tools found.")}</p>}
                     </div>
                 )}
             </dialog>

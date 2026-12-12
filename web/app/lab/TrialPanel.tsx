@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
     score,
@@ -12,7 +13,7 @@ import {
 import { Copy, Modal } from "../components/Studio";
 import { Checks } from "./Checks";
 import RunFile from "./RunFile";
-import { fromLabel } from "./labels";
+import { conditionLabel, fromLabel } from "./labels";
 
 type Props = {
     input: Experiment;
@@ -25,6 +26,7 @@ type Props = {
     busy: boolean;
 };
 export function TrialPanel({ input, data, selected, select, record, demo, live, busy }: Props) {
+    const msg = useMessages();
     const plan = trials(input);
     const index = plan.findIndex((t) => t.id === selected);
     const t = plan[index];
@@ -34,31 +36,35 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
     const result = score(input.checks, obs);
     return (
         <Modal
-            title={demo ? "Sample trial" : live ? "Model trial" : "Record agent output"}
+            title={demo ? msg("Sample trial") : live ? msg("Model trial") : msg("Record agent output")}
             close={() => select("")}
         >
             <div className="st-stack">
                 <div className="st-flex lab-navigation">
                     <button
                         className="st-btn"
-                        aria-label="Previous trial"
+                        aria-label={msg("Previous trial")}
                         disabled={!index}
                         onClick={() => select(plan[index - 1].id)}
                     >
                         <ChevronLeft />
                     </button>
-                    <select aria-label="Choose a trial" value={t.id} onChange={(e) => select(e.target.value)}>
+                    <select
+                        aria-label={msg("Choose a trial")}
+                        value={t.id}
+                        onChange={(e) => select(e.target.value)}
+                    >
                         {plan.map((p, i) => (
                             <option key={p.id} value={p.id}>
-                                {i + 1} · {fromLabel(p.agent)} · {p.condition.label} · {p.repeat}/
-                                {input.repeats}
+                                {i + 1} · {fromLabel(p.agent)} · {conditionLabel(msg, p.condition.label)} ·{" "}
+                                {p.repeat}/{input.repeats}
                                 {score(input.checks, data[p.id]) != null ? " ✓" : ""}
                             </option>
                         ))}
                     </select>
                     <button
                         className="st-btn"
-                        aria-label="Next trial"
+                        aria-label={msg("Next trial")}
                         disabled={index === plan.length - 1}
                         onClick={() => select(plan[index + 1].id)}
                     >
@@ -66,25 +72,27 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                     </button>
                 </div>
                 <div className="st-flex st-between">
-                    <strong>Exact input</strong>
-                    <Copy text={t.condition.prompt} label="Copy input" />
+                    <strong>{msg("Exact input")}</strong>
+                    <Copy text={t.condition.prompt} label={msg("Copy input")} />
                 </div>
                 <pre className="lab-input">{t.condition.prompt}</pre>
                 {(input.nativeSkills || input.agentProfile) && (
                     <div className="st-callout">
                         <strong>
                             {t.condition.withProfile
-                                ? "Agent profile files"
+                                ? msg("Agent profile files")
                                 : t.files.length
-                                  ? "Project skill files"
+                                  ? msg("Project skill files")
                                   : input.agentProfile
-                                    ? "No trial files"
-                                    : "Control · no added skills"}
+                                    ? msg("No trial files")
+                                    : msg("Control · no added skills")}
                         </strong>
                         <p>
                             {t.files.length
-                                ? "Before starting a fresh agent session, install only these trial files. Keep the prompt unchanged."
-                                : "Use the same clean project without trial overlays."}
+                                ? msg(
+                                      "Before starting a fresh agent session, install only these trial files. Keep the prompt unchanged.",
+                                  )
+                                : msg("Use the same clean project without trial overlays.")}
                         </p>
                         {t.files.map((f) => (
                             <details key={f.path} className="st-details">
@@ -97,8 +105,10 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                 )}
                 {!readOnly && (
                     <p className="st-muted">
-                        Start a fresh {fromLabel(t.agent)} session. Keep tools and model fixed. Include only
-                        the material above and paste the final reply or test evidence.
+                        {msg("Start a fresh")} {fromLabel(t.agent)}{" "}
+                        {msg(
+                            "session. Keep tools and model fixed. Include only the material above and paste the final reply or test evidence.",
+                        )}
                     </p>
                 )}
                 {!readOnly && (
@@ -110,13 +120,19 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                     />
                 )}
                 <label className="st-field">
-                    {demo ? "Illustrative response" : live ? "Model output" : "Agent output"}
+                    {demo ? msg("Illustrative response") : live ? msg("Model output") : msg("Agent output")}
                     <textarea
-                        aria-label={demo ? "Illustrative response" : live ? "Model output" : "Agent output"}
+                        aria-label={
+                            demo
+                                ? msg("Illustrative response")
+                                : live
+                                  ? msg("Model output")
+                                  : msg("Agent output")
+                        }
                         maxLength={24000}
                         rows={5}
                         readOnly={readOnly}
-                        placeholder={live ? "Awaiting model response" : "Paste the response here…"}
+                        placeholder={live ? msg("Awaiting model response") : msg("Paste the response here…")}
                         value={obs?.output ?? ""}
                         onChange={(e) => record(t.id, { source: "recorded", output: e.target.value })}
                     />
@@ -124,7 +140,7 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                 {t.files.length > 0 && obs?.output.trim() && (
                     <div className="st-field">
                         <label htmlFor="skill-use">
-                            {t.condition.withProfile ? "Observed delegation" : "Observed skill use"}
+                            {t.condition.withProfile ? msg("Observed delegation") : msg("Observed skill use")}
                         </label>
                         <select
                             id="skill-use"
@@ -133,30 +149,33 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                                 record(t.id, { ...obs, skillUse: e.target.value as Observation["skillUse"] })
                             }
                         >
-                            <option value="unknown">Unknown</option>
-                            <option value="used">All used</option>
-                            {t.files.length > 1 && <option value="partial">Some used</option>}
-                            <option value="unused">None used</option>
+                            <option value="unknown">{msg("Unknown")}</option>
+                            <option value="used">{msg("All used")}</option>
+                            {t.files.length > 1 && <option value="partial">{msg("Some used")}</option>}
+                            <option value="unused">{msg("None used")}</option>
                         </select>
                         <input
                             aria-label={
-                                t.condition.withProfile ? "Delegation trace evidence" : "Skill trace evidence"
+                                t.condition.withProfile
+                                    ? msg("Delegation trace evidence")
+                                    : msg("Skill trace evidence")
                             }
                             maxLength={600}
                             value={obs.skillEvidence ?? ""}
-                            placeholder="Trace reference and skills loaded"
+                            placeholder={msg("Trace reference and skills loaded")}
                             onChange={(e) => record(t.id, { ...obs, skillEvidence: e.target.value })}
                         />
                         <span className="st-muted">
-                            Without a trace reference activation remains unknown. Activation does not affect
-                            the score.
+                            {msg(
+                                "Without a trace reference activation remains unknown. Activation does not affect the score.",
+                            )}
                         </span>
                     </div>
                 )}
                 <div className="st-flex st-between">
-                    <strong>Checks</strong>
+                    <strong>{msg("Checks")}</strong>
                     <span className="st-chip">
-                        {result === null ? "Pending" : Number(result.toFixed(1)) + "%"}
+                        {result === null ? msg("Pending") : Number(result.toFixed(1)) + "%"}
                     </span>
                 </div>
                 <Checks
@@ -166,20 +185,20 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                 />
                 {!demo && !busy && obs?.output.trim() && (
                     <details className="st-details">
-                        <summary>Optional measured usage</summary>
+                        <summary>{msg("Optional measured usage")}</summary>
                         <div className="lab-usage">
                             {(["inputTokens", "outputTokens", "cost", "ms", "reviewMinutes"] as const).map(
                                 (key, i) => (
                                     <label key={key} className="st-field">
-                                        {
+                                        {msg(
                                             [
                                                 "Input tokens",
                                                 "Output tokens",
                                                 "Cost (USD)",
                                                 "Time (ms)",
                                                 "Human edits (minutes)",
-                                            ][i]
-                                        }
+                                            ][i],
+                                        )}
                                         <input
                                             key={t.id}
                                             type="number"
@@ -205,10 +224,10 @@ export function TrialPanel({ input, data, selected, select, record, demo, live, 
                 )}
                 <div className="st-flex st-between">
                     <span className="st-muted">
-                        Trial {index + 1} of {plan.length}
+                        {msg("Trial")} {index + 1} {msg("of")} {plan.length}
                     </span>
                     <button className="st-btn primary" onClick={() => select(plan[index + 1]?.id ?? "")}>
-                        {index === plan.length - 1 ? "See results" : "Next trial"}
+                        {index === plan.length - 1 ? msg("See results") : msg("Next trial")}
                         <ChevronRight />
                     </button>
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ContextManager from "./components/ContextManager";
@@ -44,6 +45,7 @@ const READINESS_LEGEND: { verdict: ReadinessVerdict; label: string }[] = [
 ];
 
 function InputGuide({ section, hasPrompt }: { section: number; hasPrompt: boolean }) {
+    const msg = useMessages();
     const [title, help] = [
         hasPrompt
             ? [
@@ -64,8 +66,8 @@ function InputGuide({ section, hasPrompt }: { section: number; hasPrompt: boolea
         ],
     ][section];
     return (
-        <GuideIntro kind="compiler" active={section} title={title}>
-            {help}
+        <GuideIntro kind="compiler" active={section} title={msg(title)}>
+            {msg(help)}
         </GuideIntro>
     );
 }
@@ -79,19 +81,22 @@ function CompilerErrorState({
     onRetry?: () => void;
     usedModel: boolean;
 }) {
+    const msg = useMessages();
     return (
         <div className="flex-1 flex items-center justify-center p-10 text-center" role="alert">
             <div className="max-w-md rounded-lg border border-red-500/20 bg-red-500/10 p-6 shadow-xl shadow-red-950/10">
                 <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-red-400/30 bg-red-400/10 text-lg font-semibold text-red-200">
                     !
                 </div>
-                <h3 className="text-base font-semibold text-white">Compile failed</h3>
+                <h3 className="text-base font-semibold text-white">{msg("Compile failed")}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-red-100/80">{describeRequestError(error)}</p>
                 <p className="mt-3 text-xs leading-relaxed text-zinc-400">
                     {onRetry
-                        ? "Your draft is still in the editor."
-                        : "Input or settings changed. Review them and choose Compile Prompt to send a new request."}
-                    {usedModel && " The previous request may already have used credits."}
+                        ? msg("Your draft is still in the editor.")
+                        : msg(
+                              "Input or settings changed. Review them and choose Compile Prompt to send a new request.",
+                          )}
+                    {usedModel && " " + msg("The previous request may already have used credits.")}
                 </p>
                 {onRetry && (
                     <button
@@ -99,7 +104,7 @@ function CompilerErrorState({
                         onClick={onRetry}
                         className="mt-5 rounded-lg border border-red-400/30 bg-red-500/20 px-4 py-2 text-sm font-medium text-red-50 transition-colors hover:bg-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     >
-                        Retry compile
+                        {msg("Retry compile")}
                     </button>
                 )}
             </div>
@@ -108,6 +113,7 @@ function CompilerErrorState({
 }
 
 export default function Home() {
+    const msg = useMessages();
     const router = useRouter();
     const [prompt, setPrompt] = useState("");
     const [storageReady, setStorageReady] = useState(false);
@@ -193,7 +199,7 @@ export default function Home() {
             ...blank(),
             prompt,
             context: [contextText, snippets].filter(Boolean).join("\n\n"),
-            skills: [{ name: "Skill 1", text: skill }],
+            skills: [{ name: msg("Skill 1"), text: skill }],
             checks: starterChecks(prompt),
             compiled:
                 result && fresh && !contextText.trim() && !skill.trim() && !contextAttached
@@ -203,12 +209,12 @@ export default function Home() {
         try {
             router.push(handOff({ to: "lab", input }));
         } catch {
-            toast.error("Unable to transfer this draft. Check tab storage.");
+            toast.error(msg("Unable to transfer this draft. Check tab storage."));
         }
     };
     const handleGenerate = async () => {
         if (combined.length > 20_000) {
-            toast.error("Keep the prompt, context and skill under 20,001 characters.");
+            toast.error(msg("Keep the prompt, context and skill under 20,001 characters."));
             return;
         }
         setSubmitted({ text: combined, attached: contextAttached, mode: activeMode, engine });
@@ -218,7 +224,7 @@ export default function Home() {
     const handleSecurityDecision = async () => {
         if (!sameRequest || !redactedText.trim()) {
             cancelSecurityReview();
-            toast.error("Review the input and settings before compiling the redacted text.");
+            toast.error(msg("Review the input and settings before compiling the redacted text."));
             return;
         }
         const clean = splitRedacted(redactedText, !!contextText.trim(), !!skill.trim());
@@ -250,7 +256,8 @@ export default function Home() {
         router.push("/optimizer");
     };
 
-    const fillExample = (text: string, autoCompile = false) => {
+    const fillExample = (sample: string, autoCompile = false) => {
+        const text = msg(sample);
         setSection(0);
         setPrompt(text);
         requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("#prompt-input")?.focus());
@@ -317,7 +324,7 @@ export default function Home() {
                         result?.readiness?.questions?.[0] ??
                             "Use Agent Lab to compare the task with and without extra context or a skill.",
                     ]}
-                    initial="How can I clarify this prompt and reduce unnecessary context?"
+                    initial={msg("How can I clarify this prompt and reduce unnecessary context?")}
                 />
             </StudioHeader>
             {/* Security Alert Modal */}
@@ -334,13 +341,14 @@ export default function Home() {
                     <div>
                         <h1>Prompt Compiler</h1>
                         <p>
-                            Write the task, attach relevant context and check the result before running an
-                            agent.
+                            {msg(
+                                "Write the task, attach relevant context and check the result before running an agent.",
+                            )}
                         </p>
                     </div>
                     <button className="st-btn" onClick={openLab}>
                         <GitCompareArrows />
-                        Compare in Agent Lab
+                        {msg("Compare in Agent Lab")}
                         <ArrowRight />
                     </button>
                 </div>
@@ -349,9 +357,11 @@ export default function Home() {
                         <div className="st-card-head">
                             <h2>
                                 <PencilLine />
-                                Input
+                                {msg("Input")}
                             </h2>
-                            <span className="st-count">~{tokens(combined)} tokens</span>
+                            <span className="st-count">
+                                ~{tokens(combined)} {msg("tokens")}
+                            </span>
                         </div>
                         <div className="st-stack">
                             <div className="lab-tabs input-tabs">
@@ -366,7 +376,7 @@ export default function Home() {
                                         onClick={() => setSection(i)}
                                     >
                                         <Icon />
-                                        {name}
+                                        {msg(name)}
                                         {(i === 1 && contextText.trim()) || (i === 2 && skill.trim()) ? (
                                             <span>1</span>
                                         ) : null}
@@ -375,15 +385,15 @@ export default function Home() {
                             </div>
                             <div className="pc-entry" hidden={section === 0}>
                                 <label className="st-field">
-                                    {section === 1 ? "Project context" : "Skill instructions"}
+                                    {section === 1 ? msg("Project context") : msg("Skill instructions")}
                                     <textarea
                                         rows={8}
                                         maxLength={20000}
                                         value={section === 1 ? contextText : skill}
                                         placeholder={
                                             section === 1
-                                                ? "Add relevant files, project facts or constraints…"
-                                                : "Paste a SKILL.md file or describe a procedure…"
+                                                ? msg("Add relevant files, project facts or constraints…")
+                                                : msg("Paste a SKILL.md file or describe a procedure…")
                                         }
                                         onChange={(e) =>
                                             section === 1
@@ -394,15 +404,17 @@ export default function Home() {
                                 </label>
                                 <LoadText onLoad={section === 1 ? setContextText : setSkill} />
                                 <p className="st-muted">
-                                    Included when you compile. Sent separately to Agent Lab for comparison.
+                                    {msg(
+                                        "Included when you compile. Sent separately to Agent Lab for comparison.",
+                                    )}
                                 </p>
                             </div>
                             <div hidden={section !== 0} className="pc-entry relative">
                                 <label htmlFor="prompt-input" className="sr-only" id="prompt-input-label">
-                                    Describe what you want compiled
+                                    {msg("Describe what you want compiled")}
                                 </label>
                                 <p id="prompt-input-help" className="sr-only">
-                                    Paste a task, bug report or workflow request.
+                                    {msg("Paste a task, bug report or workflow request.")}
                                 </p>
                                 <textarea
                                     id="prompt-input"
@@ -410,7 +422,7 @@ export default function Home() {
                                     aria-describedby="prompt-input-help"
                                     rows={8}
                                     maxLength={20000}
-                                    placeholder="Describe a task, a bug or a workflow…"
+                                    placeholder={msg("Describe a task, a bug or a workflow…")}
                                     value={prompt}
                                     onChange={(e) => {
                                         setPrompt(e.target.value);
@@ -425,12 +437,12 @@ export default function Home() {
                                 {prompt && (
                                     <button
                                         className="st-btn quiet pc-clear"
-                                        aria-label="Clear prompt"
+                                        aria-label={msg("Clear prompt")}
                                         onClick={() => {
                                             setPrompt("");
                                         }}
                                     >
-                                        Clear
+                                        {msg("Clear")}
                                     </button>
                                 )}
                             </div>
@@ -442,23 +454,25 @@ export default function Home() {
                                     aria-checked={conservativeMode}
                                     disabled={heuristicsOnly}
                                     aria-label={
-                                        conservativeMode ? "Conservative mode ON" : "Conservative mode OFF"
+                                        conservativeMode
+                                            ? msg("Conservative mode ON")
+                                            : msg("Conservative mode OFF")
                                     }
                                     title={
                                         heuristicsOnly
-                                            ? "Conservative mode only applies to the LLM-backed engine"
+                                            ? msg("Conservative mode only applies to the LLM-backed engine")
                                             : conservativeMode
-                                              ? "Conservative mode ON"
-                                              : "Conservative mode OFF"
+                                              ? msg("Conservative mode ON")
+                                              : msg("Conservative mode OFF")
                                     }
                                 >
                                     <span aria-hidden="true" />
                                     <span className="flex flex-col items-start leading-none">
-                                        <span>Conservative</span>
+                                        <span>{msg("Conservative")}</span>
                                         <span className="mt-1 text-[10px] font-normal opacity-75">
                                             {conservativeMode
-                                                ? "Keep the original intent"
-                                                : "Allow more rewriting"}
+                                                ? msg("Keep the original intent")
+                                                : msg("Allow more rewriting")}
                                         </span>
                                     </span>
                                 </button>
@@ -468,23 +482,23 @@ export default function Home() {
                                     onClick={() => setHeuristicsOnly((prev) => !prev)}
                                     role="switch"
                                     aria-checked={heuristicsOnly}
-                                    aria-label="Rules only"
+                                    aria-label={msg("Rules only")}
                                     aria-describedby="compiler-engine-note"
-                                    title="Use server rules without sending the brief to a model"
+                                    title={msg("Use server rules without sending the brief to a model")}
                                 >
                                     <span aria-hidden="true" />
                                     <span className="flex flex-col items-start leading-none">
-                                        <span>Rules only</span>
+                                        <span>{msg("Rules only")}</span>
                                         <span id="compiler-engine-note" className="mt-1">
                                             {heuristicsOnly
-                                                ? "No model call"
+                                                ? msg("No model call")
                                                 : model
-                                                  ? "Using selected model"
+                                                  ? msg("Using selected model")
                                                   : serverCompiler
-                                                    ? "OpenRouter · may use credits"
+                                                    ? msg("OpenRouter · may use credits")
                                                     : available
-                                                      ? "No model selected"
-                                                      : "No model connected"}
+                                                      ? msg("No model selected")
+                                                      : msg("No model connected")}
                                         </span>
                                     </span>
                                 </button>
@@ -492,25 +506,26 @@ export default function Home() {
                             {available && !heuristicsOnly && (
                                 <div className="st-stack pc-compiler-model">
                                     <label className="st-field">
-                                        Compiler model
+                                        {msg("Compiler model")}
                                         <select
-                                            aria-label="Compiler model"
+                                            aria-label={msg("Compiler model")}
                                             disabled={loading}
                                             value={selectedModel}
                                             onChange={(e) => chooseModel(e.target.value)}
                                         >
                                             <option value="">
                                                 {serverCompiler
-                                                    ? "Server default · OpenRouter"
-                                                    : "Rules · No model call"}
+                                                    ? msg("Server default · OpenRouter")
+                                                    : msg("Rules · No model call")}
                                             </option>
                                             <ModelOptions models={models} />
                                         </select>
                                     </label>
                                     {model && (
                                         <p className="st-muted">
-                                            One model request includes the prompt, context and skill. Check
-                                            for private data first.
+                                            {msg(
+                                                "One model request includes the prompt, context and skill. Check for private data first.",
+                                            )}
                                         </p>
                                     )}
                                     <PlanUsage ids={[selectedModel]} />
@@ -525,20 +540,21 @@ export default function Home() {
                                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                             </span>
                                             <span className="font-semibold tracking-wide uppercase text-[10px]">
-                                                RAG Context Active
+                                                {msg("RAG Context Active")}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="font-mono text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded-md text-emerald-200">
-                                                {indexStats.docs} {indexStats.docs === 1 ? "doc" : "docs"}{" "}
-                                                attached
+                                                {indexStats.docs}{" "}
+                                                {indexStats.docs === 1 ? msg("doc") : msg("docs")}{" "}
+                                                {msg("attached")}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={detachContext}
                                                 className="rounded-md border border-emerald-500/30 bg-black/20 px-2 py-0.5 text-[10px] font-medium text-emerald-100 transition-colors hover:bg-emerald-500/20"
                                             >
-                                                Detach
+                                                {msg("Detach")}
                                             </button>
                                         </div>
                                     </div>
@@ -549,15 +565,17 @@ export default function Home() {
                                     disabled={loading || !prompt.trim()}
                                     aria-busy={loading}
                                     title={
-                                        !prompt.trim() ? "Enter a prompt first to compile" : "Compile Prompt"
+                                        !prompt.trim()
+                                            ? msg("Enter a prompt first to compile")
+                                            : msg("Compile Prompt")
                                     }
                                     className="st-btn primary pc-submit"
                                 >
                                     {loading ? (
-                                        <span aria-live="polite">Compiling…</span>
+                                        <span aria-live="polite">{msg("Compiling…")}</span>
                                     ) : (
                                         <>
-                                            Compile Prompt <ArrowRight />{" "}
+                                            {msg("Compile Prompt")} <ArrowRight />{" "}
                                             <kbd
                                                 aria-hidden
                                                 className="ml-2 hidden text-[11px] font-sans opacity-80 md:inline-block"
@@ -572,17 +590,17 @@ export default function Home() {
                             {!!lastError && !loading && retryCurrent && (
                                 <button
                                     type="button"
-                                    aria-label="Retry compile"
+                                    aria-label={msg("Retry compile")}
                                     className="st-btn"
                                     onClick={retryCurrent}
                                 >
-                                    Retry
+                                    {msg("Retry")}
                                 </button>
                             )}
                             <details className="st-details pc-rag">
                                 <summary>
                                     <Layers3 />
-                                    Context library {contextAttached ? "· attached" : ""}
+                                    {msg("Context library")} {contextAttached ? msg("· attached") : ""}
                                 </summary>
                                 <ContextManager
                                     context={contextManager}
@@ -599,10 +617,14 @@ export default function Home() {
                         <div className="st-card-head">
                             <h2>
                                 <TextAlignStart />
-                                Output
+                                {msg("Output")}
                             </h2>
                             <span className="st-count" role="status">
-                                {result && submitted && !fresh ? "Input changed · previous output" : status}
+                                {result && submitted && !fresh
+                                    ? msg("Input changed · previous output")
+                                    : result && status.startsWith("Done in ")
+                                      ? msg("Done in {time}ms", { time: result.processing_ms })
+                                      : msg(status)}
                             </span>
                         </div>
                         {/* ── Compiler Output View ── */}
@@ -640,11 +662,11 @@ export default function Home() {
                                                         true,
                                                     )
                                                 }
-                                                aria-label="or try an example"
-                                                title="Compile the sample with server rules only"
+                                                aria-label={msg("or try an example")}
+                                                title={msg("Compile the sample with server rules only")}
                                             >
                                                 <Terminal aria-hidden />
-                                                Run a local example
+                                                {msg("Run a local example")}
                                                 <ArrowRight size={14} aria-hidden />
                                             </button>
                                         )}
@@ -657,7 +679,7 @@ export default function Home() {
                                         }
                                     >
                                         <CircleDot aria-hidden />
-                                        GitHub issue &rarr; implementation brief
+                                        {msg("GitHub issue → implementation brief")}
                                         <ArrowRight size={14} aria-hidden />
                                     </button>
                                     <button
@@ -669,7 +691,7 @@ export default function Home() {
                                         }
                                     >
                                         <GitPullRequest aria-hidden />
-                                        PR description &rarr; review checklist
+                                        {msg("PR description → review checklist")}
                                         <ArrowRight size={14} aria-hidden />
                                     </button>
                                     <button
@@ -681,20 +703,20 @@ export default function Home() {
                                         }
                                     >
                                         <ListChecks aria-hidden />
-                                        Spec &rarr; implementation plan
+                                        {msg("Spec → implementation plan")}
                                         <ArrowRight size={14} aria-hidden />
                                     </button>
                                 </div>
                                 <div>
-                                    <h3>Readiness checks</h3>
+                                    <h3>{msg("Readiness checks")}</h3>
                                     <ul>
                                         {READINESS_LEGEND.map(({ verdict, label }) => (
                                             <li key={verdict}>
                                                 <strong>
                                                     <i aria-hidden className={VERDICT_META[verdict].dot} />
-                                                    {label}
+                                                    {msg(label)}
                                                 </strong>
-                                                <span>{VERDICT_META[verdict].meaning}</span>
+                                                <span>{msg(VERDICT_META[verdict].meaning)}</span>
                                             </li>
                                         ))}
                                     </ul>

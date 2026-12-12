@@ -15,12 +15,20 @@ npm run dev
 | `/tour` | Watch the chaptered walkthrough with English and Turkish captions. |
 | `/connections` | Inspect configured models and server setup. Use `promptc studio` from the repository root for personal sign-in or temporary keys. |
 | `/lab` | Inspect illustrative scores, select New experiment or load a trial kit. |
-| `/lab?task=compiler` | Start eight unscored Codex and Claude Code trials. The Guide opens in Turkish. |
+| `/lab?task=compiler` | Start eight unscored Codex and Claude Code trials. The task and Guide start in English by default. |
 | `/workspace` | Pin an agreement, check commands, export agent instructions, save or restore sessions. |
 | `/review` | Review a queue, check overlap or compare a PR with a pinned task. |
 | `/benchmark` | Compare raw and compiled outputs with a sample or opt-in text models. |
 
-[Turkish walkthrough](../docs/agent-lab-tr.md)
+[Walkthrough](../docs/agent-lab.md) · [Türkçe](../docs/agent-lab-tr.md)
+
+## Interface language
+
+English is the source language. A fresh visit uses English regardless of browser settings. The language selector in the sidebar and mobile menu saves `en` or `tr` in `localStorage` under `compiler.language`. A link such as `/lab?task=meeting-notes&lang=tr` overrides that preference for the visit. Opening the link alone leaves the saved value intact.
+
+The root layout renders English HTML. `LanguageProvider` restores a selection after hydration and loads the Turkish catalog on demand. Use `useMessages()` in a client component to translate complete UI messages. Add Turkish text under `lib/i18n/tr/`, preserving named placeholders. Missing strings fall back to English. Keep form values, model IDs, generated files, agent traces and serialized data separate from translated labels.
+
+Changing the language updates the worked example and captions. An editable task is initialized once. Language changes preserve the current draft and any recorded work. The generator's output language is a separate choice.
 
 ## Verification
 

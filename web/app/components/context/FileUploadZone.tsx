@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import type { UploadProgress } from "../../hooks/useContextManager";
 import UploadProgressCard from "./UploadProgressCard";
@@ -11,6 +12,7 @@ type FileUploadZoneProps = {
 };
 
 export default function FileUploadZone({ ingesting, uploadProgress, onUploadFiles }: FileUploadZoneProps) {
+    const msg = useMessages();
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const directoryInputRef = useRef<HTMLInputElement>(null);
@@ -41,8 +43,14 @@ export default function FileUploadZone({ ingesting, uploadProgress, onUploadFile
     return (
         <div
             onDrop={handleDrop}
-            onDragOver={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); setIsDragging(true); }}
-            onDragLeave={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); setIsDragging(false); }}
+            onDragOver={(e: DragEvent<HTMLDivElement>) => {
+                e.preventDefault();
+                setIsDragging(true);
+            }}
+            onDragLeave={(e: DragEvent<HTMLDivElement>) => {
+                e.preventDefault();
+                setIsDragging(false);
+            }}
             className={`
                 relative flex flex-col items-center justify-center gap-1.5 p-3
                 border-2 border-dashed rounded-xl
@@ -51,9 +59,20 @@ export default function FileUploadZone({ ingesting, uploadProgress, onUploadFile
                 ${ingesting ? "pointer-events-none opacity-50" : ""}
             `}
         >
-            <label htmlFor="file-upload" className="sr-only">Upload Files</label>
-            <input id="file-upload" ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
-            <label htmlFor="directory-upload" className="sr-only">Upload Folder</label>
+            <label htmlFor="file-upload" className="sr-only">
+                {msg("Upload Files")}
+            </label>
+            <input
+                id="file-upload"
+                ref={fileInputRef}
+                type="file"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+            />
+            <label htmlFor="directory-upload" className="sr-only">
+                {msg("Upload Folder")}
+            </label>
             <input
                 id="directory-upload"
                 ref={directoryInputRef}
@@ -70,17 +89,33 @@ export default function FileUploadZone({ ingesting, uploadProgress, onUploadFile
                 <UploadProgressCard uploadProgress={uploadProgress} />
             ) : (
                 <>
-                    <div className={`text-sm font-semibold text-zinc-300 ${isDragging ? "scale-105" : ""} transition-transform`}>Add context</div>
+                    <div
+                        className={`text-sm font-semibold text-zinc-300 ${isDragging ? "scale-105" : ""} transition-transform`}
+                    >
+                        {msg("Add context")}
+                    </div>
                     <div className="flex flex-wrap justify-center gap-2">
-                        <button type="button" onClick={() => fileInputRef.current?.click()} className="text-xs text-blue-400 font-medium hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded px-1" aria-label="Upload Files">
-                            Upload Files
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-xs text-blue-400 font-medium hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded px-1"
+                            aria-label={msg("Upload Files")}
+                        >
+                            {msg("Upload Files")}
                         </button>
                         <span className="text-xs text-zinc-500">|</span>
-                        <button type="button" onClick={() => directoryInputRef.current?.click()} className="text-xs text-blue-400 font-medium hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded px-1" aria-label="Upload Folder">
-                            Upload Folder
+                        <button
+                            type="button"
+                            onClick={() => directoryInputRef.current?.click()}
+                            className="text-xs text-blue-400 font-medium hover:text-blue-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded px-1"
+                            aria-label={msg("Upload Folder")}
+                        >
+                            {msg("Upload Folder")}
                         </button>
                     </div>
-                    <div className="mt-0.5 text-[10px] text-zinc-600">Drag and drop files or folders</div>
+                    <div className="mt-0.5 text-[10px] text-zinc-600">
+                        {msg("Drag and drop files or folders")}
+                    </div>
                 </>
             )}
         </div>

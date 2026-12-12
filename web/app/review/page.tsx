@@ -1,5 +1,6 @@
 "use client";
 
+import { Message, useMessages } from "@/lib/i18n/Language";
 import { useEffect, useRef, useState } from "react";
 import {
     ArrowUpRight,
@@ -70,6 +71,7 @@ const demoQueue = {
 };
 type Source = "sample" | "file" | "github";
 export default function ReviewCenter() {
+    const msg = useMessages();
     const [repo, setRepo] = useState("");
     const [source, setSource] = useState<Source>("sample");
     const [queue, setQueue] = useState<Queue>();
@@ -91,7 +93,10 @@ export default function ReviewCenter() {
     const result = selected && scope(task, selected);
     const summary = selected && reviewSummary(task, selected, current, pinned, queue?.repository);
     function attach(next: Task, pin?: TaskVersion) {
-        if (Object.keys(ratings).length && !window.confirm("Change task version and clear existing ratings?"))
+        if (
+            Object.keys(ratings).length &&
+            !window.confirm(msg("Change task version and clear existing ratings?"))
+        )
             return;
         setTask(pin?.contract ?? next);
         setPinned(pin);
@@ -110,7 +115,7 @@ export default function ReviewCenter() {
                     setRepo(w.repo);
                 });
         } catch {
-            toast.error("Unable to restore the task.");
+            toast.error(<Message>Unable to restore the task.</Message>);
         }
         return () => ctrl.current?.abort();
     }, []);
@@ -118,7 +123,9 @@ export default function ReviewCenter() {
         if (busy) return;
         if (
             Object.keys(ratings).length &&
-            !window.confirm("Replace this review and clear manual evidence? Download it first to keep it.")
+            !window.confirm(
+                msg("Replace this review and clear manual evidence? Download it first to keep it."),
+            )
         )
             return;
         const c = new AbortController();
@@ -195,14 +202,14 @@ export default function ReviewCenter() {
             <StudioHeader name="Review center">
                 <button className="st-btn quiet" onClick={() => setModal("task")}>
                     <FileCheck2 />
-                    {task.goal ? "Edit task" : "Attach task"}
+                    {task.goal ? msg("Edit task") : msg("Attach task")}
                 </button>
                 <label className="st-btn quiet file-action">
                     <Upload />
-                    Task JSON
+                    {msg("Task JSON")}
                     <input
                         type="file"
-                        aria-label="Import task JSON"
+                        aria-label={msg("Import task JSON")}
                         accept=".json"
                         onChange={async (e) => {
                             const f = e.target.files?.[0];
@@ -213,7 +220,7 @@ export default function ReviewCenter() {
                                 const data = parseTaskJSON(await f.text());
                                 attach(data.contract, data.pinned);
                             } catch {
-                                toast.error("Choose a valid task.json file under 500 KB.");
+                                toast.error(msg("Choose a valid task.json file under 500 KB."));
                             }
                         }}
                     />
@@ -223,14 +230,14 @@ export default function ReviewCenter() {
                     enabled={enabled}
                     context={JSON.stringify({ source, summary })}
                     tips={tips}
-                    initial="Which review evidence is missing, and what should the author do next?"
+                    initial={msg("Which review evidence is missing, and what should the author do next?")}
                 />
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Review center</h1>
-                        <p>Find overlapping edits and check a pull request against its task.</p>
+                        <h1>{msg("Review center")}</h1>
+                        <p>{msg("Find overlapping edits and check a pull request against its task.")}</p>
                     </div>
                     <button
                         className="st-btn"
@@ -240,7 +247,7 @@ export default function ReviewCenter() {
                         }}
                     >
                         <Upload />
-                        Import PRs
+                        {msg("Import PRs")}
                     </button>
                 </div>
                 <section className="st-card st-stack review-search">
@@ -253,8 +260,8 @@ export default function ReviewCenter() {
                     >
                         <Github size={20} />
                         <input
-                            placeholder="owner/repository or GitHub PR URL"
-                            aria-label="Public GitHub repository or PR URL"
+                            placeholder={msg("owner/repository or GitHub PR URL")}
+                            aria-label={msg("Public GitHub repository or PR URL")}
                             value={repo}
                             maxLength={180}
                             disabled={busy}
@@ -262,7 +269,7 @@ export default function ReviewCenter() {
                         />
                         <button className="st-btn primary" disabled={!repo.trim() || busy}>
                             <RefreshCw />
-                            {busy ? "Analyzing…" : "Analyze"}
+                            {busy ? msg("Analyzing…") : msg("Analyze")}
                         </button>
                         <button
                             className="st-btn"
@@ -270,17 +277,18 @@ export default function ReviewCenter() {
                             onClick={() => analyze("sample")}
                             disabled={busy}
                         >
-                            Try sample
+                            {msg("Try sample")}
                         </button>
                     </form>
                     <p className="st-muted">
-                        Public GitHub only · 12 recent PRs per page · Read-only. Files and checks may be
-                        incomplete. No auto-merge or comments.
+                        {msg(
+                            "Public GitHub only · 12 recent PRs per page · Read-only. Files and checks may be incomplete. No auto-merge or comments.",
+                        )}
                     </p>
                     {!modal && error && (
                         <p role="alert">
-                            {error}
-                            {queue ? " Previous results remain visible." : ""}
+                            {msg(error)}
+                            {queue ? " " + msg("Previous results remain visible.") : ""}
                         </p>
                     )}
                     {task.goal && (
@@ -294,23 +302,25 @@ export default function ReviewCenter() {
                         <div className="st-callout">
                             <strong>
                                 {sameTask(task, pinned.contract)
-                                    ? "Reviewing pinned task"
-                                    : "Reviewing modified draft"}{" "}
+                                    ? msg("Reviewing pinned task")
+                                    : msg("Reviewing modified draft")}{" "}
                                 · {pinned.id.slice(0, 8)}
                             </strong>
                             {draft && !sameTask(pinned.contract, draft) && (
                                 <details className="st-details">
-                                    <summary>The draft differs from the pinned task</summary>
-                                    <h3>Original</h3>
+                                    <summary>{msg("The draft differs from the pinned task")}</summary>
+                                    <h3>{msg("Original")}</h3>
                                     <pre>{contractText(pinned.contract)}</pre>
-                                    <h3>Draft</h3>
+                                    <h3>{msg("Draft")}</h3>
                                     <pre>{contractText(draft)}</pre>
                                     <button
                                         className="st-btn"
                                         onClick={() => {
                                             if (
                                                 Object.keys(ratings).length &&
-                                                !window.confirm("Switch versions and clear existing ratings?")
+                                                !window.confirm(
+                                                    msg("Switch versions and clear existing ratings?"),
+                                                )
                                             )
                                                 return;
                                             setTask(
@@ -319,7 +329,9 @@ export default function ReviewCenter() {
                                             setRatings({});
                                         }}
                                     >
-                                        {sameTask(task, pinned.contract) ? "Review draft" : "Review original"}
+                                        {sameTask(task, pinned.contract)
+                                            ? msg("Review draft")
+                                            : msg("Review original")}
                                     </button>
                                 </details>
                             )}
@@ -331,28 +343,30 @@ export default function ReviewCenter() {
                         <section className="st-card st-stack">
                             <h2>
                                 <GitPullRequest />
-                                Review order
+                                {msg("Review order")}
                             </h2>
                             <p>
-                                Start with failing checks, deleted definitions and sensitive files. Compare
-                                shared edits before reviewing smaller updates.
+                                {msg(
+                                    "Start with failing checks, deleted definitions and sensitive files. Compare shared edits before reviewing smaller updates.",
+                                )}
                             </p>
                             <button className="st-btn" onClick={() => analyze("sample")} disabled={busy}>
-                                Explore four sample PRs
+                                {msg("Explore four sample PRs")}
                                 <ArrowUpRight />
                             </button>
                         </section>
                         <section className="st-card st-stack">
                             <h2>
                                 <ListChecks />
-                                Verify the original request
+                                {msg("Verify the original request")}
                             </h2>
                             <p>
-                                Define allowed and protected paths, then record evidence for each acceptance
-                                criterion. The follow-up brief includes anything still unknown.
+                                {msg(
+                                    "Define allowed and protected paths, then record evidence for each acceptance criterion. The follow-up brief includes anything still unknown.",
+                                )}
                             </p>
                             <button className="st-btn" onClick={() => setModal("task")}>
-                                Set up task
+                                {msg("Set up task")}
                                 <ChevronRight />
                             </button>
                         </section>
@@ -361,8 +375,9 @@ export default function ReviewCenter() {
                     <>
                         <div className="st-flex st-between review-heading">
                             <strong>
-                                {queue.repository ?? (source === "sample" ? "Sample queue" : "Imported PRs")}{" "}
-                                · {queue.results.length} PRs
+                                {queue.repository ??
+                                    (source === "sample" ? msg("Sample queue") : msg("Imported PRs"))}{" "}
+                                · {queue.results.length} {msg("PRs")}
                             </strong>
                             {source === "github" && (
                                 <div className="st-flex">
@@ -372,7 +387,7 @@ export default function ReviewCenter() {
                                             disabled={busy}
                                             onClick={() => analyze("github", page - 1)}
                                         >
-                                            Previous
+                                            {msg("Previous")}
                                         </button>
                                     )}
                                     {queue.more && (
@@ -381,30 +396,30 @@ export default function ReviewCenter() {
                                             disabled={busy}
                                             onClick={() => analyze("github", page + 1)}
                                         >
-                                            Next page
+                                            {msg("Next page")}
                                         </button>
                                     )}
                                 </div>
                             )}
                         </div>
                         {!queue.results.length ? (
-                            <p>No open pull requests on this page.</p>
+                            <p>{msg("No open pull requests on this page.")}</p>
                         ) : (
                             <div className="st-grid review-grid">
                                 <section className="st-card">
                                     <div className="st-card-head">
                                         <h2>
                                             <GitPullRequest />
-                                            Queue
+                                            {msg("Queue")}
                                         </h2>
-                                        <span className="st-count">Advisory</span>
+                                        <span className="st-count">{msg("Advisory")}</span>
                                     </div>
                                     <div className="st-stack">
                                         <label className="st-flex">
                                             <Search size={16} />
                                             <input
-                                                aria-label="Filter PRs"
-                                                placeholder="Search number, path or title"
+                                                aria-label={msg("Filter PRs")}
+                                                placeholder={msg("Search number, path or title")}
                                                 value={filter}
                                                 onChange={(e) => setFilter(e.target.value)}
                                             />
@@ -435,12 +450,12 @@ export default function ReviewCenter() {
                                                     </div>
                                                     <strong>{p.title}</strong>
                                                     <span className="st-muted">
-                                                        {p.draft ? "Draft · " : ""}
-                                                        {p.paths.length} paths · Checks {p.ci}
+                                                        {p.draft ? msg("Draft ·") + " " : ""}
+                                                        {p.paths.length} {msg("paths · Checks")} {p.ci}
                                                     </span>
                                                 </button>
                                             ))}
-                                            {!inspect?.length && <p>No matches.</p>}
+                                            {!inspect?.length && <p>{msg("No matches.")}</p>}
                                         </div>
                                     </div>
                                 </section>
@@ -449,7 +464,8 @@ export default function ReviewCenter() {
                                         <div className="st-card-head">
                                             <h2>
                                                 <Files />
-                                                PR #{active}
+                                                {msg("PR #")}
+                                                {active}
                                             </h2>
                                             {queue.repository && (
                                                 <a
@@ -458,7 +474,7 @@ export default function ReviewCenter() {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Open diff
+                                                    {msg("Open diff")}
                                                     <ArrowUpRight />
                                                 </a>
                                             )}
@@ -466,10 +482,14 @@ export default function ReviewCenter() {
                                         <div className="st-stack">
                                             <h2>{selected.title}</h2>
                                             <div className="st-flex">
-                                                <span className="st-chip">Checks · {selected.ci}</span>
+                                                <span className="st-chip">
+                                                    {msg("Checks ·")} {selected.ci}
+                                                </span>
                                                 <span className="st-chip purple">
-                                                    Review signal ·{" "}
-                                                    {result.status === "violated" ? "hold" : selected.verdict}
+                                                    {msg("Review signal ·")}{" "}
+                                                    {result.status === "violated"
+                                                        ? msg("hold")
+                                                        : selected.verdict}
                                                 </span>
                                                 <span
                                                     className={
@@ -481,24 +501,28 @@ export default function ReviewCenter() {
                                                               : "")
                                                     }
                                                 >
-                                                    Scope · {result.status}
+                                                    {msg("Scope ·")} {result.status}
                                                 </span>
                                                 <span className="st-chip purple">
                                                     {selected.behind == null
-                                                        ? "Base unknown"
+                                                        ? msg("Base unknown")
                                                         : selected.behind === 0
-                                                          ? "Up to date"
-                                                          : selected.behind + " commits behind"}
+                                                          ? msg("Up to date")
+                                                          : msg("{count} commits behind", {
+                                                                count: selected.behind,
+                                                            })}
                                                 </span>
                                             </div>
                                             <p className="st-muted">
-                                                Review signals use file paths, draft state, reported checks
-                                                and scope. Verify task evidence before deciding.
+                                                {msg(
+                                                    "Review signals use file paths, draft state, reported checks and scope. Verify task evidence before deciding.",
+                                                )}
                                             </p>
                                             {result.invalid && (
                                                 <p role="alert">
-                                                    Use exact repository paths or directories ending in /.
-                                                    Unsupported patterns prevent a scope match.
+                                                    {msg(
+                                                        "Use exact repository paths or directories ending in /. Unsupported patterns prevent a scope match.",
+                                                    )}
                                                 </p>
                                             )}
                                             <DiffEvidence
@@ -514,19 +538,20 @@ export default function ReviewCenter() {
                                             <div className="st-flex st-between">
                                                 <h3>
                                                     <ListChecks />
-                                                    Acceptance evidence
+                                                    {msg("Acceptance evidence")}
                                                 </h3>
                                                 <button
                                                     className="st-btn small"
                                                     onClick={() => setModal("task")}
                                                 >
-                                                    Edit task
+                                                    {msg("Edit task")}
                                                 </button>
                                             </div>
                                             {!task.criteria.trim() && (
                                                 <p className="st-muted">
-                                                    Add acceptance criteria to record test results or other
-                                                    evidence.
+                                                    {msg(
+                                                        "Add acceptance criteria to record test results or other evidence.",
+                                                    )}
                                                 </p>
                                             )}
                                             {lines(task.criteria).map((criterion, i) => (
@@ -534,7 +559,9 @@ export default function ReviewCenter() {
                                                     <div className="st-flex st-between">
                                                         <span>{criterion}</span>
                                                         <select
-                                                            aria-label={"Decision " + (i + 1)}
+                                                            aria-label={msg("Decision {index}", {
+                                                                index: i + 1,
+                                                            })}
                                                             value={current[i]?.status ?? "unknown"}
                                                             onChange={(e) =>
                                                                 rate(i, {
@@ -543,15 +570,17 @@ export default function ReviewCenter() {
                                                                 })
                                                             }
                                                         >
-                                                            <option value="unknown">Unknown</option>
-                                                            <option value="pass">Pass</option>
-                                                            <option value="fail">Fail</option>
+                                                            <option value="unknown">{msg("Unknown")}</option>
+                                                            <option value="pass">{msg("Pass")}</option>
+                                                            <option value="fail">{msg("Fail")}</option>
                                                         </select>
                                                     </div>
                                                     <input
-                                                        aria-label={"Evidence " + (i + 1)}
+                                                        aria-label={msg("Evidence {index}", { index: i + 1 })}
                                                         maxLength={600}
-                                                        placeholder="Add a test result or file reference…"
+                                                        placeholder={msg(
+                                                            "Add a test result or file reference…",
+                                                        )}
                                                         value={current[i]?.note ?? ""}
                                                         onChange={(e) => rate(i, { note: e.target.value })}
                                                     />
@@ -559,17 +588,17 @@ export default function ReviewCenter() {
                                                         current[i].status !== "unknown" &&
                                                         !current[i].note.trim() && (
                                                             <span className="st-muted">
-                                                                Without evidence this stays unknown.
+                                                                {msg("Without evidence this stays unknown.")}
                                                             </span>
                                                         )}
                                                 </div>
                                             ))}
                                             <details className="st-details">
-                                                <summary>Preview follow-up</summary>
+                                                <summary>{msg("Preview follow-up")}</summary>
                                                 <pre>{summary}</pre>
                                             </details>
                                             <div className="st-flex st-between">
-                                                <Copy text={summary} label="Copy follow-up" />
+                                                <Copy text={summary} label={msg("Copy follow-up")} />
                                                 <button
                                                     className="st-btn primary"
                                                     onClick={() =>
@@ -581,12 +610,13 @@ export default function ReviewCenter() {
                                                     }
                                                 >
                                                     <Download />
-                                                    Review
+                                                    {msg("Review")}
                                                 </button>
                                             </div>
                                             <p className="st-muted">
-                                                Keep a copy before leaving. Review notes stay in this tab
-                                                until navigation or reload.
+                                                {msg(
+                                                    "Keep a copy before leaving. Review notes stay in this tab until navigation or reload.",
+                                                )}
                                             </p>
                                         </div>
                                     </section>
@@ -604,7 +634,9 @@ export default function ReviewCenter() {
                         if (JSON.stringify(task) !== JSON.stringify(next)) {
                             if (
                                 Object.keys(ratings).length &&
-                                !window.confirm("Changing this task clears the current ratings. Continue?")
+                                !window.confirm(
+                                    msg("Changing this task clears the current ratings. Continue?"),
+                                )
                             )
                                 return;
                             setTask(next);
@@ -616,26 +648,29 @@ export default function ReviewCenter() {
                 />
             )}
             {modal === "import" && (
-                <Modal title="Import pull requests" close={() => setModal("")}>
+                <Modal title={msg("Import pull requests")} close={() => setModal("")}>
                     <div className="st-stack">
                         <p>
-                            Paste up to 12 PRs with file paths and optional patches. Remove secrets. The queue
-                            is analyzed on this server without an AI call.
+                            {msg(
+                                "Paste up to 12 PRs with file paths and optional patches. Remove secrets. The queue is analyzed on this server without an AI call.",
+                            )}
                         </p>
                         <textarea
-                            aria-label="PR JSON"
+                            aria-label={msg("PR JSON")}
                             rows={9}
                             maxLength={1000000}
                             value={text}
                             onChange={(e) => setText(e.target.value)}
-                            placeholder='{"pulls":[{"number":1,"title":"…","files":[{"path":"README.md"}]}]}'
+                            placeholder={msg(
+                                '{"pulls":[{"number":1,"title":"…","files":[{"path":"README.md"}]}]}',
+                            )}
                         />
                         <div className="st-flex">
                             <button
                                 className="st-btn"
                                 onClick={() => setText(JSON.stringify(demoQueue, null, 2))}
                             >
-                                Load format
+                                {msg("Load format")}
                             </button>
                             <label className="st-btn file-action">
                                 <Upload />
@@ -643,7 +678,7 @@ export default function ReviewCenter() {
                                 <input
                                     type="file"
                                     accept=".json"
-                                    aria-label="Load PR JSON"
+                                    aria-label={msg("Load PR JSON")}
                                     onChange={async (e) => {
                                         const f = e.target.files?.[0];
                                         if (f && f.size <= 1000000) setText(await f.text());
@@ -657,10 +692,10 @@ export default function ReviewCenter() {
                                 onClick={() => analyze("file")}
                             >
                                 <Check />
-                                Analyze file
+                                {msg("Analyze file")}
                             </button>
                         </div>
-                        {error && <p role="alert">{error}</p>}
+                        {error && <p role="alert">{msg(error)}</p>}
                     </div>
                 </Modal>
             )}
@@ -669,13 +704,14 @@ export default function ReviewCenter() {
 }
 type Task = ReturnType<typeof emptyWorkspace>["contract"];
 function TaskDialog({ value, close, save }: { value: Task; close: () => void; save: (v: Task) => void }) {
+    const msg = useMessages();
     const [draft, set] = useState(value);
     return (
-        <Modal title="Review scope" close={close}>
+        <Modal title={msg("Review scope")} close={close}>
             <div className="st-stack">
                 <ContractEditor value={draft} change={set} />
                 <button className="st-btn primary" onClick={() => save(draft)}>
-                    Apply to queue
+                    {msg("Apply to queue")}
                 </button>
             </div>
         </Modal>

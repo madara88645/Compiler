@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Download, FileText, Folder } from "lucide-react";
 
@@ -40,6 +41,7 @@ interface FileTreeItemProps {
 }
 
 function FileTreeItem({ node, depth, selectedPath, onSelect, onDownloadFile }: FileTreeItemProps) {
+  const msg = useMessages();
   const [expanded, setExpanded] = useState(true);
   const indent = { paddingLeft: `${depth * 12 + 8}px` };
 
@@ -100,8 +102,8 @@ function FileTreeItem({ node, depth, selectedPath, onSelect, onDownloadFile }: F
       <button
         type="button"
         onClick={() => onDownloadFile(node.file)}
-        aria-label={`Download ${node.name}`}
-        title={`Download ${node.name}`}
+        aria-label={msg("Download {name}", { name: node.name })}
+        title={msg("Download {name}", { name: node.name })}
         className="shrink-0 rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.05] hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500"
       >
         <Download size={13} aria-hidden="true" />

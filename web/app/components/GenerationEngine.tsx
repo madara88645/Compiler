@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { choice, ConnectionsLink, ModelOptions, PlanUsage, type Model } from "./ConnectedModels";
 import { getBenchmarkModelById } from "../benchmark/modelCatalog";
 
@@ -22,32 +23,33 @@ export default function GenerationEngine({
     available,
     localDetail,
 }: Props) {
+    const msg = useMessages();
     const rate = getBenchmarkModelById(model);
     return (
         <>
             <div className="st-flex st-between">
-                <strong>Engine</strong>
+                <strong>{msg("Engine")}</strong>
                 <div className="st-switch">
                     <button
                         type="button"
                         aria-pressed={engine === "local"}
                         onClick={() => setEngine("local")}
                     >
-                        Rules
+                        {msg("Rules")}
                     </button>
                     <button
                         type="button"
                         aria-pressed={engine === "model"}
                         onClick={() => setEngine("model")}
                     >
-                        AI model
+                        {msg("AI model")}
                     </button>
                 </div>
             </div>
             {engine === "model" ? (
                 <>
                     <select
-                        aria-label="Generation model"
+                        aria-label={msg("Generation model")}
                         value={model}
                         onChange={(e) => setModel(e.target.value)}
                     >
@@ -56,18 +58,30 @@ export default function GenerationEngine({
                     <PlanUsage ids={[model]} />
                     {rate && (
                         <p className="st-muted">
-                            USD per million tokens · {rate.inputRatePerMillion} input ·{" "}
-                            {rate.outputRatePerMillion} output
+                            {msg("USD per million tokens ·")} {rate.inputRatePerMillion} {msg("input ·")}{" "}
+                            {rate.outputRatePerMillion} {msg("output")}
                         </p>
                     )}
                     <p className="st-muted">
-                        {available
-                            ? `One ${choice(models, model)?.providerName} request includes the brief and attached context. Provider limits apply.`
-                            : <>Live models are off on this server. Select Rules to generate without a key. <ConnectionsLink /></>}
+                        {available ? (
+                            msg(
+                                "One {provider} request includes the brief and attached context. Provider limits apply.",
+                                { provider: choice(models, model)?.providerName ?? model },
+                            )
+                        ) : (
+                            <>
+                                {msg(
+                                    "Live models are off on this server. Select Rules to generate without a key.",
+                                )}{" "}
+                                <ConnectionsLink />
+                            </>
+                        )}
                     </p>
                 </>
             ) : (
-                <p className="st-muted">Server rules · No model calls · {localDetail}</p>
+                <p className="st-muted">
+                    {msg("Server rules · No model calls ·")} {msg(localDetail)}
+                </p>
             )}
         </>
     );

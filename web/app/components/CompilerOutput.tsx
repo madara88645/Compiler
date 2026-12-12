@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/i18n/Language";
 import { useState, type KeyboardEvent } from "react";
 import { ChartNoAxesColumn, FolderArchive, Layers3 } from "lucide-react";
 import type { CompileResponse } from "@/lib/api/types";
@@ -52,6 +53,7 @@ type Props = {
 };
 
 function ResultInfo({ result }: Pick<Props, "result">) {
+    const msg = useMessages();
     const { critique } = result;
     const sources = result.ir_v2?.metadata?.context_snippets ?? result.ir?.metadata?.context_snippets ?? [];
     return (
@@ -63,14 +65,15 @@ function ResultInfo({ result }: Pick<Props, "result">) {
                 {sources.length > 0 && (
                     <span className="st-muted st-flex" title={sources.map((s) => s.path).join(", ")}>
                         <Layers3 size={14} />
-                        {sources.length} {sources.length === 1 ? "source" : "sources"} retrieved
+                        {sources.length} {sources.length === 1 ? msg("source") : msg("sources")}{" "}
+                        {msg("retrieved")}
                     </span>
                 )}
             </div>
             {critique && (
                 <details className="st-details pc-critique">
                     <summary>
-                        Quality check · {critique.score}/100 · {critique.verdict}
+                        {msg("Quality check ·")} {critique.score}/100 · {critique.verdict}
                     </summary>
                     <p>{critique.feedback}</p>
                     {critique.issues.map((issue, i) => (
@@ -92,6 +95,7 @@ function Content({
     model,
     optimize,
 }: Pick<Props, "result" | "prompt" | "allowModel" | "model" | "optimize"> & { id: View }) {
+    const msg = useMessages();
     if (id === "quality")
         return (
             <QualityCoach
@@ -109,7 +113,12 @@ function Content({
             {id === "json" ? (
                 <pre tabIndex={0}>{text}</pre>
             ) : (
-                <textarea id="compiled-output" aria-label="Compiled prompt output" readOnly value={text} />
+                <textarea
+                    id="compiled-output"
+                    aria-label={msg("Compiled prompt output")}
+                    readOnly
+                    value={text}
+                />
             )}
             <div className="st-flex pc-output-actions">
                 {id !== "json" && (
@@ -119,7 +128,7 @@ function Content({
                         onClick={() => optimize(text)}
                         disabled={!text}
                     >
-                        Send to Optimizer
+                        {msg("Send to Optimizer")}
                     </button>
                 )}
                 <DownloadButton
@@ -127,7 +136,7 @@ function Content({
                     content={text}
                     filename={id === "json" ? "compile-result.json" : `${id}-prompt.md`}
                     mimeType={id === "json" ? "application/json" : "text/markdown"}
-                    label={id === "json" ? "Download as JSON" : "Download as Markdown"}
+                    label={id === "json" ? msg("Download as JSON") : msg("Download as Markdown")}
                 />
                 <CopyButton className="st-btn primary" text={text} />
             </div>
@@ -144,6 +153,7 @@ export default function CompilerOutput({
     buildPack,
     optimize,
 }: Props) {
+    const msg = useMessages();
     const [active, setActive] = useState<View>("user");
     function move(event: KeyboardEvent<HTMLButtonElement>, i: number) {
         const keys: Record<string, number> = {
@@ -161,7 +171,7 @@ export default function CompilerOutput({
     return (
         <div className="pc-compiled">
             <ResultInfo result={result} />
-            <div className="pc-output-tabs" role="tablist" aria-label="Output views">
+            <div className="pc-output-tabs" role="tablist" aria-label={msg("Output views")}>
                 {views.map(({ id, label, short, help }, i) => (
                     <button
                         key={id}
@@ -169,15 +179,15 @@ export default function CompilerOutput({
                         role="tab"
                         type="button"
                         aria-selected={active === id}
-                        aria-label={label}
+                        aria-label={msg(label)}
                         aria-controls={"tabpanel-" + id}
-                        title={help}
+                        title={msg(help)}
                         tabIndex={active === id ? 0 : -1}
                         onClick={() => setActive(id)}
                         onKeyDown={(event) => move(event, i)}
                     >
-                        <span>{label}</span>
-                        <span>{short}</span>
+                        <span>{msg(label)}</span>
+                        <span>{msg(short)}</span>
                     </button>
                 ))}
             </div>
@@ -192,7 +202,7 @@ export default function CompilerOutput({
                 >
                     {active === id && (
                         <>
-                            <p className="st-muted">{help}</p>
+                            <p className="st-muted">{msg(help)}</p>
                             <Content
                                 id={id}
                                 result={result}
@@ -210,19 +220,19 @@ export default function CompilerOutput({
                     className="st-btn quiet"
                     type="button"
                     onClick={benchmark}
-                    aria-label="Benchmark this prompt — raw vs compiled"
-                    title="Compare raw and compiled prompts"
+                    aria-label={msg("Benchmark this prompt — raw vs compiled")}
+                    title={msg("Compare raw and compiled prompts")}
                 >
-                    <ChartNoAxesColumn /> Benchmark
+                    <ChartNoAxesColumn /> {msg("Benchmark")}
                 </button>
                 <button
                     type="button"
                     className="st-btn quiet"
                     onClick={buildPack}
-                    aria-label="Build agent pack from this compiled prompt"
-                    title="Use the compiled user prompt in Agent Packs"
+                    aria-label={msg("Build agent pack from this compiled prompt")}
+                    title={msg("Use the compiled user prompt in Agent Packs")}
                 >
-                    <FolderArchive /> Build agent pack
+                    <FolderArchive /> {msg("Build agent pack")}
                 </button>
             </div>
         </div>

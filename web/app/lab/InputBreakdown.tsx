@@ -1,3 +1,5 @@
+import { conditionLabel } from "./labels";
+import { useMessages } from "@/lib/i18n/Language";
 import type { report } from "@/lib/lab/experiment";
 
 type Rows = ReturnType<typeof report>[number]["rows"];
@@ -18,13 +20,19 @@ export function inputBreakdown(rows: Rows) {
 }
 
 export function InputBreakdown({ rows, preview }: { rows: Rows; preview: (id: string) => void }) {
+    const msg = useMessages();
     const estimates = inputBreakdown(rows);
-    const labels = ["Prompt", "Context", "Skills", ...(rows.some((r) => r.withProfile) ? ["Profile"] : [])];
+    const labels = [
+        "Prompt",
+        "Context",
+        "Skills",
+        ...(rows.some((r) => r.withProfile) ? ["Profile"] : []),
+    ].map((name) => msg(name));
     const max = Math.max(...estimates.map((r) => r.total), 1);
     return (
         <div className="lab-chart lab-breakdown">
             <div className="st-flex st-between">
-                <span>Estimated input tokens</span>
+                <span>{msg("Estimated input tokens")}</span>
                 <div className="lab-legend">
                     {labels.map((name, i) => (
                         <span key={name}>
@@ -44,10 +52,18 @@ export function InputBreakdown({ rows, preview }: { rows: Rows; preview: (id: st
                         className="lab-chart-row"
                         key={row.id}
                         onClick={() => preview(row.id)}
-                        aria-label={row.label + " · ~" + row.total + " tokens · " + description}
+                        aria-label={
+                            conditionLabel(msg, row.label) +
+                            " · ~" +
+                            row.total +
+                            " " +
+                            msg("tokens") +
+                            " · " +
+                            description
+                        }
                         title={description}
                     >
-                        <strong>{row.label}</strong>
+                        <strong>{conditionLabel(msg, row.label)}</strong>
                         <span className="lab-input-segments">
                             <span className="lab-track">
                                 {row.parts.map(
@@ -67,8 +83,9 @@ export function InputBreakdown({ rows, preview }: { rows: Rows; preview: (id: st
                 );
             })}
             <p className="st-muted">
-                Estimates are per trial. Select a row to preview a trial. Scores appear once responses are
-                rated.
+                {msg(
+                    "Estimates are per trial. Select a row to preview a trial. Scores appear once responses are rated.",
+                )}
             </p>
         </div>
     );

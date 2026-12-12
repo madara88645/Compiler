@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import Link from "next/link";
 import { StudioHeader } from "../../components/Studio";
 import { useRef, useState } from "react";
@@ -18,6 +19,7 @@ const fieldClass =
     "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/10";
 
 export default function InstructionReviewPage() {
+    const msg = useMessages();
     const [files, setFiles] = useState<InstructionFile[]>([{ path: "CLAUDE.md", content: "" }]);
     const [knownFiles, setKnownFiles] = useState("");
     const [result, setResult] = useState<InstructionReview | null>(null);
@@ -129,24 +131,26 @@ export default function InstructionReviewPage() {
         <main className="pc-tool st">
             <StudioHeader name="Review instructions">
                 <Link href="/agentic-coding" className="st-btn">
-                    Projects
+                    {msg("Projects")}
                 </Link>
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Review instructions</h1>
+                        <h1>{msg("Review instructions")}</h1>
                         <p>
-                            Find repeated rules, conflicting instructions and outdated references across
-                            project files.
+                            {msg(
+                                "Find repeated rules, conflicting instructions and outdated references across project files.",
+                            )}
                         </p>
                     </div>
                 </div>
                 <div className="st-grid">
-                    <section aria-label="Instruction files" className="st-card st-stack">
+                    <section aria-label={msg("Instruction files")} className="st-card st-stack">
                         <p className="st-muted">
-                            The server checks the submitted text without AI. Your project files stay
-                            untouched.
+                            {msg(
+                                "The server checks the submitted text without AI. Your project files stay untouched.",
+                            )}
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             <button
@@ -159,7 +163,7 @@ export default function InstructionReviewPage() {
                                 className="rounded-lg border border-white/15 px-3 py-2 text-sm disabled:opacity-40"
                             >
                                 <Plus size={14} className="mr-1 inline" aria-hidden="true" />
-                                Add file
+                                {msg("Add file")}
                             </button>
                             <button
                                 type="button"
@@ -168,14 +172,14 @@ export default function InstructionReviewPage() {
                                 className="rounded-lg border border-white/15 px-3 py-2 text-sm"
                             >
                                 <Upload size={14} className="mr-1 inline" aria-hidden="true" />
-                                Upload files
+                                {msg("Upload files")}
                             </button>
                             <input
                                 ref={uploadRef}
                                 type="file"
                                 multiple
                                 accept=".md,.mdc,.txt,text/plain,text/markdown"
-                                aria-label="Upload instruction files"
+                                aria-label={msg("Upload instruction files")}
                                 className="hidden"
                                 onChange={(event) => void upload(event.target.files)}
                             />
@@ -184,12 +188,12 @@ export default function InstructionReviewPage() {
                                     type="button"
                                     disabled={locked}
                                     onClick={() => {
-                                        setFiles([{ path: "CLAUDE.md", content: SAMPLE }]);
+                                        setFiles([{ path: "CLAUDE.md", content: msg(SAMPLE) }]);
                                         clearResult();
                                     }}
                                     className="px-2 py-2 text-xs text-cyan-300"
                                 >
-                                    Try an example
+                                    {msg("Try an example")}
                                 </button>
                             )}
                         </div>
@@ -200,13 +204,13 @@ export default function InstructionReviewPage() {
                             >
                                 <div className="flex items-end gap-2">
                                     <label className="min-w-0 flex-1 text-xs text-zinc-400">
-                                        File name
+                                        {msg("File name")}
                                         <input
-                                            aria-label={`File ${index + 1} name`}
+                                            aria-label={msg("File {index} name", { index: index + 1 })}
                                             value={file.path}
                                             disabled={locked}
                                             maxLength={240}
-                                            placeholder=".claude/rules/testing.md"
+                                            placeholder={msg(".claude/rules/testing.md")}
                                             onChange={(event) =>
                                                 changeFile(index, "path", event.target.value)
                                             }
@@ -217,7 +221,7 @@ export default function InstructionReviewPage() {
                                         <button
                                             type="button"
                                             disabled={locked}
-                                            aria-label={`Remove file ${index + 1}`}
+                                            aria-label={msg("Remove file {index}", { index: index + 1 })}
                                             onClick={() => {
                                                 setFiles((items) =>
                                                     items.filter((_, position) => position !== index),
@@ -231,15 +235,15 @@ export default function InstructionReviewPage() {
                                     )}
                                 </div>
                                 <label className="block text-xs text-zinc-400">
-                                    Instructions
+                                    {msg("Instructions")}
                                     <textarea
-                                        aria-label={`File ${index + 1} contents`}
+                                        aria-label={msg("File {index} contents", { index: index + 1 })}
                                         rows={10}
                                         value={file.content}
                                         disabled={locked}
                                         maxLength={MAX_CHARS}
                                         onChange={(event) => changeFile(index, "content", event.target.value)}
-                                        placeholder="Paste the original instructions here…"
+                                        placeholder={msg("Paste the original instructions here…")}
                                         className={`${fieldClass} mt-1 font-mono leading-6`}
                                     />
                                 </label>
@@ -247,15 +251,15 @@ export default function InstructionReviewPage() {
                         ))}
                         <details className="rounded-lg border border-white/10 p-3 text-sm">
                             <summary className="cursor-pointer text-zinc-300">
-                                Check references against a file list (optional)
+                                {msg("Check references against a file list (optional)")}
                             </summary>
                             <p className="my-2 text-xs leading-5 text-zinc-400">
-                                Paste the complete list of repository-relative file names, one per line.
-                                Without a list, references remain unverified. This does not scan your
-                                repository.
+                                {msg(
+                                    "Paste the complete list of repository-relative file names, one per line. Without a list, references remain unverified. This does not scan your repository.",
+                                )}
                             </p>
                             <textarea
-                                aria-label="Known repository files"
+                                aria-label={msg("Known repository files")}
                                 rows={4}
                                 disabled={locked}
                                 value={knownFiles}
@@ -263,19 +267,20 @@ export default function InstructionReviewPage() {
                                     setKnownFiles(event.target.value);
                                     clearResult();
                                 }}
-                                placeholder="README.md&#10;docs/build.md"
+                                placeholder={msg("README.md\ndocs/build.md")}
                                 className={`${fieldClass} font-mono`}
                             />
                         </details>
                         <p className="text-xs text-zinc-500">
-                            {files.length}/{MAX_FILES} files · {chars.toLocaleString()}/120,000 characters
+                            {files.length}/{MAX_FILES} {msg("files ·")} {chars.toLocaleString()}/120,000
+                            characters
                         </p>
                         {error && (
                             <p
                                 role="alert"
                                 className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200"
                             >
-                                {error}
+                                {msg(error)}
                             </p>
                         )}
                         <button
@@ -284,41 +289,53 @@ export default function InstructionReviewPage() {
                             onClick={() => void analyze()}
                             className="st-btn primary"
                         >
-                            {busy ? "Reviewing…" : uploading ? "Reading files…" : "Review instructions"}
+                            {busy
+                                ? msg("Reviewing…")
+                                : uploading
+                                  ? msg("Reading files…")
+                                  : msg("Review instructions")}
                         </button>
                     </section>
-                    <section aria-label="Review results" className="min-w-0">
+                    <section aria-label={msg("Review results")} className="min-w-0">
                         {!result ? (
                             <div className="st-card st-stack">
-                                <h2 className="mb-2 font-semibold text-white">How suggestions work</h2>
-                                Only exact repeated rules in the same scope can receive a cleanup suggestion.
-                                Possible conflicts need your judgment. Moving text into imported files alone
-                                does not guarantee a smaller context.
+                                <h2 className="mb-2 font-semibold text-white">
+                                    {msg("How suggestions work")}
+                                </h2>
+                                {msg(
+                                    "Only exact repeated rules in the same scope can receive a cleanup suggestion. Possible conflicts need your judgment. Moving text into imported files alone does not guarantee a smaller context.",
+                                )}
                             </div>
                         ) : (
                             <div className="space-y-4">
                                 <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/5 p-4">
-                                    <h2 className="font-semibold text-white">Review complete</h2>
+                                    <h2 className="font-semibold text-white">{msg("Review complete")}</h2>
                                     <p className="mt-1 text-sm">
-                                        {result.files.length} files · {result.findings.length} findings ·{" "}
+                                        {result.files.length} {msg("files ·")} {result.findings.length}{" "}
+                                        {msg("findings ·")}{" "}
                                         {
                                             result.files.filter((file) => file.original !== file.suggested)
                                                 .length
                                         }{" "}
-                                        suggested file changes
+                                        {msg("suggested file changes")}
                                     </p>
                                     <p className="mt-2 text-xs text-zinc-400">
-                                        These checks do not prove that an agent will follow the instructions.
-                                        Original inputs stay unchanged.
+                                        {msg(
+                                            "These checks do not prove that an agent will follow the instructions. Original inputs stay unchanged.",
+                                        )}
                                     </p>
                                 </div>
                                 {!result.findings.length && (
                                     <p className="text-sm text-zinc-400">
-                                        No issues found by these checks. This is not a complete semantic
-                                        review.
+                                        {msg(
+                                            "No issues found by these checks. This is not a complete semantic review.",
+                                        )}
                                     </p>
                                 )}
-                                <ul aria-label="Findings" className="max-h-72 space-y-2 overflow-y-auto">
+                                <ul
+                                    aria-label={msg("Findings")}
+                                    className="max-h-72 space-y-2 overflow-y-auto"
+                                >
                                     {result.findings.map((finding, index) => (
                                         <li key={index} className="rounded-lg border border-white/10 p-3">
                                             <p className="text-xs font-medium text-cyan-200">
@@ -327,7 +344,7 @@ export default function InstructionReviewPage() {
                                             <p className="mt-1 text-sm leading-5">{finding.message}</p>
                                             {!!finding.related?.length && (
                                                 <p className="mt-1 text-xs text-zinc-500">
-                                                    Related:{" "}
+                                                    {msg("Related:")}{" "}
                                                     {finding.related
                                                         .map((item) => `${item.path}:${item.line}`)
                                                         .join(", ")}
@@ -337,10 +354,10 @@ export default function InstructionReviewPage() {
                                     ))}
                                 </ul>
                                 <label className="block text-sm">
-                                    Compare file
+                                    {msg("Compare file")}
                                     <select
                                         className={`${fieldClass} mt-2`}
-                                        aria-label="Compare file"
+                                        aria-label={msg("Compare file")}
                                         value={current?.path ?? ""}
                                         onChange={(event) => {
                                             setSelectedPath(event.target.value);
@@ -356,16 +373,16 @@ export default function InstructionReviewPage() {
                                 </label>
                                 {current && (
                                     <div className="space-y-3 rounded-lg border border-white/10 p-4">
-                                        <h3 className="font-medium text-white">Proposed changes</h3>
+                                        <h3 className="font-medium text-white">{msg("Proposed changes")}</h3>
                                         <pre
-                                            aria-label="Suggested changes"
+                                            aria-label={msg("Suggested changes")}
                                             className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-3 font-mono text-xs leading-5 text-zinc-300"
                                         >
-                                            {current.diff || "No changes suggested for this file."}
+                                            {current.diff || msg("No changes suggested for this file.")}
                                         </pre>
                                         <details>
                                             <summary className="cursor-pointer text-sm">
-                                                Original file
+                                                {msg("Original file")}
                                             </summary>
                                             <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">
                                                 {current.original}
@@ -386,7 +403,7 @@ export default function InstructionReviewPage() {
                                                     }
                                                     className="mt-1"
                                                 />
-                                                Use the suggested version for this download
+                                                {msg("Use the suggested version for this download")}
                                             </label>
                                         )}
                                         <div className="flex flex-wrap gap-2">
@@ -405,9 +422,11 @@ export default function InstructionReviewPage() {
                                                 }}
                                                 className="rounded-lg pc-action px-3 py-2 text-sm font-medium text-zinc-950"
                                             >
-                                                Download{" "}
-                                                {acceptedPaths.has(current.path) ? "suggested" : "original"}{" "}
-                                                file
+                                                {msg("Download")}{" "}
+                                                {acceptedPaths.has(current.path)
+                                                    ? msg("suggested")
+                                                    : msg("original")}{" "}
+                                                {msg("file")}
                                             </button>
                                             <button
                                                 type="button"
@@ -423,14 +442,16 @@ export default function InstructionReviewPage() {
                                                 }}
                                                 className="rounded-lg border border-white/15 px-3 py-2 text-sm"
                                             >
-                                                Copy{" "}
-                                                {acceptedPaths.has(current.path) ? "suggested" : "original"}
+                                                {msg("Copy")}{" "}
+                                                {acceptedPaths.has(current.path)
+                                                    ? msg("suggested")
+                                                    : msg("original")}
                                             </button>
                                         </div>
                                         <p className="break-all text-xs text-zinc-400">
-                                            Destination in your project: {current.path}
+                                            {msg("Destination in your project:")} {current.path}
                                             {current.path.includes("/")
-                                                ? ". Downloads as a ZIP to preserve its folders."
+                                                ? msg(". Downloads as a ZIP to preserve its folders.")
                                                 : "."}
                                         </p>
                                         {notice && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/lib/i18n/Language";
 import { formatUsd } from "@/lib/money";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +14,13 @@ import { blank } from "@/lib/lab/experiment";
 import { counterFor, optimizeInBrowser, sharedPrefix, type Changes } from "@/lib/optimization";
 import DiffViewer from "../components/DiffViewer";
 import GuideIntro from "../components/GuideIntro";
-import { choice, ModelOptions, PlanUsage, ConnectionsLink, routerModels } from "../components/ConnectedModels";
+import {
+    choice,
+    ModelOptions,
+    PlanUsage,
+    ConnectionsLink,
+    routerModels,
+} from "../components/ConnectedModels";
 import { DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
 
 type OptimizeResponse = {
@@ -156,6 +163,7 @@ const SAMPLE =
     "Could you please summarize the weekly project report.\nList the   risks and owners.\nList the   risks and owners.\n\n\nNever remove {{project_id}}. Include at most 5 items.\nKeep the command `npm run test` unchanged.";
 
 function PrefixCheck({ input, model }: { input: string; model: string }) {
+    const msg = useMessages();
     const [other, setOther] = useState("");
     const [count, setCount] = useState("");
     useEffect(() => {
@@ -166,7 +174,11 @@ function PrefixCheck({ input, model }: { input: string; model: string }) {
                 if (!active) return;
                 const shared = sharedPrefix(input, other);
                 setCount(
-                    `${shared.length} characters · ~${m.count(shared)} shared input tokens · ${m.method}`,
+                    msg("{count} characters · ~{tokens} shared input tokens · {method}", {
+                        count: shared.length,
+                        tokens: m.count(shared),
+                        method: m.method,
+                    }),
                 );
             });
         }, 220);
@@ -174,15 +186,15 @@ function PrefixCheck({ input, model }: { input: string; model: string }) {
             active = false;
             clearTimeout(timeout);
         };
-    }, [input, other, model]);
+    }, [input, other, model, msg]);
     return (
         <details className="st-details opt-prefix">
             <summary>
-                Check a reusable prefix <ChevronDown />
+                {msg("Check a reusable prefix")} <ChevronDown />
             </summary>
             <div className="st-stack">
                 <label className="st-field">
-                    Another request
+                    {msg("Another request")}
                     <textarea
                         rows={4}
                         value={other}
@@ -191,14 +203,14 @@ function PrefixCheck({ input, model }: { input: string; model: string }) {
                             setCount("");
                             setOther(e.target.value);
                         }}
-                        placeholder="Paste a second prompt with the same opening instructions…"
+                        placeholder={msg("Paste a second prompt with the same opening instructions…")}
                     />
                 </label>
                 {other && input && <strong role="status">{count}</strong>}
                 <p className="st-muted">
-                    Compares the identical beginning of two prompts in this browser. Keep stable instructions
-                    first and changing inputs last where order permits. Only provider usage can confirm a
-                    cache hit.
+                    {msg(
+                        "Compares the identical beginning of two prompts in this browser. Keep stable instructions first and changing inputs last where order permits. Only provider usage can confirm a cache hit.",
+                    )}
                 </p>
             </div>
         </details>
@@ -214,6 +226,7 @@ function Impact({
     limit: number;
     changes?: Changes;
 }) {
+    const msg = useMessages();
     const [uses, setUses] = useState(100);
     const cost = (n: number) => formatEstimatedCost(n, r.pricing_known);
     const saved = r.estimated_input_cost_usd - r.estimated_optimized_input_cost_usd;
@@ -226,10 +239,10 @@ function Impact({
             <div className="st-flex st-between">
                 <h3>
                     {r.saved_percent < 0
-                        ? "Input token increase"
+                        ? msg("Input token increase")
                         : r.saved_percent > 0
-                          ? "Input tokens saved"
-                          : "Input tokens unchanged"}
+                          ? msg("Input tokens saved")
+                          : msg("Input tokens unchanged")}
                 </h3>
                 <span className="opt-saved">{Math.abs(r.saved_percent)}%</span>
             </div>
@@ -250,67 +263,68 @@ function Impact({
                 ].map((row, i) => (
                     <div key={row.title}>
                         <div className="st-flex st-between">
-                            <strong>{row.title}</strong>
+                            <strong>{msg(row.title)}</strong>
                             <span className="st-count">~{row.n}</span>
                         </div>
                         <span className="lab-track">
                             <i className={`agent-${1 - i}`} style={{ width: (row.n / scale) * 100 + "%" }} />
                         </span>
                         <span className="st-muted">
-                            {cost(row.c)} {row.s}
+                            {cost(row.c)} {msg(row.s)}
                         </span>
                     </div>
                 ))}
             </div>
             <div className="opt-facts">
                 <div>
-                    <span>Token target</span>
+                    <span>{msg("Token target")}</span>
                     <strong>
                         {r.after_tokens <= limit
-                            ? `${limit - r.after_tokens} left`
-                            : `${r.after_tokens - limit} over`}
+                            ? msg("{count} left", { count: limit - r.after_tokens })
+                            : msg("{count} over", { count: r.after_tokens - limit })}
                     </strong>
                 </div>
                 <div>
-                    <span>Characters</span>
+                    <span>{msg("Characters")}</span>
                     <strong>
                         {r.before_chars} → {r.after_chars}
                     </strong>
                 </div>
                 {r.optimizer_provider !== "local" && (
                     <div>
-                        <span>Input language</span>
+                        <span>{msg("Input language")}</span>
                         <strong>{formatLanguage(r.source_language)}</strong>
                     </div>
                 )}
                 <div>
-                    <span>Count method</span>
+                    <span>{msg("Count method")}</span>
                     <strong>{r.tokenizer_method}</strong>
                 </div>
                 {r.optimizer_provider !== "local" && (
                     <>
                         <div>
-                            <span>Optimizer</span>
+                            <span>{msg("Optimizer")}</span>
                             <strong>
                                 {formatProviderName(r.optimizer_provider)} / {r.optimizer_model}
                             </strong>
                         </div>
                         <div>
-                            <span>First call · input / output</span>
+                            <span>{msg("First call · input / output")}</span>
                             <strong>
                                 {r.actual_input_tokens ?? "—"} / {r.actual_output_tokens ?? "—"}
                             </strong>
                         </div>
                         <div>
                             <span>
-                                {r.actual_cost_usd == null ? "Estimated" : "Reported"} optimization cost
+                                {r.actual_cost_usd == null ? msg("Estimated") : msg("Reported")}{" "}
+                                {msg("optimization cost")}
                             </span>
-                            <strong>{actual == null ? "Unavailable" : formatUsd(actual)}</strong>
+                            <strong>{actual == null ? msg("Unavailable") : formatUsd(actual)}</strong>
                         </div>
                         {r.english_optimizer_call_usage && (
                             <div>
-                                <span>English variant cost</span>
-                                <strong>{extra == null ? "Unavailable" : formatUsd(extra)}</strong>
+                                <span>{msg("English variant cost")}</span>
+                                <strong>{extra == null ? msg("Unavailable") : formatUsd(extra)}</strong>
                             </div>
                         )}
                     </>
@@ -319,7 +333,7 @@ function Impact({
             {r.pricing_known && (
                 <div className="opt-reuse">
                     <label>
-                        Expected requests
+                        {msg("Expected requests")}
                         <input
                             type="number"
                             min={1}
@@ -332,24 +346,29 @@ function Impact({
                         />
                     </label>
                     <div className="st-flex st-between">
-                        <span>Estimated input {saved < 0 ? "increase" : "savings"}</span>
+                        <span>
+                            {msg("Estimated input")} {saved < 0 ? msg("increase") : msg("savings")}
+                        </span>
                         <strong>{formatUsd(Math.abs(saved) * uses)}</strong>
                     </div>
                     <p className="st-muted">
-                        Standard input rates for {r.model} · {r.pricing_verified_at ?? "undated"}. Excludes
-                        output, cache discounts and rewriting costs.
+                        {msg("Standard input rates for")} {r.model} ·{" "}
+                        {r.pricing_verified_at ?? msg("undated")}
+                        {msg(". Excludes output, cache discounts and rewriting costs.")}
                     </p>
                     {saved > 0 && actual != null && (!r.english_optimizer_call_usage || extra != null) && (
                         <p className="st-muted">
-                            Estimated break-even after {Math.ceil((actual + (extra ?? 0)) / saved)} uses.
+                            {msg("Estimated break-even after")} {Math.ceil((actual + (extra ?? 0)) / saved)}{" "}
+                            {msg("uses.")}
                         </p>
                     )}
                 </div>
             )}
             {changes && (
                 <p className="st-muted">
-                    Edits · {changes.spaces} spacing · {changes.greetings} filler · {changes.blanks} blank
-                    lines · {changes.duplicates} repeated lines · {changes.protected} lines kept verbatim
+                    {msg("Edits ·")} {changes.spaces} {msg("spacing ·")} {changes.greetings} {msg("filler ·")}{" "}
+                    {changes.blanks} {msg("blank lines ·")} {changes.duplicates} {msg("repeated lines ·")}{" "}
+                    {changes.protected} {msg("lines kept verbatim")}
                 </p>
             )}
             {r.warnings.map((w, i) => (
@@ -362,6 +381,7 @@ function Impact({
 }
 
 export default function OptimizerPage() {
+    const msg = useMessages();
     const router = useRouter();
     const { enabled: available, models } = useServerFeatures();
     const [input, setInput] = useState("");
@@ -450,7 +470,7 @@ export default function OptimizerPage() {
             localStorage.setItem("promptc_compiler_prompt", text);
             router.push("/");
         } catch {
-            toast.error("Unable to transfer this prompt. Copy it instead.");
+            toast.error(msg("Unable to transfer this prompt. Copy it instead."));
         }
     }
     function compare() {
@@ -464,7 +484,7 @@ export default function OptimizerPage() {
         try {
             router.push(handOff({ to: "lab", input: setup }));
         } catch {
-            toast.error("Could not transfer this comparison.");
+            toast.error(msg("Could not transfer this comparison."));
         }
     }
     const variant = result?.english_variant?.trim();
@@ -474,15 +494,17 @@ export default function OptimizerPage() {
             <StudioHeader name="Token Optimizer">
                 <button className="st-btn quiet" onClick={() => router.push("/lab")}>
                     <GitCompareArrows />
-                    Agent Lab
+                    {msg("Agent Lab")}
                     <ArrowRight />
                 </button>
             </StudioHeader>
             <div className="st-page">
                 <div className="st-intro">
                     <div>
-                        <h1>Token Optimizer</h1>
-                        <p>Shorten a prompt, inspect the edits and estimate the cost of reusing it.</p>
+                        <h1>{msg("Token Optimizer")}</h1>
+                        <p>
+                            {msg("Shorten a prompt, inspect the edits and estimate the cost of reusing it.")}
+                        </p>
                     </div>
                 </div>
                 <div className="lab-grid">
@@ -490,21 +512,21 @@ export default function OptimizerPage() {
                         <div className="st-card-head">
                             <h2>
                                 <FileText />
-                                Original prompt
+                                {msg("Original prompt")}
                             </h2>
                             <button
                                 className="st-btn quiet"
                                 disabled={busy}
-                                onClick={() => changeInput(SAMPLE)}
+                                onClick={() => changeInput(msg(SAMPLE))}
                             >
-                                Use example
+                                {msg("Use example")}
                             </button>
                         </div>
                         <fieldset disabled={busy} className="st-stack">
                             <div className="st-field">
                                 <textarea
-                                    aria-label="Original Prompt"
-                                    placeholder="Paste a prompt, skill or set of instructions…"
+                                    aria-label={msg("Original Prompt")}
+                                    placeholder={msg("Paste a prompt, skill or set of instructions…")}
                                     rows={10}
                                     maxLength={20000}
                                     value={input}
@@ -523,26 +545,26 @@ export default function OptimizerPage() {
                                         disabled={!input}
                                         onClick={() => changeInput("")}
                                     >
-                                        Clear
+                                        {msg("Clear")}
                                     </button>
                                 </div>
                             </div>
                             <div className="st-flex st-between">
-                                <strong>Engine</strong>
+                                <strong>{msg("Engine")}</strong>
                                 <div className="st-switch">
                                     <button aria-pressed={local} onClick={() => selectEngine(true)}>
-                                        Browser
+                                        {msg("Browser")}
                                     </button>
                                     <button aria-pressed={!local} onClick={() => selectEngine(false)}>
-                                        AI model
+                                        {msg("AI model")}
                                     </button>
                                 </div>
                             </div>
                             <div className="gen-pair opt-pair">
                                 <label className="st-field">
-                                    {local ? "Estimate model" : "Optimizer model"}
+                                    {local ? msg("Estimate model") : msg("Optimizer model")}
                                     <select
-                                        aria-label="Estimate model"
+                                        aria-label={msg("Estimate model")}
                                         value={model}
                                         onChange={(e) => {
                                             reset();
@@ -550,18 +572,20 @@ export default function OptimizerPage() {
                                         }}
                                     >
                                         {local && (
-                                            <option value="local:offline">No pricing · o200k_base</option>
+                                            <option value="local:offline">
+                                                {msg("No pricing · o200k_base")}
+                                            </option>
                                         )}
                                         <ModelOptions models={local ? routerModels : models} />
                                     </select>
                                 </label>
                                 <label className="st-field">
-                                    Token target
+                                    {msg("Token target")}
                                     <input
                                         type="number"
                                         min={1}
                                         max={8000}
-                                        aria-label="Max Tokens"
+                                        aria-label={msg("Max Tokens")}
                                         value={limit || ""}
                                         onChange={(e) => {
                                             reset();
@@ -570,7 +594,7 @@ export default function OptimizerPage() {
                                     />
                                 </label>
                             </div>
-                            {!inBudget && <p role="alert">Use a whole number from 1 to 8,000.</p>}
+                            {!inBudget && <p role="alert">{msg("Use a whole number from 1 to 8,000.")}</p>}
                             {local ? (
                                 <>
                                     <label className="st-check">
@@ -582,11 +606,12 @@ export default function OptimizerPage() {
                                                 setTrim(e.target.checked);
                                             }}
                                         />
-                                        Remove common filler and repeated prose
+                                        {msg("Remove common filler and repeated prose")}
                                     </label>
                                     <p className="st-muted">
-                                        Runs entirely in this browser. The selected model is used for cost
-                                        estimates only.
+                                        {msg(
+                                            "Runs entirely in this browser. The selected model is used for cost estimates only.",
+                                        )}
                                     </p>
                                 </>
                             ) : (
@@ -600,13 +625,25 @@ export default function OptimizerPage() {
                                                 setTranslation(e.target.checked);
                                             }}
                                         />
-                                        Also request an English variant for non-English input
+                                        {msg("Also request an English variant for non-English input")}
                                     </label>
                                     <PlanUsage ids={[model]} />
                                     <p className="st-muted">
-                                        {available
-                                            ? `${choice(models, model).providerName} receives this text · ${translation ? "Up to two billable calls" : "One billable call"}.`
-                                            : <>Live models are disabled. Select Browser for local optimization. <ConnectionsLink /></>}
+                                        {available ? (
+                                            msg(
+                                                translation
+                                                    ? "{provider} receives this text · Up to two billable calls."
+                                                    : "{provider} receives this text · One billable call.",
+                                                { provider: choice(models, model).providerName },
+                                            )
+                                        ) : (
+                                            <>
+                                                {msg(
+                                                    "Live models are disabled. Select Browser for local optimization.",
+                                                )}{" "}
+                                                <ConnectionsLink />
+                                            </>
+                                        )}
                                     </p>
                                 </>
                             )}
@@ -616,7 +653,7 @@ export default function OptimizerPage() {
                                 disabled={!canRun}
                                 onClick={() => void optimize()}
                             >
-                                {busy ? "Optimizing…" : "Optimize & estimate cost"} <ArrowRight />
+                                {busy ? msg("Optimizing…") : msg("Optimize & estimate cost")} <ArrowRight />
                             </button>
                             <PrefixCheck input={input} model={model} />
                         </fieldset>
@@ -625,27 +662,29 @@ export default function OptimizerPage() {
                         <div className="st-card-head">
                             <h2>
                                 <ScanLine />
-                                Optimization report
+                                {msg("Optimization report")}
                             </h2>
                             {result && (
                                 <div className="st-switch">
                                     <button aria-pressed={!showDiff} onClick={() => setDiff(false)}>
-                                        Result
+                                        {msg("Result")}
                                     </button>
                                     <button aria-pressed={showDiff} onClick={() => setDiff(true)}>
-                                        Changes
+                                        {msg("Changes")}
                                     </button>
                                 </div>
                             )}
                         </div>
                         {busy ? (
                             <p className="st-stack" role="status">
-                                Comparing token counts…
+                                {msg("Comparing token counts…")}
                             </p>
                         ) : error ? (
                             <div className="st-stack">
-                                <h3>{local ? "Local optimization failed" : "Cloud Optimizer Alert"}</h3>
-                                <p role="alert">{error}</p>
+                                <h3>
+                                    {local ? msg("Local optimization failed") : msg("Cloud Optimizer Alert")}
+                                </h3>
+                                <p role="alert">{msg(error)}</p>
                                 {!local && (
                                     <button
                                         className="st-btn"
@@ -654,7 +693,7 @@ export default function OptimizerPage() {
                                             void optimize(true);
                                         }}
                                     >
-                                        Switch to Local Heuristics (Offline)
+                                        {msg("Switch to Local Heuristics (Offline)")}
                                     </button>
                                 )}
                             </div>
@@ -665,19 +704,19 @@ export default function OptimizerPage() {
                                 ) : (
                                     <textarea
                                         rows={6}
-                                        aria-label="Optimized Result"
+                                        aria-label={msg("Optimized Result")}
                                         readOnly
                                         value={output}
                                     />
                                 )}
                                 <div className="st-flex st-between">
-                                    <Copy text={output} label="Copy result" />
+                                    <Copy text={output} label={msg("Copy result")} />
                                     <button
                                         className="st-btn"
-                                        aria-label="Send optimized result to compiler"
+                                        aria-label={msg("Send optimized result to compiler")}
                                         onClick={() => transfer(output)}
                                     >
-                                        Send to Compiler
+                                        {msg("Send to Compiler")}
                                         <ArrowRight />
                                     </button>
                                 </div>
@@ -685,82 +724,94 @@ export default function OptimizerPage() {
                                 {output !== input && (
                                     <button className="st-btn" onClick={compare}>
                                         <GitCompareArrows />
-                                        Compare original and optimized in Agent Lab
+                                        {msg("Compare original and optimized in Agent Lab")}
                                     </button>
                                 )}
                                 {variant && result.source_language !== "en" && variant !== output.trim() && (
                                     <>
-                                        <h3>English compact suggestion</h3>
+                                        <h3>{msg("English compact suggestion")}</h3>
                                         <textarea
-                                            aria-label="English variant"
+                                            aria-label={msg("English variant")}
                                             rows={5}
                                             value={variant}
                                             readOnly
                                         />
                                         <div className="st-flex st-between">
-                                            <Copy text={variant} label="Copy English variant" />
+                                            <Copy text={variant} label={msg("Copy English variant")} />
                                             <button
                                                 className="st-btn"
-                                                aria-label="Send English variant to compiler"
+                                                aria-label={msg("Send English variant to compiler")}
                                                 onClick={() => transfer(variant)}
                                             >
-                                                Send English variant
+                                                {msg("Send English variant")}
                                                 <ArrowRight />
                                             </button>
                                         </div>
                                         <p className="st-muted">
-                                            {result.english_variant_tokens} tokens ·{" "}
+                                            {result.english_variant_tokens} {msg("tokens ·")}{" "}
                                             {formatEstimatedCost(
                                                 result.english_variant_cost_usd,
                                                 result.pricing_known,
                                             )}{" "}
-                                            per request
+                                            {msg("per request")}
                                         </p>
                                     </>
                                 )}
                                 {local && (
                                     <p className="st-muted">
-                                        Optimized in this browser. No model request was sent.
+                                        {msg("Optimized in this browser. No model request was sent.")}
                                     </p>
                                 )}
                             </div>
                         ) : (
                             <div className="st-stack gen-empty">
-                                <GuideIntro kind="optimizer" title="Compare the input and result">
-                                    See which lines changed, how many tokens you saved and when reuse covers
-                                    the cost of rewriting.
+                                <GuideIntro kind="optimizer" title={msg("Compare the input and result")}>
+                                    {msg(
+                                        "See which lines changed, how many tokens you saved and when reuse covers the cost of rewriting.",
+                                    )}
                                 </GuideIntro>
                                 <div className="gen-guide">
-                                    <h3>What to check</h3>
+                                    <h3>{msg("What to check")}</h3>
                                     <dl>
                                         <div>
-                                            <dt>Exact text</dt>
-                                            <dd>Keep commands, variables, numbers and code intact.</dd>
+                                            <dt>{msg("Exact text")}</dt>
+                                            <dd>
+                                                {msg("Keep commands, variables, numbers and code intact.")}
+                                            </dd>
                                         </div>
                                         <div>
-                                            <dt>Constraints</dt>
-                                            <dd>Check exceptions and instructions about what to avoid.</dd>
+                                            <dt>{msg("Constraints")}</dt>
+                                            <dd>
+                                                {msg(
+                                                    "Check exceptions and instructions about what to avoid.",
+                                                )}
+                                            </dd>
                                         </div>
                                         <div>
-                                            <dt>Quality</dt>
-                                            <dd>Compare both prompts on the same task in Agent Lab.</dd>
+                                            <dt>{msg("Quality")}</dt>
+                                            <dd>
+                                                {msg("Compare both prompts on the same task in Agent Lab.")}
+                                            </dd>
                                         </div>
                                     </dl>
                                 </div>
                                 <div className="opt-rate">
                                     <h3>
-                                        <AlignLeft /> {selected?.label ?? "Local text count"}
+                                        <AlignLeft /> {selected?.label ?? msg("Local text count")}
                                     </h3>
                                     <p>
                                         {selected
-                                            ? `${formatUsd(selected.inputRatePerMillion)} per million input tokens · ${selected.verifiedAt}`
-                                            : "Pricing unavailable"}
+                                            ? msg("{price} per million input tokens · {date}", {
+                                                  price: formatUsd(selected.inputRatePerMillion),
+                                                  date: selected.verifiedAt,
+                                              })
+                                            : msg("Pricing unavailable")}
                                     </p>
                                     <p className="st-muted">
                                         {!selected || selected.tokenizer === "GPT"
-                                            ? "Uses o200k_base for message text."
-                                            : "Uses a byte and word estimate for this tokenizer."}{" "}
-                                        Provider counts can vary with message formatting and tools.
+                                            ? msg("Uses o200k_base for message text.")
+                                            : msg("Uses a byte and word estimate for this tokenizer.")}{" "}
+                                        {msg("Provider counts can vary with message formatting and tools.")}
                                     </p>
                                 </div>
                             </div>
