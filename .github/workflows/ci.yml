@@ -15,8 +15,22 @@ jobs:
   smoke:
     name: Smoke
     runs-on: ubuntu-latest
+    outputs:
+      ci_changed: ${{ steps.ci-diff.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # The first parent of GitHub's PR merge commit is the current base.
+      # Exercise runner changes before they can block a production deploy.
+      - name: Check for CI changes
+        if: github.event_name == 'pull_request'
+        id: ci-diff
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- .github/workflows/ci.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-python@v7
         with:
@@ -134,7 +148,7 @@ jobs:
     name: PR Tests (full suite)
     # Run the complete tests/ suite on pull requests (single platform, no
     # coverage gate) so test regressions are caught before merge. The full
-    # cross-platform matrix below still runs on push/schedule.
+    # cross-platform matrix also runs when a PR changes this workflow.
     if: github.event_name == 'pull_request'
     needs: [smoke]
     runs-on: ubuntu-latest
@@ -159,13 +173,13 @@ jobs:
 
   full-test:
     name: Full Test
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || needs.smoke.outputs.ci_changed == 'true'
     needs: [smoke, vscode-extension]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v7
@@ -195,14 +209,14 @@ jobs:
           pytest tests/ -q --cov=app --cov=cli --cov=api --cov-report=term-missing --cov-report=xml --cov-fail-under=60
 
       - name: Upload canonical coverage artifact
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
           name: coverage-canonical-py3.12
           path: coverage.xml
 
       - name: Upload coverage to Codecov
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: codecov/codecov-action@v7
         with:
           files: coverage.xml

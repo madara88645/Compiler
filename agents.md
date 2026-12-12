@@ -494,7 +494,7 @@ npm run package
 cd ../..
 ```
 
-Full matrix tests (Python 3.10–3.12, Linux/Windows/macOS) only run on push to `main`, not on PRs.
+The full matrix (Python 3.10–3.12 on Linux, Windows and macOS) runs on pushes to `main`, scheduled checks and PRs that change `.github/workflows/ci.yml`. Other PRs use the single-platform suite.
 
 ### Snyk dependency scan
 
