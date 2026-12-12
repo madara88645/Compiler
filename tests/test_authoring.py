@@ -2,8 +2,12 @@
 
 import json
 import re
-import tomllib
 from unittest.mock import patch
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 import pytest
 import yaml
@@ -17,6 +21,14 @@ AGENT = "/agent-generator/generate"
 SKILL = "/skills-generator/generate"
 MODEL = "openai/gpt-5.6-luna"
 LOCAL = {"engine": "local", "description": 'README için "kurulum" adımlarını hazırla. 🔍'}
+
+
+def test_labeled_local_workflow_and_language_regressions():
+    from scripts.evaluate_authoring import evaluate
+
+    counts, misses = evaluate()
+    assert counts["tasks"] >= 96
+    assert not misses, "\n".join(misses)
 
 
 @pytest.fixture
@@ -199,3 +211,36 @@ def test_unsafe_model_draft_remains_reviewable_and_cannot_be_installed(bad):
     assert result["notes"]
     assert result["files"] == {}
     assert result["usage"] == {"cost": 0.0, "prompt_tokens": 32}
+
+
+def test_team_install_requires_a_complete_independent_reviewer_and_unique_paths():
+    from app.authoring.render import render, report
+
+    plan = make_plan(
+        "agent", "Review the patch for regressions.", edit=True, name="a" * 54 + "-agent-2"
+    )
+    draft = render(plan, team=True)
+
+    def validate(text):
+        return report(plan, text, team=True, model=MODEL, profile="auto", reference_count=0)
+
+    files = validate(draft)["files"]
+    assert len(files) == 3
+    for pair in files.values():
+        assert len({file["path"] for file in pair}) == 2
+    invalid = [
+        draft.split("# Agent 2:")[0] + "# Agent 2: Checker\n## Role\nReview.",
+        draft.replace("## Handoff", "## Optional notes"),
+        draft + "\n# Agent 3: Third party",
+        draft + "\n- Edit the file in place.",
+    ]
+    for content in invalid:
+        assert not validate(content)["files"]
+
+
+def test_mixed_language_notes_cannot_override_request_language_or_workflow():
+    plan = make_plan("skill", "Review this patch.\n\nNotes: Bu örnek için test ekle.")
+    assert plan.lang == "en"
+    assert plan.practice.id == "code-review"
+    assert "Notes" not in plan.trigger
+    assert not plan.edit

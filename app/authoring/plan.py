@@ -56,6 +56,29 @@ def language(text: str) -> Language:
         "hazirla",
         "ozetle",
         "belgesini",
+        "guncelle",
+        "belgelerini",
+        "ornek",
+        "yeni",
+        "ekle",
+        "degistir",
+        "uygula",
+        "analiz",
+        "kodla",
+        "bulur",
+        "acikla",
+        "karsilastir",
+        "ara",
+        "goster",
+        "kontrolu",
+        "yapma",
+        "inceleme",
+        "arastir",
+        "sadelestir",
+        "neden",
+        "hatasi",
+        "hata",
+        "veri",
     }:
         return "tr"
     return "en"
@@ -92,7 +115,9 @@ PRACTICES = (
     ),
     Practice(
         "debug",
-        r"\b(?:debug\w*|traceback|root cause|reproduc\w*|bug fix|fix (?:a |the )?bug|hata(?:yi|nin)?|kok neden\w*)\b",
+        r"\b(?:debug\w*|traceback|root cause|reproduc\w*|bug fix|fix (?:a |the )?bug|"
+        r"hangs|crashes|fails|failures?|exceptions?|cokuyor|donuyor|patliyor|"
+        r"hata(?:yi|nin|si|sini)?|kok neden\w*)\b",
         (
             "Reduce the failure to the smallest input, compare expected and observed behavior and isolate the first divergence.",
             "Hatayı en küçük girdiye indir, beklenen ve gözlenen davranışı karşılaştır ve ilk ayrışma noktasını bul.",
@@ -129,7 +154,7 @@ PRACTICES = (
     ),
     Practice(
         "documentation",
-        r"\b(?:readme|docs|documentation|runbook|changelog|release notes?|onboarding|dokuman\w*|belgele\w*|kurulum|surum not\w*)\b",
+        r"\b(?:readme|docs|documentation|runbook|changelog|release notes?|onboarding|tutorial|user guide|kilavuz\w*|rehber\w*|dokuman\w*|belgele\w*|kurulum|surum not\w*)\b",
         (
             "Trace the documented path from a clean starting point. Verify commands and prerequisites against the supplied files.",
             "Belgedeki akışı temiz bir başlangıçtan izle. Komutları ve ön koşulları verilen dosyalarla doğrula.",
@@ -146,7 +171,9 @@ PRACTICES = (
     ),
     Practice(
         "data-analysis",
-        r"\b(?:csv|dataset|spreadsheet|data analysis|sql|metrics?|veri(?:ler\w*|yi|nin|si\w*|den|de)?|metrik\w*)\b",
+        r"\b(?:csv|dataset|spreadsheet|data analysis|sql|metrics?|rows?|columns?|records?|"
+        r"rates?|percentiles?|conversion\w*|retention|median|average|churn|"
+        r"tablo\w*|satirlar\w*|sutunlar\w*|oran\w*|ortalama\w*|medyan\w*|veri(?:ler\w*|yi|nin|si\w*|den|de)?|metrik\w*)\b",
         (
             "Identify the observation unit and time range. Inspect duplicates, nulls and exclusions before calculating results.",
             "Gözlem birimini ve tarih aralığını belirle. Hesaplamadan önce tekrarları, eksikleri ve dışlanan kayıtları kontrol et.",
@@ -183,7 +210,7 @@ PRACTICES = (
     ),
     Practice(
         "implementation",
-        r"\b(?:implement\w*|refactor\w*|develop\w*|build|function|component|code|kodla\w*|gelistir\w*|uygula\w*|bilesen\w*)\b",
+        r"\b(?:implement\w*|refactor\w*|develop(?:ment|ing)?|build|function|component|code|kodla|gelistir\w*|uygula|bilesen\w*)\b",
         (
             "Trace the affected entry point, existing public contract and a representative caller. Identify the smallest change in scope.",
             "Etkilenen giriş noktasını, mevcut sözleşmeyi ve örnek bir çağrıyı izle. Kapsamdaki en küçük değişikliği belirle.",
@@ -218,37 +245,116 @@ GENERAL = Practice(
 )
 
 
-def choose_practice(text: str) -> tuple[Practice, list[str]]:
-    """Prefer the requested action. Repeated keywords or appended notes do not increase a score."""
+# Prefer the deliverable and action to a mere subject mention. An action
+# signal never widens access or causes delegation.
+# Limit the distance between action and object. Avoid matching an unrelated
+# word in a later constraint, especially in mixed Turkish and English briefs.
+_ACTIONS = {
+    "code-review": (
+        r"\b(?:(?:review|audit|inspect|check) (?:[\w-]+ ){0,3}"
+        r"(?:code|patch|commits?|pr|changes?|diff|pull request|regressions?)|"
+        r"(?:kod\w*|pr|diff|commit|yama\w*|degisiklik\w*)(?:'\w+)? (?:\w+ ){0,5}"
+        r"(?:incele\w*|gozden gecir\w*|denetle\w*)|kod incelemesi)\b"
+    ),
+    "debug": (
+        r"\b(?:debug\w*|root cause|diagnos\w*|troubleshoot\w*|reproduc(?:e|ing)|"
+        r"(?:trace|investigate|find out|determine|explain) (?:why|what broke)|"
+        r"investigate (?:[\w-]+ ){0,3}(?:failures?|crash\w*|hang\w*|exceptions?|errors?|bug)|"
+        r"why .{1,64}(?:fails?|crash\w*|hangs?)|kok neden\w*|teshis et\w*|"
+        r"(?:hata\w*|nedenini|sebebini|kaynagini) (?:ayikla|tekrar uret|bul|tespit et|incele|arastir)\w*)\b"
+    ),
+    "tests": (
+        r"\b(?:(?:write|add|design|generate|create|extend|cover) (?:[\w-]+ ){0,3}(?:tests?|coverage)|"
+        r"(?:test(?:i|ler\w*)?|test kapsami\w*) (?:yaz|ekle|uret|hazirla|olustur|genislet)\w*)\b"
+    ),
+    "documentation": (
+        r"\b(?:document (?:how|the|this|a|our)|release notes?|runbook|"
+        r"(?:onboarding|getting[ -]started|installation|migration|setup|user) guide|"
+        r"surum (?:not\w*|ozet\w*)|(?:belge\w*|dokuman\w*|kilavuz\w*|rehber\w*) "
+        r"(?:hazirla|guncelle|yaz|donustur|olustur)\w*)\b"
+    ),
+    "data-analysis": (
+        r"\b(?:calculate|compute|aggregate|group by|count|estimate|hesapla\w*|"
+        r"analiz et\w*|grupla\w*|sayisini (?:bul|cikar))\b"
+    ),
+    "research": (
+        r"\b(?:research|arastir|kaynak goster|verify (?:the )?(?:claims?|sources?)|"
+        r"check citations|cite|look up|(?:resmi|birincil) (?:belge\w*|kaynak\w*)|"
+        r"(?:kaynak\w*|belge\w*) (?:karsilastir|dogrula)\w*)\b"
+    ),
+    "implementation": (
+        r"\b(?:implement|refactor|build|develop|uygula|kodla|gelistir|"
+        r"(?:add|update|change|fix|support|create) (?:[\w-]+ ){0,3}"
+        r"(?:pagination|component|button|endpoint|feature|api|validation|support|handler|function|shortcuts?|filter|export)|"
+        r"(?:kod(?:u|unu)?|bilesen\w*|islev\w*|buton\w*|ozellig\w*|destegi\w*|"
+        r"kisayol\w*|fonksiyon\w*|dogrulama) (?:ekle|sadelestir|duzenle|olustur|guncelle|yaz)\w*)\b"
+    ),
+}
+
+_META_TASK = re.compile(
+    r"\b(?:translate|alphabeti[sz]e|rephrase|rewrite (?:this|the) (?:error|message)|"
+    r"explain (?:the )?(?:word|meaning|term|concept)|explain how .{1,80} differ\w*|"
+    r"alfabetik (?:olarak )?sirala|anlamini acikla|kavramini acikla|"
+    r"(?:farkini|farki) (?:\w+ ){0,3}(?:anlat|acikla)|make (?:this|the) (?:error )?message|"
+    r"(?:mesaji\w*|ifadeyi) sadelestir|farkini acikla|(?:turkceye|ingilizceye) cevir)\b"
+)
+_NON_GOAL = re.compile(
+    r"\b(?:yapma|yazma|ekleme|istemiyorum|gerekmez|degistirme|inceleme|duzenleme|uretme|kullanma|"
+    r"degismeden kalsin|dokunma|degismesin)(?:yin|yiniz)?[.!?]?\s*$"
+)
+
+
+def _lead_request(text: str) -> str:
+    """Retain original spelling for the suggested trigger, excluding non-goals."""
     lead = re.split(
-        r"\n\s*\n|```|~~~|(?im:^\s*(?:>|context:|notes:|baglam:))", fold(text), maxsplit=1
+        r"\n\s*\n|\x60{3}|~~~|(?im:^\s*(?:>|context:|notes:|ba[ğg]lam:))", text, maxsplit=1
     )[0]
-    normalized = ""
-    for sentence in re.split(r"(?<=[.!?])\s+", lead.replace("’", "'")):
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", lead.replace("’", "'")):
         positive = []
-        for clause in re.split(r"[,;\n]|\b(?:but|instead|ama|ancak)\b", sentence):
-            # "X yerine Y" selects Y. "Do not X. Do Y." must not lose Y.
-            clause = re.split(r"\byerine\b", clause)[-1]
+        for clause in re.split(r"[,;]|\b(?:but|instead|ama|ancak)\b", sentence, flags=re.I):
+            clause = re.split(r"\byerine\b", clause, flags=re.I)[-1]
             clause = re.split(
-                r"\b(?:no|avoid|never|not|without|skip|don't|do not)\b", clause, maxsplit=1
-            )[0]
-            if re.search(
-                r"\b(?:yapma|yazma|ekleme|istemiyorum|gerekmez|degistirme|inceleme|duzenleme|uretme|kullanma)(?:yin|yiniz)?[.!?]?\s*$",
+                r"\b(?:no|avoid|never|not|without|skip|don't|do not)\b",
                 clause,
-            ):
+                maxsplit=1,
+                flags=re.I,
+            )[0]
+            value = fold(clause)
+            if _NON_GOAL.search(value) or value.strip(" .!?") in {
+                "",
+                "do",
+                "please",
+                "please do",
+                "lutfen",
+                "hello",
+                "hi",
+                "merhaba",
+            }:
                 continue
-            if clause.strip(" .!?") not in {"", "do", "please", "please do", "lutfen"}:
-                positive.append(clause)
+            positive.append(clause.strip())
         if positive:
-            normalized = " ".join(positive)
-            break
+            return ", ".join(positive)
+    return ""
+
+
+def choose_practice(text: str) -> tuple[Practice, list[str]]:
+    """Count one signal per category, preferring explicit action over topic."""
+    normalized = fold(_lead_request(text))
+    if _META_TASK.search(normalized):
+        return GENERAL, []
     matches = []
     for item in PRACTICES:
-        if match := re.search(item.pattern, normalized):
-            matches.append((match.start(), item, match.group()))
+        action = re.search(_ACTIONS[item.id], normalized)
+        topic = re.search(item.pattern, normalized)
+        # "calculate" and "review" alone are not specific enough to choose a profile.
+        if topic is None and (not action or item.id == "data-analysis"):
+            continue
+        match = action or topic
+        assert match
+        matches.append((not bool(action), match.start(), item, match.group()))
     if not matches:
         return GENERAL, []
-    _, best, key = min(matches, key=lambda x: x[0])
+    _, _, best, key = min(matches, key=lambda m: m[:2])
     return best, [key]
 
 
@@ -343,7 +449,8 @@ def make_plan(
     profile: str = "auto",
 ) -> Plan:
     task = task.strip()
-    locale: Language = language(task) if lang == "auto" else ("tr" if lang == "tr" else "en")
+    primary = _lead_request(task) or task.partition("\n")[0]
+    locale: Language = language(primary) if lang == "auto" else ("tr" if lang == "tr" else "en")
     idx = int(locale == "tr")
     detected, signals = choose_practice(task)
     if profile != "auto":
@@ -353,7 +460,7 @@ def make_plan(
     if not name:
         words = [
             w
-            for w in re.findall(r"[a-z0-9]+", fold(task))
+            for w in re.findall(r"[a-z0-9]+", fold(primary))
             if len(w) > 2
             and w
             not in {
@@ -380,9 +487,7 @@ def make_plan(
         detected,
         signals,
         safe_name(name, default_name),
-        compact(trigger.strip() or re.split(r"(?<=[.!?])\s+|\n", task, maxsplit=1)[0], 220).rstrip(
-            "."
-        ),
+        compact(trigger.strip() or primary, 220).rstrip("."),
         compact(exclude.strip() or detected.exclude[idx], 190).rstrip("."),
         compact(acceptance.strip() or detected.deliver[idx], 480),
         edit,

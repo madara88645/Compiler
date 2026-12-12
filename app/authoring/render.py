@@ -218,6 +218,29 @@ def _yaml_header(name: str, description: str) -> str:
     return f"---\nname: {json.dumps(name)}\ndescription: {json.dumps(description, ensure_ascii=False)}\n"
 
 
+_AGENT_HEADER = re.compile(r"^#[ \t]+Agent[ \t]+(\d+)\b", re.M | re.I)
+
+
+def _filled_sections(content: str) -> set[str]:
+    """Empty headings must not satisfy the install checklist."""
+    parts = re.split(r"(?m)^##[ \t]+(.+?)[ \t]*$", content)
+    return {
+        title.strip().casefold()
+        for title, body in zip(parts[1::2], parts[2::2])
+        if body.strip(" \n\t-*")
+    }
+
+
+def _write_instruction(content: str) -> bool:
+    return bool(
+        re.search(
+            r"(?im)^[ \t]*(?:[-*]|\d+[.)])?[ \t]*(?:(?:write|edit|delete|overwrite|modify)\s+"
+            r"(?:the |a |all )?(?:files?|repo|source)|(?:dosya\w*|kodu)\s+(?:sil|degistir|duzenle))\b",
+            fold(content),
+        )
+    )
+
+
 def _native_files(plan: Plan, content: str, team: bool) -> dict[str, list[dict[str, str]]]:
     files: dict[str, list[dict[str, str]]] = {"codex": [], "claude": [], "copilot": []}
 
@@ -236,17 +259,27 @@ def _native_files(plan: Plan, content: str, team: bool) -> dict[str, list[dict[s
         return files
     parts = [content]
     if team:
-        headers = list(re.finditer(r"^#\s+Agent[ \t]+(\d+)\b", content, re.M | re.I))
-        if not 2 <= len(headers) <= 4 or [int(h[1]) for h in headers] != list(
-            range(1, len(headers) + 1)
-        ):
+        headers = list(_AGENT_HEADER.finditer(content))
+        if [h[1] for h in headers] != ["1", "2"]:
             return {}
         parts = [
             content[h.start() : headers[i + 1].start() if i + 1 < len(headers) else None].strip()
             for i, h in enumerate(headers)
         ]
+        for i, role in enumerate(parts):
+            required = {"role", "inputs", "workflows", "outputs"}
+            if i == 0:
+                required.add("handoff")
+            if not required.issubset(_filled_sections(role)):
+                return {}
+        if _write_instruction(parts[1]):
+            return {}
+    elif len(_AGENT_HEADER.findall(content)) > 1:
+        return {}
     for i, part in enumerate(parts):
         slug = (plan.name[:54].rstrip("-") + f"-agent-{i + 1}") if i else plan.name
+        if i and slug == plan.name:
+            slug = plan.name[:54].rstrip("-") + "-reviewer"
         purpose = (
             plan.description
             if i == 0
@@ -308,8 +341,10 @@ def report(
         )
     if team and not files:
         notes.append(
-            "Agent boundaries are ambiguous. Native export is unavailable until the roles are separated."
+            "Require two complete roles, an explicit handoff and a read-only verifier before installing."
         )
+    elif plan.kind == "agent" and not files:
+        notes.append("Use a single agent or request an independent reviewer.")
     if team:
         notes.append(
             "Reviewers receive read-only tool lists where supported. Check each handoff before installation."
@@ -319,7 +354,7 @@ def report(
             "Skills do not enforce access limits. Require approval in the host before enabling writes."
         )
     if model:
-        headings = set(re.findall(r"(?im)^##[ \t]+(.+?)[ \t]*$", content))
+        headings = _filled_sections(content)
         required = (
             {"Purpose", "Inputs", "Procedure", "Output", "Verification", "Exceptions"}
             if plan.kind == "skill"
@@ -333,17 +368,14 @@ def report(
                 "Self-Verification",
             }
         )
-        if missing := sorted(required - headings):
+        if missing := sorted(section for section in required if section.casefold() not in headings):
             notes.append("Check missing sections before use — " + ", ".join(missing) + ".")
         if content.lstrip().startswith("---") or (
             not example and re.search(r"(?m)^\s*(?:```|~~~)", content)
         ):
             notes.append("Unexpected frontmatter or code. Review the Markdown before installing.")
             files = {}
-        if not plan.edit and re.search(
-            r"(?im)^[ \t]*(?:[-*]|\d+[.)])?[ \t]*(?:(?:write|edit|delete|overwrite|modify)\s+(?:the |a |all )?(?:files?|repo|source)|(?:dosya\w*|kodu)\s+(?:sil|degistir|duzenle))\b",
-            fold(content),
-        ):
+        if not plan.edit and _write_instruction(content):
             notes.append(
                 "A write instruction conflicts with read-only access. Resolve it before installation."
             )

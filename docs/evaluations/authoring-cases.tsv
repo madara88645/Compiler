@@ -1,0 +1,65 @@
+language	profile	task
+en	code-review	Review the patch for behavior changes and show a counterexample.
+en	code-review	Find regressions in this pull request. Focus on SQL migrations.
+en	code-review	Inspect the diff for a missed permission check.
+en	code-review	Do not implement the fix. Review this PR for regressions.
+tr	code-review	Kodu incele ama dosyayı değiştirme.
+tr	code-review	PR'ı gözden geçir. Mevcut testleri değiştirme.
+tr	code-review	Bu değişiklikleri incele ve etkilenen dosyaları listele.
+tr	code-review	Kod incelemesi yap, sürüm notu yazma.
+en	debug	Reproduce this startup failure from the traceback.
+en	debug	Find the root cause using the supplied logs.
+en	debug	Debug the CSV import without changing the code.
+en	debug	Investigate why the parser crashes on an empty string.
+tr	debug	Hatanın kök nedenini bul ve raporla.
+tr	debug	README değişmeden kalsın. Hatayı tekrar üret.
+tr	debug	CSV içe aktarma sırasında oluşan hatayı ayıkla.
+tr	debug	Sorunun kök nedenini bul, kodu değiştirme.
+en	tests	Write tests for the component mentioned in this PR.
+en	tests	Add regression tests that cover empty input.
+en	tests	Design integration tests for the CLI.
+en	tests	Skip documentation. Create a test for CSV export.
+tr	tests	Birim testlerini yaz, kaynak koduna dokunma.
+tr	tests	Bu işlev için test ekle.
+tr	tests	Kodu inceleme, entegrasyon testlerini yaz.
+tr	tests	README yerine birim testi yaz.
+en	documentation	Update the README for the new CLI.
+en	documentation	Do not review the code. Write a runbook instead.
+en	documentation	Summarize this pull request for release notes. Do not review its code.
+en	documentation	Write the onboarding guide for our test framework.
+tr	documentation	Kod incelemesi yapma, kurulum belgesini hazırla.
+tr	documentation	README için kurulum adımlarını doğrula.
+tr	documentation	Bu PR için yalnızca sürüm özeti yaz. Kod incelemesi yapma.
+tr	documentation	API belgelerini güncelle ve örnek ekle.
+en	data-analysis	Calculate the return rate in this CSV file.
+en	data-analysis	Check missing values in the spreadsheet before calculating the mean.
+en	data-analysis	Find duplicate rows in the dataset.
+en	data-analysis	Report weekly conversion metrics with a denominator.
+tr	data-analysis	CSV verilerini özetle ve eksik gözlemleri listele.
+tr	data-analysis	Bölgeye göre satış metriklerini hesapla.
+tr	data-analysis	Veri tablosunda tekrarlanan satırları bul.
+tr	data-analysis	Kodu inceleme, CSV dosyasını analiz et.
+en	research	Compare primary sources and cite dates.
+en	research	Research the latest accessibility requirements.
+en	research	Cross-check citations in the attached notes.
+en	research	Review the literature on battery storage.
+tr	research	İlk elden kaynakları karşılaştır.
+tr	research	Güncel yönetmelikleri araştır ve kaynak göster.
+tr	research	Kaynakların tarihlerini ve güvenilirliğini kontrol et.
+tr	research	Bu iddiayı araştır, kod yazma.
+en	implementation	Build a settings component with keyboard navigation.
+en	implementation	Implement the feature described in the README without changing the docs.
+en	implementation	Refactor the parser without changing public behavior.
+en	implementation	Develop an offline search feature.
+tr	implementation	Arama bileşenini geliştir ve örnek kullanım ver.
+tr	implementation	README içindeki özelliği uygula, belgeyi değiştirme.
+tr	implementation	Form doğrulama işlevini kodla.
+tr	implementation	Ayarlar sayfası için bir bileşen geliştir.
+en	task	Explain how unit tests differ from integration tests. No test cases needed.
+en	task	Rewrite this error message in plain English without investigating the cause.
+en	task	Alphabetize these research citations without checking the claims.
+en	task	Explain the word refactoring to a beginner. Do not change code.
+tr	task	Birim ve entegrasyon testi farkını açıkla. Test yazma.
+tr	task	Nedenini araştırmadan bu hata mesajını sadeleştir.
+tr	task	İddiaları doğrulamadan araştırma kaynaklarını alfabetik sırala.
+tr	task	Yeni başlayan birine refaktör kavramını açıkla. Kodu değiştirme.
