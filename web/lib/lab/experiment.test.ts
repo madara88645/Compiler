@@ -14,7 +14,7 @@ import {
     type Experiment,
     type Observations,
 } from "./experiment";
-import { compilerTask, example, sampleReplies } from "./example";
+import { compilerTask, example, practiceTask, sampleReplies } from "./example";
 import { trialKit } from "./kit";
 import { skillFiles } from "./skillFiles";
 
@@ -176,6 +176,20 @@ describe("scoring", () => {
 });
 
 describe("portable trials", () => {
+    it.each(["mobile-menu", "meeting-notes"])("isolates optional inputs in %s", (slug) => {
+        const input = practiceTask(slug)!;
+        expect(validate(input)).toBe("");
+        const rows = exportPlan(input).trials;
+        expect(rows.map((row) => row.id)).toEqual(["a0.raw.1", "a0.context.1", "a0.skills.1", "a0.full.1"]);
+        expect(rows[0].prompt).toBe(input.prompt);
+        rows.forEach(({ output, prompt }, i) => {
+            expect(output).toBeFalsy();
+            expect(prompt.includes(input.context)).toBe(i === 1 || i === 3);
+            expect(prompt.includes(input.skills[0].text)).toBe(i >= 2);
+            expect(prompt).not.toContain(input.checks);
+        });
+        expect(report(input, {})[0].best).toBeNull();
+    });
     it("starts the repository task with clean controls and no implied scores", () => {
         const input = compilerTask();
         expect(validate(input)).toBe("");

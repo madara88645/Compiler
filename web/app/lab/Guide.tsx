@@ -84,10 +84,30 @@ export default function Guide({
                     </div>
                 ))}
                 {start && (
-                    <button className="st-btn primary" onClick={start}>
-                        {lang === "tr" ? "Compiler görevini aç" : "Try the Compiler task"}
-                        <ArrowRight />
-                    </button>
+                    <div>
+                        <h3>{lang === "tr" ? "Bir Türkçe görev seç" : "Practice tasks in Turkish"}</h3>
+                        <p className="st-muted">
+                            {lang === "tr"
+                                ? "Görevler puansız açılır. Kendi asistanından aldığın yanıtları ekleyerek karşılaştır."
+                                : "Start unscored. Opening a task makes no model calls."}
+                        </p>
+                        <div className="pc-examples">
+                            <a href="/lab?task=meeting-notes">
+                                {lang === "tr"
+                                    ? "Toplantı notlarından iş listesi"
+                                    : "Meeting notes to action items"}
+                                <ArrowRight />
+                            </a>
+                            <a href="/lab?task=mobile-menu">
+                                {lang === "tr" ? "Mobil menü için düzeltme planı" : "Mobile menu fix plan"}
+                                <ArrowRight />
+                            </a>
+                            <button onClick={start}>
+                                {lang === "tr" ? "Compiler görevini aç" : "Try the Compiler task"}
+                                <ArrowRight />
+                            </button>
+                        </div>
+                    </div>
                 )}
             </div>
         </Modal>

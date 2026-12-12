@@ -35,6 +35,28 @@ describe("Agent Lab", () => {
         history.replaceState(null, "", "/");
     });
 
+    it.each([
+        ["meeting-notes", "Ece", "AT-42", "Toplantı takibi"],
+        ["mobile-menu", "menü açık kalıyor", "Sidebar.tsx", "Arayüz kontrolü"],
+    ])(
+        "opens the %s practice task without sample scores or model calls",
+        async (task, prompt, fact, skill) => {
+            history.replaceState(null, "", "/lab?task=" + task);
+            render(<LabPage />);
+            expect(await screen.findByText("0 / 4 scored")).toBeVisible();
+            expect(screen.queryByText("Sample data")).toBeNull();
+            expect(screen.getByLabelText<HTMLTextAreaElement>("Prompt text").value).toContain(prompt);
+            click("Context 1");
+            expect(screen.getByLabelText<HTMLTextAreaElement>("Context text").value).toContain(fact);
+            click("Skills 1");
+            expect(screen.getByLabelText("Skill name")).toHaveValue(skill);
+            expect(
+                vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === "GET"),
+            ).toBe(true);
+            expect(compilePrompt).not.toHaveBeenCalled();
+        },
+    );
+
     it("opens the Turkish task unscored and waits for each manual check before saving a result", async () => {
         history.replaceState(null, "", "/lab?task=compiler");
         render(<LabPage />);

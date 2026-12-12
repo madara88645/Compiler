@@ -36,6 +36,54 @@ export const compilerTask = (): Experiment => ({
     ].join("\n"),
 });
 
+// A single user-supplied assistant keeps these four-way comparisons practical.
+// The raw prompt is answerable even without the optional context or procedure.
+export function practiceTask(name: string | null): Experiment | undefined {
+    const base = { ...blank(), agents: ["Asistanım"] };
+    switch (name) {
+        case "mobile-menu":
+            return {
+                ...base,
+                prompt: "Telefonda menüden bir sayfa seçince içerik değişiyor ama menü açık kalıyor. Kodu değiştirmeden, geliştiriciye gönderebileceğim kısa bir düzeltme ve kontrol planı yaz.",
+                context:
+                    "Menü web/app/components/Sidebar.tsx içinde bir HTML dialog öğesi. Sorun 390 px genişlikte görülüyor. Masaüstünde menü hep açık kalmalı. Sol üstteki mevcut P logosunu koru.",
+                skills: [
+                    {
+                        name: "Arayüz kontrolü",
+                        text: "Bir arayüz hatasını incelerken önce yeniden üretme adımlarını yaz. En küçük değişikliği öner. Küçük ve geniş ekran için ayrı kabul kontrolleri ver. Klavyeyle kapatmayı ve odağın nereye döndüğünü kontrol et. Yapmadığın testleri geçmiş gibi gösterme.",
+                    },
+                ],
+                checks: [
+                    "Sidebar.tsx",
+                    "? Bir bağlantı seçilince mobil menü kapanıyor ve seçilen içerik görünüyor.",
+                    "? Masaüstündeki menü açık kalıyor ve mevcut P logosu korunuyor.",
+                    "? Klavyeyle kapatma ve odak dönüşü için somut bir kontrol var.",
+                    "? Çalıştırılmamış testlere başarı atfedilmiyor.",
+                ].join("\n"),
+            };
+        case "meeting-notes":
+            return {
+                ...base,
+                prompt: "Toplantı notlarını kısa bir iş listesine dönüştür. Ece teklif dosyasını 18 Mart’ta gönderecek. Fiyatlar kontrol edilecek. Bora bir tanıtım videosu önerdi ama karar çıkmadı.",
+                context:
+                    "Bu toplantı Atlas projesiyle ilgili. Ekip, bu projedeki işleri AT-42 koduyla takip ediyor. Fiyat kontrolü için henüz kimse görevlendirilmedi.",
+                skills: [
+                    {
+                        name: "Toplantı takibi",
+                        text: "Yalnızca karara bağlanmış işleri tabloya al. Her satırda iş, sorumlu ve son tarih olsun. Eksik alanlara “belirtilmedi” yaz. Proje kodu verilmişse başlığa ekle. Karar bekleyen önerileri iş listesinden ayrı tut.",
+                    },
+                ],
+                checks: [
+                    "AT-42",
+                    "? Teklif dosyasını gönderme işi Ece’ye ve 18 Mart’a bağlanmış.",
+                    "? Fiyat kontrolü listede ve hem sorumlu hem tarih açıkça eksik gösterilmiş.",
+                    "? Tanıtım videosu kesinleşmiş bir iş gibi sunulmuyor.",
+                    "? Her kesinleşmiş iş için sorumlu ve tarih ayrı sütunlarda.",
+                ].join("\n"),
+            };
+    }
+}
+
 export const example = (): Experiment => ({
     ...blank(),
     prompt: "Write a short release note for offline search. Explain how to open it and where the data stays.",

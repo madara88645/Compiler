@@ -4,6 +4,17 @@
 
 Bu bağlantılar kendi bilgisayarında çalışan uygulamayı açar. Sana özel önizlemedeysen aynı sayfalara sol menüden ulaşabilirsin. Ana ekran İngilizce. Agent Lab içinde **Guide → Türkçe** seçeneği var.
 
+## Elinde proje yoksa
+
+**Agent Lab → Guide → Türkçe** içinde bir alıştırma seç. İki örnekte de tek bir asistan ve dört boş deneme var. Dosya yüklemen gerekmez.
+
+- [Toplantı notları](http://localhost:3000/lab?task=meeting-notes) için fiyat kontrolünün sorumlusu ve tarihi bilinmiyor. Yanıtın bunları uydurmadığına ve Bora’nın önerisini yapılacak işe dönüştürmediğine bak.
+- [Mobil menü](http://localhost:3000/lab?task=mobile-menu) örneğinde bir düzeltme planı iste. Planın masaüstü menüsünü ve P logosunu koruduğunu, klavye odağını nasıl sınayacağını anlattığını kontrol et.
+
+**Record outputs → Copy input** ile her isteği aynı asistanın ayrı bir sohbetinde dene. Yanıtı **Agent output** alanına yapıştır. **Pass** veya **Fail** ile manuel kontrolleri değerlendir. Burada skill metni isteğe eklenir. Bir ajanın dosyayı kendi başına bulup bulmadığını sınamak için aşağıdaki proje deneyini kullan.
+
+İlk turda **+ Context** ile **Context + skills** sonuçlarını yan yana oku. İkisinde de aynı proje bilgisi var. Böylece ek adımların hangi hatayı önlediğini görebilirsin. Tek bir iyi sonuçtan genel bir kural çıkarma.
+
 ## Hazır deneyleri yükle
 
 [Başlangıç dosyasını](evaluations/compiler-starter-tr.json) JSON olarak indir. **Project memory → Saved sessions → Restore backup** ile yükle. Tekrar içe aktarırken aynı kayıtlar ikinci kez eklenmez. Her deneyde **Resume** ile başlayabilirsin. İlk kayıt **Compiler task** ile de açılabilir.

@@ -29,7 +29,7 @@ import {
     type Experiment,
     type Observations,
 } from "@/lib/lab/experiment";
-import { compilerTask, example, sampleReplies } from "@/lib/lab/example";
+import { compilerTask, example, practiceTask, sampleReplies } from "@/lib/lab/example";
 import { trialKit } from "@/lib/lab/kit";
 import { draftQuestions, manualDraft, starterChecks } from "@/lib/lab/advisor";
 import { buildPackZip } from "../lib/packZip";
@@ -129,13 +129,17 @@ export default function Lab() {
                             Object.values(loaded.observations ?? {}).some((o) => o.source === "model"),
                     );
                 });
-            else if (new URLSearchParams(location.search).get("task") === "compiler")
-                queueMicrotask(() => {
-                    setInput(compilerTask());
-                    setOrigin(compilerOrigin());
-                    setData({});
-                    setDemo(false);
-                });
+            else {
+                const task = new URLSearchParams(location.search).get("task");
+                const starter = task === "compiler" ? compilerTask() : practiceTask(task);
+                if (starter)
+                    queueMicrotask(() => {
+                        setInput(starter);
+                        if (task === "compiler") setOrigin(compilerOrigin());
+                        setData({});
+                        setDemo(false);
+                    });
+            }
         } catch {
             toast.error("Unable to load the saved experiment.");
         }
