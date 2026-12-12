@@ -183,7 +183,7 @@ export function validate(input: Experiment) {
     if (
         !input.agents.length ||
         input.agents.length > 3 ||
-        input.agents.some((a) => !a.trim() || a.length > 80) ||
+        input.agents.some((a) => !a.trim() || a.length > (a.includes("::") ? 120 : 80)) ||
         new Set(input.agents.map((a) => a.trim().toLowerCase())).size !== input.agents.length
     ) {
         return "Select one to three different agents or models.";

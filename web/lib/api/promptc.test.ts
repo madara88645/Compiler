@@ -118,6 +118,15 @@ describe("compilePrompt", () => {
     apiJsonMock.mockReset();
   });
 
+  it("does not retry a selected model after a transient API failure", async () => {
+    apiJsonMock.mockRejectedValue(new ApiError(503, "Unavailable", null));
+    await expect(compilePrompt({
+      text: "Summarize a report.", model: "chatgpt.profile::selected",
+      diagnostics: true, v2: true, render_v2_prompts: true, mode: "conservative",
+    })).rejects.toThrow();
+    expect(apiJsonMock).toHaveBeenCalledTimes(1);
+  });
+
   it("retries transient compile API failures once", async () => {
     apiJsonMock
       .mockRejectedValueOnce(new ApiError(503, "Backend unavailable", null))

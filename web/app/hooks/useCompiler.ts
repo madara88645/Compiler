@@ -40,7 +40,7 @@ function extractSecurityMetadata(result: CompileResponse): SecurityMetadata | un
     return v1Security;
 }
 
-export function useCompiler() {
+export function useCompiler(model?: string) {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<CompileResponse | null>(null);
     const [status, setStatus] = useState("Ready");
@@ -61,9 +61,10 @@ export function useCompiler() {
         mode: CompileMode;
         useLlm: boolean;
         enableContextRetrieval: boolean;
+        model?: string;
     } | null>(null);
 
-    // `useLlm` selects the execution engine: true calls the OpenRouter-backed LLM
+    // `useLlm` selects the execution engine: true calls the selected model
     // pipeline, false stays on the server's deterministic heuristic pipeline only
     // (no LLM call is made — but this is still a network request to the same
     // backend, never claim "local-only" or "no API keys" based on this flag).
@@ -73,6 +74,7 @@ export function useCompiler() {
             mode: CompileMode,
             useLlm: boolean = true,
             enableContextRetrieval: boolean = false,
+            selected: string | undefined = model,
         ) => {
             if (!text.trim()) {
                 return;
@@ -85,7 +87,7 @@ export function useCompiler() {
             controllerRef.current = controller;
             const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-            lastCallRef.current = { text, mode, useLlm, enableContextRetrieval };
+            lastCallRef.current = { text, mode, useLlm, enableContextRetrieval, model: selected };
             setLastError(null);
             setSecurityFindings([]);
             setRedactedText("");
@@ -101,6 +103,7 @@ export function useCompiler() {
                         text,
                         diagnostics: true,
                         v2: useLlm,
+                        ...(useLlm && selected ? { model: selected } : {}),
                         render_v2_prompts: true,
                         mode,
                         enable_context_retrieval: enableContextRetrieval,
@@ -146,7 +149,7 @@ export function useCompiler() {
                 }
             }
         },
-        [],
+        [model],
     );
 
     const retry = useCallback(async () => {
@@ -156,6 +159,7 @@ export function useCompiler() {
                 lastCallRef.current.mode,
                 lastCallRef.current.useLlm,
                 lastCallRef.current.enableContextRetrieval,
+                lastCallRef.current.model ?? "",
             );
         }
     }, [runCompile]);

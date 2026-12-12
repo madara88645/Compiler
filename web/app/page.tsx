@@ -17,6 +17,7 @@ import {
     Terminal,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ModelOptions, PlanUsage } from "./components/ConnectedModels";
 import { Assistant, StudioHeader, useServerFeatures } from "./components/Studio";
 import GuideIntro from "./components/GuideIntro";
 import { blank, tokens } from "@/lib/lab/experiment";
@@ -102,7 +103,10 @@ export default function Home() {
     const [skill, setSkill] = useState("");
     const [section, setSection] = useState(0);
     const [submitted, setSubmitted] = useState<{ text: string; attached: boolean }>();
-    const { enabled: available, compiler: cloudCompiler } = useServerFeatures();
+    const { enabled: available, compiler: serverCompiler, models } = useServerFeatures();
+    const [selectedModel, chooseModel] = useState("");
+    const model = selectedModel || undefined;
+    const cloudCompiler = model ? true : serverCompiler;
     const [conservativeMode, setConservativeMode] = useState(true);
     const [heuristicsOnly, setHeuristicsOnly] = useState(false);
 
@@ -133,7 +137,7 @@ export default function Home() {
         retry,
         resolveSecurityDecision,
         cancelSecurityReview,
-    } = useCompiler();
+    } = useCompiler(model);
 
     const contextManager = useContextManager();
     const { indexStats, contextAttached, detachContext } = contextManager;
@@ -152,7 +156,7 @@ export default function Home() {
     }, [storageReady, prompt, conservativeMode, heuristicsOnly, securityFindings.length]);
 
     const activeMode: CompileMode = conservativeMode ? "conservative" : "default";
-    const useLlm = !heuristicsOnly && cloudCompiler !== false;
+    const useLlm = !heuristicsOnly && cloudCompiler === true;
 
     const combined = combineInput(prompt, contextText, skill);
     const sources = result?.ir_v2?.metadata?.context_snippets ?? result?.ir?.metadata?.context_snippets ?? [];
@@ -240,6 +244,7 @@ export default function Home() {
         <main className="st pc-compiler">
             <StudioHeader name="Compiler">
                 <Assistant
+                    models={models}
                     enabled={available}
                     context={JSON.stringify({
                         prompt,
@@ -452,7 +457,7 @@ export default function Home() {
                                             ? "Heuristics only: deterministic server-side engine, no LLM call"
                                             : cloudCompiler === false
                                               ? "The server is using deterministic rules."
-                                              : "LLM-backed engine (OpenRouter)"
+                                              : "Use the selected AI connection"
                                     }
                                 >
                                     <span aria-hidden="true" />
@@ -474,6 +479,33 @@ export default function Home() {
                                     </span>
                                 </button>
                             </div>
+                            {available && !heuristicsOnly && (
+                                <div className="st-stack pc-compiler-model">
+                                    <label className="st-field">
+                                        Compiler model
+                                        <select
+                                            aria-label="Compiler model"
+                                            disabled={loading}
+                                            value={selectedModel}
+                                            onChange={(e) => chooseModel(e.target.value)}
+                                        >
+                                            <option value="">
+                                                {serverCompiler
+                                                    ? "Server default · OpenRouter"
+                                                    : "Rules · No model call"}
+                                            </option>
+                                            <ModelOptions models={models} />
+                                        </select>
+                                    </label>
+                                    {model && (
+                                        <p className="st-muted">
+                                            One model request includes the prompt, context and skill. Check
+                                            for private data first.
+                                        </p>
+                                    )}
+                                    <PlanUsage ids={[selectedModel]} />
+                                </div>
+                            )}
                             <div className="flex flex-col gap-4">
                                 {contextAttached && indexStats && indexStats.docs > 0 && (
                                     <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 animate-fade-in shadow-lg shadow-emerald-950/20">
@@ -572,7 +604,8 @@ export default function Home() {
                             <CompilerOutput
                                 result={result}
                                 prompt={prompt}
-                                allowModel={cloudCompiler === true && !heuristicsOnly}
+                                allowModel={useLlm}
+                                model={useLlm ? model : undefined}
                                 benchmark={handleBenchmarkThisPrompt}
                                 buildPack={handleBuildAgentPack}
                                 optimize={handleSendToOptimizer}

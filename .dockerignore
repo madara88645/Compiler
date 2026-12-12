@@ -40,3 +40,6 @@ promptc.egg-info
 web/.next
 web/node_modules
 web/coverage
+# The Python image needs only the web model manifest.
+web/public
+docs/images

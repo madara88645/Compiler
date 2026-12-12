@@ -5,9 +5,11 @@ import OptimizerPage from "../optimizer/page";
 import { apiJson } from "@/config";
 import { showError } from "../lib/showError";
 
+import { routerModels } from "../components/ConnectedModels";
+
 vi.mock("../components/Studio", async (original) => ({
     ...(await original<typeof import("../components/Studio")>()),
-    useAvailability: () => true,
+    useServerFeatures: () => ({ enabled: true, compiler: true, models: routerModels }),
 }));
 
 vi.mock("@/config", async (importOriginal) => {

@@ -1,0 +1,246 @@
+.st .conn-page {
+    max-width: 1150px;
+    padding-bottom: 64px;
+}
+.conn-page .st-intro {
+    flex-wrap: wrap;
+}
+.conn-indicator,
+.conn-profile,
+.conn-plan-head,
+.conn-start,
+.conn-start > span,
+.conn-private,
+.conn-configured strong {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.conn-indicator {
+    font-size: 12px;
+    color: var(--pc-quiet);
+}
+.conn-indicator::before {
+    content: "";
+    height: 7px;
+    width: 7px;
+    background: var(--pc-border);
+    border-radius: 100%;
+}
+.conn-indicator[data-live="true"]::before {
+    background: var(--pc-success);
+}
+.conn-plan-head,
+.conn-start,
+.conn-profile {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.conn-plan,
+.st .conn-check,
+.conn-detail {
+    padding: 24px 26px;
+}
+.conn-page h2 {
+    font-size: 17px;
+    font-weight: 590;
+    letter-spacing: -0.42px;
+}
+.conn-page h2 + p,
+.conn-profile p {
+    margin-top: 5px;
+}
+.conn-plan p,
+.conn-check p,
+.conn-steps {
+    font-size: 13px;
+}
+.conn-plan-head > div {
+    flex: 1 1 350px;
+}
+.conn-page .conn-sign-in {
+    min-height: 41px;
+    gap: 10px;
+    color: #fff;
+    background: #0b0b0b;
+    border-radius: 24px;
+    font-size: 14px;
+    padding: 9px 17px;
+}
+.conn-page .conn-sign-in:hover {
+    background: #242424;
+    color: #fff;
+}
+.conn-sign-in span {
+    width: 19px;
+    height: 19px;
+    background: url("/chatgpt-sign-in.svg") center / contain no-repeat;
+}
+.conn-profile,
+.conn-start,
+.conn-plan > p {
+    margin-top: 18px;
+    border-top: 1px solid var(--pc-line);
+    padding-top: 16px;
+}
+.conn-start {
+    font-size: 12.5px;
+    color: var(--pc-quiet);
+}
+.conn-start > div {
+    gap: 12px;
+}
+.conn-start > span {
+    flex: 1 1 360px;
+}
+.conn-page svg {
+    flex-shrink: 0;
+}
+.conn-providers {
+    display: grid;
+    grid-template-columns: clamp(210px, 25%, 268px) minmax(0, 1fr);
+    overflow: hidden;
+}
+.conn-heading {
+    padding: 22px 16px 12px;
+}
+.conn-heading label {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+.conn-heading label svg {
+    position: absolute;
+    left: 10px;
+    color: var(--pc-quiet);
+}
+.st .conn-heading input[type="search"] {
+    padding: 8px 9px 8px 31px;
+    font-size: 13px;
+    width: 100%;
+}
+.conn-nav {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--pc-line);
+    min-height: 490px;
+    background: color-mix(in srgb, var(--pc-fill) 48%, transparent);
+}
+.conn-list {
+    flex-basis: 0;
+    flex-grow: 1;
+    padding: 0 10px 12px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pc-border) transparent;
+}
+.conn-list button {
+    width: 100%;
+    text-align: left;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--pc-copy);
+    padding: 11px 12px;
+    border-radius: 7px;
+}
+.conn-list button:hover {
+    background: var(--pc-hover);
+}
+.conn-list button[aria-pressed="true"] {
+    background: var(--pc-selected);
+    color: var(--pc-link);
+    font-weight: 600;
+}
+.conn-list button svg:last-child {
+    margin-left: auto;
+    opacity: 0.48;
+}
+.conn-list button svg[aria-label] {
+    opacity: 1;
+    color: var(--pc-success);
+}
+.conn-detail {
+    min-width: 0;
+}
+.conn-detail > div:first-child {
+    border-bottom: 1px solid var(--pc-line);
+    padding-bottom: 16px;
+}
+.conn-detail .st-stack {
+    gap: 15px;
+    min-width: 0;
+}
+.conn-field {
+    font-size: 13px;
+    font-weight: 500;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.conn-detail .conn-private {
+    font-size: 12px;
+    color: var(--pc-quiet);
+}
+.conn-detail pre {
+    font-size: 12.5px;
+    line-height: 1.75;
+    padding: 16px 18px;
+}
+.conn-steps {
+    list-style: decimal;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    color: var(--pc-copy);
+    overflow-wrap: anywhere;
+}
+.conn-steps code {
+    font-size: 12px;
+}
+.conn-configured strong {
+    font-size: 13px;
+    color: var(--pc-success);
+}
+.conn-configured p {
+    font-size: 12px;
+    margin-top: 4px;
+}
+.conn-test {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+}
+.conn-modal-actions {
+    margin-top: 20px;
+}
+.conn-mobile {
+    display: none;
+}
+@media (max-width: 760px) {
+    .conn-plan,
+    .conn-detail,
+    .st .conn-check {
+        padding: 18px;
+    }
+    .conn-providers {
+        display: block;
+    }
+    .conn-nav {
+        display: none;
+    }
+    .conn-mobile {
+        display: block;
+        margin: 18px 18px 0;
+        width: calc(100% - 36px);
+    }
+    .conn-test {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .conn-page .conn-plan-head > * {
+        width: 100%;
+    }
+}

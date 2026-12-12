@@ -22,8 +22,10 @@ import {
     NotebookText,
     PanelLeft,
     Plug,
+    PlayCircle,
     ScanLine,
     Search,
+    Settings2,
     ShieldCheck,
     Sun,
     Terminal,
@@ -51,7 +53,9 @@ const repoTools: Item[] = [
     ["PR Safety", "/pr-safety", ShieldCheck],
     ["Review instructions", "/agentic-coding/instructions", FileSearch],
 ];
-const pages = [...promptTools, ...generatorTools, ...repoTools];
+const settings: Item = ["AI connections", "/connections", Settings2];
+const tour: Item = ["Product tour", "/tour", PlayCircle];
+const pages = [...promptTools, ...generatorTools, ...repoTools, settings, tour];
 const repo = "https://github.com/madara88645/Compiler";
 const resources: Item[] = [
     ["GitHub repo", repo, Github],
@@ -205,6 +209,8 @@ export default function Sidebar() {
             </div>
             {group("Repo checks", repoTools)}
             <div className="pc-nav-footer">
+                {item(tour)}
+                {item(settings)}
                 <details>
                     <summary className="pc-nav-item">
                         <BookOpen size={16} />

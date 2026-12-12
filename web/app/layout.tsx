@@ -9,12 +9,14 @@ export const metadata: Metadata = {
     title: "Prompt Compiler",
     description: TAGLINE,
     openGraph: {
+        images: [{ url: "https://prcompiler.com/tour/cover.jpg", alt: "Prompt Compiler product tour" }],
         title: "Prompt Compiler",
         description: TAGLINE,
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
+        images: ["https://prcompiler.com/tour/cover.jpg"],
         title: "Prompt Compiler",
         description: TAGLINE,
     },

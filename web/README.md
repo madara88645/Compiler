@@ -12,6 +12,8 @@ npm run dev
 | Path | What to try |
 |---|---|
 | `/` | Build a prompt from the task, context and skill. Compare revisions in Agent Lab. |
+| `/tour` | Watch the chaptered walkthrough with English and Turkish captions. |
+| `/connections` | Inspect configured models and server setup. Use `promptc studio` from the repository root for personal sign-in or temporary keys. |
 | `/lab` | Inspect illustrative scores, select New experiment or load a trial kit. |
 | `/lab?task=compiler` | Start eight unscored Codex and Claude Code trials. The Guide opens in Turkish. |
 | `/workspace` | Pin an agreement, check commands, export agent instructions, save or restore sessions. |
@@ -30,13 +32,13 @@ npm run test:contracts
 npm run build
 ```
 
-The contract tests focus on the shared API client and Next.js proxy routes. For a fast experiment regression run, use `npm test -- lib/lab app/lab`. Unit tests use local data and stubbed model calls.
+The contract tests cover the shared API client, Next.js proxies, model metadata, policy badges and font sources. For a fast experiment regression run, use `npm test -- lib/lab app/lab`. Unit tests use local data and stubbed model calls.
 
 ## Architecture and privacy
 
 - `app/hooks/useCompiler.ts` owns compilation and security-review resume logic. `app/hooks/useContextManager.ts` manages uploads, retrieval and context selection.
 - `lib/api/promptc.ts` normalizes API responses. `lib/lab` contains the experiment planner, scoring, file exports, browser-local snapshots and cross-task evidence.
 - Browser calls use same-origin `app/**/route.ts` proxies. On the Next.js server, set `INTERNAL_API_URL` to override `NEXT_PUBLIC_API_URL` and the local default `http://127.0.0.1:8080`.
-- Credentials belong on the API server. Never place a key in a `NEXT_PUBLIC_*` variable. Check `GET /benchmark/lab/status` for feature availability. The server requires `PROMPTC_LAB_ENABLED=true` and `OPENROUTER_API_KEY` for live trials, AI assistance and web comparisons. Legacy authenticated integrations still use `/benchmark/run`. [Limits and privacy](../README.md#environment-setup)
+- Keep shared keys on the API server. Never place a key in a `NEXT_PUBLIC_*` variable. Check `GET /benchmark/lab/status` for available models. Shared trials require `PROMPTC_LAB_ENABLED=true` and configured providers. The public app cannot accept personal credentials. Local `promptc studio` creates a private loopback bridge for personal connections. Legacy authenticated integrations still use `/benchmark/run`. [Setup, limits and privacy](../docs/connections.md)
 - The recorded mode never launches a coding agent. JSON imports have to match the trial IDs, agent, prompt, skill files and checks. Export a snapshot backup to retain human ratings across browsers. Session handoffs use tab storage to avoid putting prompt text in URLs.
 - `/rag/search` returns canonical items shaped like `{ path, snippet, score }`. `/rag/upload` returns canonical ingest metadata and may also include compatibility fields.

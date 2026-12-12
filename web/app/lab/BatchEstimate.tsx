@@ -1,3 +1,4 @@
+import { modelLabel, PlanUsage, routerModels, type Model } from "../components/ConnectedModels";
 import { formatUsd } from "@/lib/money";
 import { tokens, type Trial } from "@/lib/lab/experiment";
 import { getBenchmarkModelById } from "../benchmark/modelCatalog";
@@ -23,13 +24,33 @@ export function estimateBatch(items: Trial[]) {
     });
 }
 
-export function BatchEstimate({ items }: { items: Trial[] }) {
+export function BatchEstimate({ items, models = routerModels }: { items: Trial[]; models?: Model[] }) {
     const groups = estimateBatch(items);
     if (!groups.length) return null;
-    if (groups.some((g) => !g.model))
+    if (groups.some((g) => !models.some((m) => m.id === g.id)))
         return (
             <p role="alert">A selected model is no longer listed. Update the experiment before sending.</p>
         );
+    if (groups.some((g) => g.usd === null)) {
+        return (
+            <div className="st-stack">
+                <strong>{items.length} sequential requests</strong>
+                {groups.map((g) => (
+                    <p key={g.id} className="st-muted">
+                        {modelLabel(models.find((m) => m.id === g.id)!)} · {g.calls} × · ~
+                        {g.input.toLocaleString("en-US")} input tokens
+                        {g.usd === null
+                            ? " · price unavailable"
+                            : ` · USD ${formatUsd(g.usd, false)} estimated`}
+                    </p>
+                ))}
+                <PlanUsage ids={groups.map((g) => g.id)} />
+                <p className="st-muted">
+                    Estimated input excludes system instructions. Check your account limits before running.
+                </p>
+            </div>
+        );
+    }
     const total = groups.reduce((n, g) => n + (g.usd ?? 0), 0);
     return (
         <>

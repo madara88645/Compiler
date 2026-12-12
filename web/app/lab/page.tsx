@@ -44,8 +44,9 @@ import {
     type RecordItem,
     type Workspace,
 } from "@/lib/lab/records";
-import { DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
-import { askModel, Assistant, Modal, StudioHeader, useAvailability } from "../components/Studio";
+import { choice } from "../components/ConnectedModels";
+import { DEFAULT_WEB_MODEL } from "../benchmark/modelCatalog";
+import { askModel, Assistant, Modal, StudioHeader, useServerFeatures } from "../components/Studio";
 import { downloadFile } from "../lib/downloadFile";
 import Setup from "./Setup";
 import Guide from "./Guide";
@@ -56,7 +57,6 @@ import { TrialPanel } from "./TrialPanel";
 import { fromLabel } from "./labels";
 
 const agents = ["Codex", "Claude Code"];
-const models = [DEFAULT_WEB_MODEL];
 const compilerOrigin = (): Workspace => ({
     ...emptyWorkspace(),
     project: "Compiler",
@@ -83,7 +83,7 @@ export default function Lab() {
         },
         [modal, input, data],
     );
-    const enabled = useAvailability();
+    const { enabled, models } = useServerFeatures();
     const plan = trials(input);
     const pending = plan.filter((t) => !data[t.id]?.output.trim());
     const batchSize = callLimit ? Number(callLimit) : pending.length;
@@ -92,7 +92,7 @@ export default function Lab() {
         !Number.isInteger(batchSize) ||
         batchSize < 1 ||
         batchSize > pending.length ||
-        batchItems.some((t) => !getBenchmarkModelById(t.agent));
+        batchItems.some((t) => !models.some(m => m.id === t.agent));
     const incomplete = plan.find((t) => score(input.checks, data[t.id]) == null);
     const validation = validate(input);
     const hasReplies = Object.values(data).some((o) => o.output.trim());
@@ -300,6 +300,7 @@ export default function Lab() {
                     History
                 </button>
                 <Assistant
+                    models={models}
                     enabled={enabled && !busy}
                     context={JSON.stringify({
                         sample: demo,
@@ -442,6 +443,7 @@ export default function Lab() {
                             <Setup
                                 key={version}
                                 value={input}
+                                models={models}
                                 edit={edit}
                                 live={live}
                                 enabled={enabled}
@@ -449,7 +451,7 @@ export default function Lab() {
                                 setLive={(v) => {
                                     if (
                                         !input.agentProfile &&
-                                        edit({ agents: v ? models : agents, nativeSkills: false })
+                                        edit({ agents: v ? [choice(models, DEFAULT_WEB_MODEL).id] : agents, nativeSkills: false })
                                     )
                                         setLive(v);
                                 }}
@@ -568,7 +570,7 @@ export default function Lab() {
                                 placeholder={"All " + pending.length}
                             />
                         </label>
-                        <BatchEstimate items={batchItems} />
+                        <BatchEstimate items={batchItems} models={models} />
                         <p>
                             All inputs below go to the selected providers. Remove private information first.
                             Usage may incur charges. A stopped or failed request can still be billed.

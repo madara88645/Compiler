@@ -235,6 +235,20 @@ describe("Next backend proxy route wiring", () => {
         },
     );
 
+    it.each([["compile", compileRoute], ["validate", validateRoute]] as const)(
+        "does not replay a %s request for a connected model after network failure",
+        async (path, handler) => {
+            const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
+            const response = await handler(new Request("http://localhost:3000/" + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text: "Only once", model: "openai::model-a" }),
+            }));
+            expect(response.status).toBe(502);
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        },
+    );
+
     it("does not retry a potentially billed optimizer request on connection loss", async () => {
         const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("fetch failed"));
         const response = await optimizeRoute(

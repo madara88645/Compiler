@@ -1,0 +1,60 @@
+.tour-page { max-width: 1520px; }
+.tour-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 27%);
+    gap: 22px;
+    align-items: start;
+}
+.tour-screen { min-width: 0; }
+.tour-screen video {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    box-shadow: var(--pc-elevation);
+    background: #0c1526;
+}
+.tour-screen video::cue {
+    font-family: "Inter Variable", sans-serif;
+    font-weight: 550;
+    background: #0c1526f0;
+    color: white;
+}
+.tour-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 20px 0 4px;
+}
+.tour-details p {
+    flex: 1 1 390px;
+    line-height: 1.65;
+    color: var(--pc-copy);
+    text-wrap: pretty;
+}
+.tour-chapters.st-card { padding: 8px; }
+.tour-chapters .st-card-head { margin: 10px 10px 16px; }
+.tour-chapters button {
+    display: grid;
+    grid-template-columns: max-content 1fr 13px;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    width: 100%;
+    font-size: 14px;
+    font-weight: 530;
+    padding: 15px 10px;
+    border-radius: 7px;
+    transition: background-color .17s ease;
+    cursor: pointer;
+}
+.tour-chapters button span { font: 500 12px "IBM Plex Mono", monospace; color: var(--pc-quiet); }
+.tour-chapters button:hover { background: var(--pc-hover); }
+.tour-chapters button[aria-current] { color: var(--pc-link); background: var(--pc-selected); }
+.tour-chapters button[aria-current] span { color: inherit; }
+.tour-chapters p { margin: 14px 10px 10px; padding-top: 14px; border-top: 1px solid var(--pc-line); }
+@media (max-width: 1110px) {
+    .tour-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -44,7 +44,7 @@ import {
 } from "@/lib/lab/records";
 import type { ProjectBrief } from "@/lib/projects";
 import ContractEditor from "../components/ContractEditor";
-import { Assistant, StudioHeader, useAvailability } from "../components/Studio";
+import { Assistant, StudioHeader, useServerFeatures } from "../components/Studio";
 import { useProjects } from "../hooks/useProjects";
 import { LoadText } from "../lab/Setup";
 import Configuration from "./Configuration";
@@ -90,7 +90,7 @@ export default function WorkspacePage() {
     const [storageError, setStorageError] = useState(false);
     const [dirty, setDirty] = useState(false);
     const loaded = useRef(false);
-    const enabled = useAvailability();
+    const { enabled, models } = useServerFeatures();
     const controller = useRef<AbortController | null>(null);
     function refresh() {
         try {
@@ -281,6 +281,7 @@ export default function WorkspacePage() {
                     <ArrowUpRight />
                 </Link>
                 <Assistant
+                    models={models}
                     enabled={enabled}
                     tips={tips}
                     context={JSON.stringify({ workspace: w, activity })}

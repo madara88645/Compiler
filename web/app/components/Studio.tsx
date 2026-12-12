@@ -3,11 +3,22 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronRight, Copy as CopyIcon, MessageSquareText, X } from "lucide-react";
 import { copyToClipboard } from "../lib/copyToClipboard";
-import { BENCHMARK_MODELS, DEFAULT_WEB_MODEL } from "../benchmark/modelCatalog";
+import { DEFAULT_WEB_MODEL } from "../benchmark/modelCatalog";
+import {
+    choice,
+    ConnectionsLink,
+    ModelOptions,
+    normalizeModels,
+    PlanUsage,
+    routerModels,
+    useModel,
+    type Model,
+} from "./ConnectedModels";
 import type { Observation } from "@/lib/lab/experiment";
 
 export function useServerFeatures() {
-    const [features, set] = useState<{ enabled: boolean; compiler: boolean | null }>({
+    const [features, set] = useState<{ enabled: boolean; compiler: boolean | null; models: Model[] }>({
+        models: routerModels,
         enabled: false,
         compiler: null,
     });
@@ -16,19 +27,18 @@ export function useServerFeatures() {
         fetch("/benchmark/lab/status", { signal: c.signal, cache: "no-store" })
             .then((r) => (r.ok ? r.json() : null))
             .then((info) => {
-                if (!c.signal.aborted)
-                    set({
-                        enabled: info?.enabled === true,
-                        compiler: typeof info?.compiler === "boolean" ? info.compiler : null,
-                    });
+                if (c.signal.aborted) return;
+                const models = info?.enabled === true ? normalizeModels(info.models) : routerModels;
+                set({
+                    enabled: info?.enabled === true && models.length > 0,
+                    models,
+                    compiler: typeof info?.compiler === "boolean" ? info.compiler : null,
+                });
             })
             .catch(() => {});
         return () => c.abort();
     }, []);
     return features;
-}
-export function useAvailability() {
-    return useServerFeatures().enabled;
 }
 export async function askModel(
     purpose: "trial" | "assistant",
@@ -126,6 +136,7 @@ export type AssistantAction = {
 };
 type AssistantProps = {
     enabled: boolean;
+    models: Model[];
     context: string;
     tips: string[];
     initial?: string;
@@ -133,6 +144,7 @@ type AssistantProps = {
 };
 export function Assistant({
     enabled,
+    models,
     context,
     tips,
     initial = "What should I try next?",
@@ -145,7 +157,7 @@ export function Assistant({
     const [busy, setBusy] = useState(false);
     const ctrl = useRef<AbortController | null>(null);
     useEffect(() => () => ctrl.current?.abort(), []);
-    const [model, setModel] = useState(DEFAULT_WEB_MODEL);
+    const [model, setModel] = useModel(models, DEFAULT_WEB_MODEL);
     const chosen = actions.find((a) => a.name === action);
     const choices = actions.filter((a) => enabled || a.local);
     const payload = JSON.stringify({ evidence: context, question });
@@ -247,7 +259,9 @@ export function Assistant({
                                     />
                                 </label>
                                 <details className="st-details">
-                                    <summary>Review what will be sent to OpenRouter</summary>
+                                    <summary>
+                                        Review what will be sent to {choice(models, model)?.providerName}
+                                    </summary>
                                     <pre>{context}</pre>
                                 </details>
                                 <div className="st-flex st-between">
@@ -257,11 +271,7 @@ export function Assistant({
                                         value={model}
                                         onChange={(e) => setModel(e.target.value)}
                                     >
-                                        {BENCHMARK_MODELS.map((m) => (
-                                            <option key={m.id} value={m.id}>
-                                                {m.label}
-                                            </option>
-                                        ))}
+                                        <ModelOptions models={models} />
                                     </select>
                                     <button
                                         className="st-btn primary"
@@ -272,18 +282,19 @@ export function Assistant({
                                         <ArrowUpRight />
                                     </button>
                                 </div>
+                                <PlanUsage ids={[model]} />
                                 <p className="st-muted">
                                     {payload.length > 20000
                                         ? "Shorten the task or context before sending. "
                                         : ""}
-                                    One billable model request. Review the evidence and remove private
-                                    information first.
+                                    One model request may consume credits. Review the evidence and remove
+                                    private information first.
                                 </p>
                             </>
                         ) : (
                             <p className="st-muted">
                                 Live AI is off on this server. Local suggestions use your current inputs and
-                                results. Nothing is sent to a model.
+                                results. Nothing is sent to a model. <ConnectionsLink />
                             </p>
                         )}
                         {answer.context === context && answer.error && <p role="alert">{answer.error}</p>}

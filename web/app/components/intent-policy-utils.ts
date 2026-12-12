@@ -250,28 +250,35 @@ export function normalizeIntentPolicy(result: CompileResultLike): NormalizedInte
   // Do NOT conflate critique quality verdict with security risk
 
   // Check for critical security diagnostics from SafetyHandler
-  const criticalSecurityDiagnostics = (source.diagnostics ?? []).filter(
+  const criticalSecurityDiagnostics = [...(result.ir?.diagnostics ?? []), ...(result.ir_v2?.diagnostics ?? [])].filter(
     (d) => d.severity === "critical" && (d.category === "security" || d.category === "safety")
   );
 
   // Check if security metadata indicates unsafe
-  const securityMetadata = result.ir?.metadata?.security;
-  const isUnsafe = securityMetadata?.is_safe === false;
+  const isUnsafe = result.ir?.metadata?.security?.is_safe === false ||
+    result.ir_v2?.metadata?.security?.is_safe === false || criticalSecurityDiagnostics.length > 0;
 
   // Determine risk level from SafetyHandler/PolicyHandler signals
   let riskLevel = policy.risk_level ?? "low";
-  if (isUnsafe || criticalSecurityDiagnostics.length > 0 || policy.risk_level === "high") {
+  // The v2 policy can classify an educational mention as low risk. A topic
+  // flag for the same domain is not a second, independent safety finding.
+  const unassessed = legacyRiskFlags.filter((flag) =>
+    !result.ir_v2?.policy?.risk_level || !policy.risk_domains?.includes(flag)
+  );
+  if (isUnsafe || policy.risk_level === "high") {
     riskLevel = "high";
-  } else if (legacyRiskFlags.length > 0) {
-    riskLevel = legacyRiskFlags.includes("security") ? "medium" : "high";
+  } else if (unassessed.length > 0) {
+    riskLevel = unassessed.every((flag) => flag === "security") ? "medium" : "high";
   }
 
   // Determine execution mode from policy
-  const executionMode = policy.execution_mode ?? "advice_only";
+  const executionMode = riskLevel === "high" && policy.execution_mode === "auto_ok"
+    ? "advice_only"
+    : policy.execution_mode ?? "advice_only";
 
   // Merge risk domains from policy and legacy flags
   const riskDomains = [
-    ...emptyList(policy.risk_domains ?? legacyRiskFlags),
+    ...emptyList(policy.risk_domains), ...legacyRiskFlags,
   ];
 
   return {

@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import BenchmarkPage from "./page";
-import { useAvailability } from "../components/Studio";
+import { routerModels } from "../components/ConnectedModels";
+import { useServerFeatures } from "../components/Studio";
 import { apiJson } from "@/config";
 
 vi.mock("@/config", async () => {
@@ -19,7 +20,7 @@ vi.mock("../lib/showError", () => ({
 
 vi.mock("../components/Studio", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../components/Studio")>()),
-    useAvailability: vi.fn(() => true),
+    useServerFeatures: vi.fn(() => ({ enabled: true, compiler: true, models: routerModels })),
 }));
 
 vi.mock("../components/DiffViewer", () => ({
@@ -41,7 +42,7 @@ describe("Benchmark page", () => {
     });
 
     it("keeps the demo local on a server with no live model access", () => {
-        vi.mocked(useAvailability).mockReturnValue(false);
+        vi.mocked(useServerFeatures).mockReturnValue({ enabled: false, compiler: false, models: routerModels });
         try {
             render(<BenchmarkPage />);
             expect(screen.getByRole("button", { name: "Recorded replies" })).toHaveAttribute(
@@ -54,7 +55,7 @@ describe("Benchmark page", () => {
             expect(apiJsonMock).not.toHaveBeenCalled();
             expect(screen.getByText("Sample data")).toBeVisible();
         } finally {
-            vi.mocked(useAvailability).mockReturnValue(true);
+            vi.mocked(useServerFeatures).mockReturnValue({ enabled: true, compiler: true, models: routerModels });
         }
     });
 

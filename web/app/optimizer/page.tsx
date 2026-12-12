@@ -7,13 +7,14 @@ import { AlignLeft, ArrowRight, FileText, GitCompareArrows, ChevronDown, ScanLin
 import { apiJson, describeRequestError } from "@/config";
 import { showError } from "../lib/showError";
 import { toast } from "sonner";
-import { Copy, StudioHeader, useAvailability } from "../components/Studio";
+import { Copy, StudioHeader, useServerFeatures } from "../components/Studio";
 import { handOff } from "@/lib/lab/records";
 import { blank } from "@/lib/lab/experiment";
 import { counterFor, optimizeInBrowser, sharedPrefix, type Changes } from "@/lib/optimization";
 import DiffViewer from "../components/DiffViewer";
 import GuideIntro from "../components/GuideIntro";
-import { BENCHMARK_MODELS, DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
+import { choice, ModelOptions, PlanUsage, ConnectionsLink, routerModels } from "../components/ConnectedModels";
+import { DEFAULT_WEB_MODEL, getBenchmarkModelById } from "../benchmark/modelCatalog";
 
 type OptimizeResponse = {
     text: string;
@@ -362,11 +363,12 @@ function Impact({
 
 export default function OptimizerPage() {
     const router = useRouter();
-    const available = useAvailability();
+    const { enabled: available, models } = useServerFeatures();
     const [input, setInput] = useState("");
-    const [model, setModel] = useState(DEFAULT_WEB_MODEL);
+    const [selection, setModel] = useState(DEFAULT_WEB_MODEL);
     const [limit, setLimit] = useState(1000);
     const [local, setLocal] = useState(true);
+    const model = local ? selection : choice(models, selection).id;
     const [translation, setTranslation] = useState(false);
     const [trim, setTrim] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -397,7 +399,7 @@ export default function OptimizerPage() {
     function selectEngine(offline: boolean) {
         reset();
         setLocal(offline);
-        if (!offline && model === "local:offline") setModel(DEFAULT_WEB_MODEL);
+        if (offline && !getBenchmarkModelById(selection)) setModel("local:offline");
     }
     const inBudget = limit >= 1 && limit <= 8000 && Number.isInteger(limit);
     const selected = getBenchmarkModelById(model);
@@ -421,7 +423,7 @@ export default function OptimizerPage() {
                     body: JSON.stringify({
                         text: input,
                         max_tokens: limit,
-                        provider: "openrouter",
+                        provider: model.includes("::") ? "connected" : "openrouter",
                         model,
                         optimizer_model: model,
                         include_english: translation,
@@ -550,11 +552,7 @@ export default function OptimizerPage() {
                                         {local && (
                                             <option value="local:offline">No pricing · o200k_base</option>
                                         )}
-                                        {BENCHMARK_MODELS.map((m) => (
-                                            <option key={m.id} value={m.id}>
-                                                {m.label}
-                                            </option>
-                                        ))}
+                                        <ModelOptions models={local ? routerModels : models} />
                                     </select>
                                 </label>
                                 <label className="st-field">
@@ -604,10 +602,11 @@ export default function OptimizerPage() {
                                         />
                                         Also request an English variant for non-English input
                                     </label>
+                                    <PlanUsage ids={[model]} />
                                     <p className="st-muted">
                                         {available
-                                            ? `OpenRouter receives this text · ${translation ? "Up to two billable calls" : "One billable call"}.`
-                                            : "Live models are disabled. Select Browser for local optimization."}
+                                            ? `${choice(models, model).providerName} receives this text · ${translation ? "Up to two billable calls" : "One billable call"}.`
+                                            : <>Live models are disabled. Select Browser for local optimization. <ConnectionsLink /></>}
                                     </p>
                                 </>
                             )}

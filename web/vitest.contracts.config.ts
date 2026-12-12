@@ -8,6 +8,7 @@ export default defineConfig({
     exclude: ["node_modules/**"],
     include: [
       "config.test.mts",
+      "app/**/*.test.mts",
       "promptc-api.test.mts",
       "lib/server/backendProxy.test.ts",
       "app/proxy-routes.test.ts",

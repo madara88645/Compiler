@@ -28,7 +28,7 @@ import {
     type Queue,
 } from "@/lib/lab/contracts";
 import { emptyWorkspace, takeBridge, type TaskVersion } from "@/lib/lab/records";
-import { Assistant, Copy, Modal, StudioHeader, useAvailability } from "../components/Studio";
+import { Assistant, Copy, Modal, StudioHeader, useServerFeatures } from "../components/Studio";
 import DiffEvidence from "./DiffEvidence";
 import ContractEditor from "../components/ContractEditor";
 import { downloadFile } from "../lib/downloadFile";
@@ -84,7 +84,7 @@ export default function ReviewCenter() {
     const [filter, setFilter] = useState("");
     const [modal, setModal] = useState<"task" | "import" | "">("");
     const [text, setText] = useState("");
-    const enabled = useAvailability();
+    const { enabled, models } = useServerFeatures();
     const ctrl = useRef<AbortController | null>(null);
     const selected = queue?.results.find((r) => r.number === active);
     const current = ratings[active] ?? {};
@@ -219,6 +219,7 @@ export default function ReviewCenter() {
                     />
                 </label>
                 <Assistant
+                    models={models}
                     enabled={enabled}
                     context={JSON.stringify({ source, summary })}
                     tips={tips}

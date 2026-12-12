@@ -367,7 +367,7 @@ async function postCompile(request: CompileRequest, signal?: AbortSignal): Promi
 }
 
 export async function compilePrompt(request: CompileRequest, signal?: AbortSignal): Promise<CompileResponse> {
-  const maxAttempts = 2;
+  const maxAttempts = request.model ? 1 : 2;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {

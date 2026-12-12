@@ -15,3 +15,10 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
+        exclude: ^web/public/tour/compiler\.mp4$
+      # Keep the ordinary 500 KB limit for every other new file. Check this
+      # self-hosted video on updates too, including in CI after it is tracked.
+      - id: check-added-large-files
+        name: Check product tour size (9 MiB)
+        files: ^web/public/tour/compiler\.mp4$
+        args: [--enforce-all, --maxkb=9216]

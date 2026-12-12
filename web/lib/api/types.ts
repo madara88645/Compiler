@@ -106,6 +106,7 @@ export type CompileResponse = {
 export type CompileMode = "conservative" | "default";
 
 export type CompileRequest = {
+  model?: string;
   text: string;
   diagnostics: boolean;
   trace?: boolean;

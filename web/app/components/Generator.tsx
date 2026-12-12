@@ -24,9 +24,10 @@ import { withTimeout } from "@/lib/promise/withTimeout";
 import WorkflowPreview from "./WorkflowPreview";
 import GenerationEngine from "./GenerationEngine";
 import GuideIntro from "./GuideIntro";
+import { useModel } from "../components/ConnectedModels";
 import { DEFAULT_AUTHOR_MODEL } from "../benchmark/modelCatalog";
 import { useContextManager } from "../hooks/useContextManager";
-import { StudioHeader, useAvailability } from "./Studio";
+import { StudioHeader, useServerFeatures } from "./Studio";
 import ContextManager from "./ContextManager";
 import GeneratorErrorState from "./GeneratorErrorState";
 import ProjectContextPicker from "./ProjectContextPicker";
@@ -146,12 +147,12 @@ export default function Generator({ kind }: { kind: DraftKind }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const [engine, setEngine] = useState<"local" | "model">("local");
-    const [model, setModel] = useState(DEFAULT_AUTHOR_MODEL);
+    const { enabled: available, models } = useServerFeatures();
+    const [model, setModel] = useModel(models, DEFAULT_AUTHOR_MODEL);
     const context = useContextManager();
     const running = useRef(false);
     const text = useRef<HTMLTextAreaElement>(null);
     const output = useRef<HTMLElement>(null);
-    const available = useAvailability();
     const draft = selected === null ? null : history[selected];
     const staleRepo = Boolean(repo && savedUrl !== repoUrl.trim());
     const canAnalyze = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/.test(repoUrl.trim());
@@ -460,6 +461,7 @@ export default function Generator({ kind }: { kind: DraftKind }) {
                             </div>
                             <div className="gen-controls">
                                 <GenerationEngine
+                                    models={models}
                                     engine={engine}
                                     setEngine={setEngine}
                                     model={model}

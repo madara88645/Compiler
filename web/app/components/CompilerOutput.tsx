@@ -45,6 +45,7 @@ type Props = {
     result: CompileResponse;
     prompt: string;
     allowModel: boolean;
+    model?: string;
     benchmark: () => void;
     buildPack: () => void;
     optimize: (content: string) => void;
@@ -88,12 +89,14 @@ function Content({
     result,
     prompt,
     allowModel,
+    model,
     optimize,
-}: Pick<Props, "result" | "prompt" | "allowModel" | "optimize"> & { id: View }) {
+}: Pick<Props, "result" | "prompt" | "allowModel" | "model" | "optimize"> & { id: View }) {
     if (id === "quality")
         return (
             <QualityCoach
-                key={JSON.stringify([allowModel, prompt])}
+                key={JSON.stringify([allowModel, model, prompt])}
+                model={model}
                 prompt={prompt}
                 allowModel={allowModel}
             />
@@ -136,6 +139,7 @@ export default function CompilerOutput({
     result,
     prompt,
     allowModel,
+    model,
     benchmark,
     buildPack,
     optimize,
@@ -194,6 +198,7 @@ export default function CompilerOutput({
                                 result={result}
                                 prompt={prompt}
                                 allowModel={allowModel}
+                                model={model}
                                 optimize={optimize}
                             />
                         </>

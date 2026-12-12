@@ -1662,3 +1662,24 @@ main.st {
     overflow: auto;
     overflow-wrap: anywhere;
 }
+
+.st .pc-model-link {
+    color: var(--pc-link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--pc-link) 40%, transparent);
+    text-underline-offset: 3px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.st .pc-usage-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    align-items: baseline;
+}
+.st .pc-compiler-model {
+    gap: 8px;
+    margin: 0 0 16px;
+}

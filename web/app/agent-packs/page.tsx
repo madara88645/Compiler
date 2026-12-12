@@ -5,8 +5,9 @@ import { Copy, Download, FileCode2, FolderArchive, Loader2, ShieldCheck, Noteboo
 
 import { apiJson, buildGeneratorApiHeaders, describeRequestError } from "@/config";
 import GenerationEngine from "../components/GenerationEngine";
+import { useModel } from "../components/ConnectedModels";
 import { DEFAULT_AUTHOR_MODEL } from "../benchmark/modelCatalog";
-import { StudioHeader, useAvailability } from "../components/Studio";
+import { StudioHeader, useServerFeatures } from "../components/Studio";
 import ProjectContextPicker, { withProjectContext } from "../components/ProjectContextPicker";
 import type { ProjectBrief } from "@/lib/projects";
 import { showError } from "../lib/showError";
@@ -67,9 +68,9 @@ function bundleFiles(files: AgentPackFile[]): string {
 }
 
 export default function AgentPacksPage() {
-    const available = useAvailability();
     const [engine, setEngine] = useState<"local" | "model">("local");
-    const [model, setModel] = useState(DEFAULT_AUTHOR_MODEL);
+    const { enabled: available, models } = useServerFeatures();
+    const [model, setModel] = useModel(models, DEFAULT_AUTHOR_MODEL);
     const provider = agentPackProviders[0];
     const [projectContext, setProjectContext] = useState<ProjectBrief | null>(null);
     const [request, setRequest] = useState<AgentPackRequest>(() => {
@@ -441,6 +442,7 @@ export default function AgentPacksPage() {
 
                             <div className="gen-controls">
                                 <GenerationEngine
+                                    models={models}
                                     engine={engine}
                                     setEngine={setEngine}
                                     model={model}

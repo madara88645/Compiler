@@ -22,7 +22,7 @@ import { compilePrompt } from "@/lib/api/promptc";
 import { getCompileTabContent } from "@/lib/compileTabContent";
 import { lines, tokens, type Experiment } from "@/lib/lab/experiment";
 import { useProjects } from "../hooks/useProjects";
-import { BENCHMARK_MODELS } from "../benchmark/modelCatalog";
+import { modelLabel, PlanUsage, ConnectionsLink, type Model } from "../components/ConnectedModels";
 
 export function LoadText({ onLoad }: { onLoad: (text: string, name: string) => void }) {
     return (
@@ -71,9 +71,10 @@ type Props = {
     live: boolean;
     setLive: (live: boolean) => void;
     enabled: boolean;
+    models: Model[];
 };
 
-export default function Setup({ value: v, edit, example, live, setLive, enabled }: Props) {
+export default function Setup({ value: v, edit, example, live, setLive, enabled, models }: Props) {
     const [tab, setTab] = useState(0);
     const [pending, setPending] = useState(false);
     const [skill, setSkill] = useState(0);
@@ -123,6 +124,8 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
             setPending(false);
         }
     }
+    const modelNames = new Map(models.map((m) => [m.id, modelLabel(m)]));
+    const compact = live && models.length > 8;
     const chooseAgent = (a: string) => {
         const next = v.agents.includes(a) ? v.agents.filter((x) => x !== a) : [...v.agents, a];
         return next.length <= 3 && edit({ agents: next });
@@ -347,6 +350,26 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             <p className="st-muted">
                                 Each skill is tested separately, then together. Up to three skills.
                             </p>
+                            {live && <PlanUsage ids={v.agents} />}
+                            {compact && (
+                                <select
+                                    aria-label="Add live model"
+                                    value=""
+                                    disabled={v.agents.length >= 3}
+                                    onChange={(event) => chooseAgent(event.target.value)}
+                                >
+                                    <option value="" disabled>
+                                        Add a model · {v.agents.length}/3 selected
+                                    </option>
+                                    {models
+                                        .filter((m) => !v.agents.includes(m.id))
+                                        .map((m) => (
+                                            <option key={m.id} value={m.id}>
+                                                {modelNames.get(m.id)}
+                                            </option>
+                                        ))}
+                                </select>
+                            )}
                             {!live && (
                                 <label className="st-check">
                                     <input
@@ -432,7 +455,9 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                         <>
                             <div className="lab-targets">
                                 {(live
-                                    ? BENCHMARK_MODELS.map((m) => m.id)
+                                    ? compact
+                                        ? v.agents
+                                        : [...new Set([...v.agents, ...modelNames.keys()])]
                                     : [...new Set([...agents, ...v.agents])].filter(
                                           (a) => !v.agentProfile || hostOf(a),
                                       )
@@ -445,7 +470,7 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                                         onClick={() => chooseAgent(id)}
                                     >
                                         {v.agents.includes(id) ? <Check /> : <Plus />}
-                                        {BENCHMARK_MODELS.find((m) => m.id === id)?.label ?? id}
+                                        {modelNames.get(id) ?? id}
                                     </button>
                                 ))}
                             </div>
@@ -493,9 +518,14 @@ export default function Setup({ value: v, edit, example, live, setLive, enabled 
                             )}
                             {live && (
                                 <p className="st-muted">
-                                    {enabled
-                                        ? "Runs OpenRouter text models. Agent tools and repository access are not available."
-                                        : "Live calls are off on this server. Select Agents to record real outputs."}
+                                    {enabled ? (
+                                        "Each selected provider receives the exact trial text. No agent tools or repository access."
+                                    ) : (
+                                        <>
+                                            Live calls are off on this server. Select Agents to record real
+                                            outputs. <ConnectionsLink />
+                                        </>
+                                    )}
                                 </p>
                             )}
                         </>

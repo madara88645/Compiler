@@ -18,6 +18,7 @@ type ValidationResponse = {
 type QualityCoachProps = {
     prompt: string;
     allowModel?: boolean;
+    model?: string;
 };
 
 const SCORE_LABELS: Record<string, { title: string; help: string }> = {
@@ -47,7 +48,7 @@ function labelHelp(key: string): string {
     return SCORE_LABELS[key]?.help ?? "";
 }
 
-export default function QualityCoach({ prompt, allowModel = false }: QualityCoachProps) {
+export default function QualityCoach({ prompt, model, allowModel = false }: QualityCoachProps) {
     const [analyzing, setAnalyzing] = useState(false);
     const [report, setReport] = useState<ValidationResponse | null>(null);
     const [error, setError] = useState<unknown>(null);
@@ -60,7 +61,7 @@ export default function QualityCoach({ prompt, allowModel = false }: QualityCoac
             const data = await apiJson<ValidationResponse>("/validate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: prompt, offline_only: !allowModel }),
+                body: JSON.stringify({ text: prompt, offline_only: !allowModel, model: allowModel ? model : undefined }),
             });
             setReport(data);
         } catch (e) {

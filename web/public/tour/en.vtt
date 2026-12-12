@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.800
+Can a better release note
+use fewer instructions?
+
+00:00:04.000 --> 00:00:08.900
+Ask for a release note that explains
+offline search and how to open it.
+
+00:00:09.000 --> 00:00:12.900
+Add the facts. Version 2.4 uses
+Ctrl + K and indexes on device.
+
+00:00:13.000 --> 00:00:17.900
+A reusable skill sets the order
+and the wording for privacy.
+
+00:00:18.000 --> 00:00:22.900
+Compile with Rules and read the combined
+prompt. No model call is needed.
+
+00:00:23.000 --> 00:00:25.950
+Send all three inputs to Agent Lab.
+
+00:00:26.000 --> 00:00:30.950
+In the sample, two fictional agents try four
+combinations. Each reply gets the same checks.
+
+00:00:31.000 --> 00:00:36.400
+A needs context and skill to pass all
+four. B also passes with context alone.
+
+00:00:36.500 --> 00:00:41.850
+Open B’s reply. Check the version, shortcut,
+feature name and privacy wording yourself.
+
+00:00:42.000 --> 00:00:46.450
+Try shortening a version with a
+repeated sentence in Token Optimizer.
+
+00:00:46.500 --> 00:00:50.900
+The repeat is gone. The shortcut and
+version stay. Token savings are estimates.
+
+00:00:51.000 --> 00:00:54.950
+Describe how to handle future
+releases in Skill Generator.
+
+00:00:55.000 --> 00:00:58.900
+Review the SKILL.md file
+for your target agent.
+
+00:00:59.000 --> 00:01:01.950
+Test when the skill should
+activate or stay idle.
+
+00:01:02.000 --> 00:01:06.900
+In the personal studio, connect an eligible
+ChatGPT plan or use a provider key.
+
+00:01:07.000 --> 00:01:10.900
+For local models, choose Ollama or LM Studio.
+
+00:01:11.000 --> 00:01:14.950
+Try Agent Lab at prcompiler.com/lab.
+The sample needs no API key.

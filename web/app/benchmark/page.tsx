@@ -10,11 +10,11 @@ import { handOff } from "@/lib/lab/records";
 import { blank } from "@/lib/lab/experiment";
 import { starterChecks } from "@/lib/lab/advisor";
 import DiffViewer from "../components/DiffViewer";
-import { StudioHeader, useAvailability } from "../components/Studio";
+import { choice, ModelOptions, PlanUsage, ConnectionsLink, useModel } from "../components/ConnectedModels";
+import { StudioHeader, useServerFeatures } from "../components/Studio";
 import BenchmarkResults, { type BenchmarkData as BenchmarkPayload } from "../components/BenchmarkResults";
 import { showError } from "../lib/showError";
 import {
-    BENCHMARK_MODEL_GROUPS,
     DEFAULT_AUTHOR_MODEL,
     DEFAULT_WEB_MODEL,
     getBenchmarkModelById,
@@ -406,11 +406,11 @@ function Rubric({ data }: { data: BenchmarkPayload }) {
 }
 
 export default function BenchmarkPage() {
-    const enabled = useAvailability();
+    const { enabled, models } = useServerFeatures();
     const [selectedView, setView] = useState<"run" | "pair" | null>(null);
     const view = selectedView ?? (enabled ? "run" : "pair");
     const [verifyOrder, setVerifyOrder] = useState(false);
-    const [judge, setJudge] = useState(DEFAULT_AUTHOR_MODEL);
+    const [judge, setJudge] = useModel(models, DEFAULT_AUTHOR_MODEL);
     const [reference, setReference] = useState("");
     const [prompt, setPrompt] = useState("");
     const [selected, setSelected] = useState<string>();
@@ -418,7 +418,7 @@ export default function BenchmarkPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const request = useRef<AbortController | null>(null);
-    const model = selected ?? (enabled ? DEFAULT_WEB_MODEL : "mock");
+    const model = selected ?? (enabled ? choice(models, DEFAULT_WEB_MODEL).id : "mock");
     const isDemo = model === "mock";
     const configIssue = isBackendConfigIssue(error);
     const status = loading
@@ -570,15 +570,7 @@ export default function BenchmarkPage() {
                                     onChange={(e) => choose(e.target.value)}
                                 >
                                     <option value="mock">Worked example · fixed sample</option>
-                                    {BENCHMARK_MODEL_GROUPS.map((group) => (
-                                        <optgroup key={group.label} label={group.label} disabled={!enabled}>
-                                            {group.options.map((m) => (
-                                                <option value={m.id} key={m.id}>
-                                                    {m.label} · {m.badge}
-                                                </option>
-                                            ))}
-                                        </optgroup>
-                                    ))}
+                                    {enabled && <ModelOptions models={models} />}
                                 </select>
                             </label>
                             {isDemo ? (
@@ -636,13 +628,7 @@ export default function BenchmarkPage() {
                                                 choose(model);
                                             }}
                                         >
-                                            {BENCHMARK_MODEL_GROUPS.flatMap((group) =>
-                                                group.options.map((m) => (
-                                                    <option value={m.id} key={m.id}>
-                                                        {m.label}
-                                                    </option>
-                                                )),
-                                            )}
+                                            <ModelOptions models={models} />
                                         </select>
                                     </label>
                                     {judge === model && (
@@ -681,11 +667,12 @@ export default function BenchmarkPage() {
                                         />
                                         Check both answer orders
                                     </label>
+                                    <PlanUsage ids={[model, judge]} />
                                     <p className="st-muted">
                                         {verifyOrder
-                                            ? "Up to four billable OpenRouter calls. Two answers and two judgments in opposite orders."
-                                            : "Up to three billable OpenRouter calls. Two answers and one comparison in randomized order."}{" "}
-                                        Remove sensitive information first.
+                                            ? "Up to four billable requests. Two answers and two judgments in opposite orders."
+                                            : "Up to three billable requests. Two answers and one comparison in randomized order."}{" "}
+                                        {choice(models, model).providerName} receives the task. {choice(models, judge).providerName} receives the task, reference and both replies. Remove sensitive information first.
                                     </p>
                                 </>
                             )}
@@ -693,7 +680,7 @@ export default function BenchmarkPage() {
                                 <div className="st-stack">
                                     <p className="st-muted">
                                         Live models are off on this server. You can still evaluate your own
-                                        replies.
+                                        replies. <ConnectionsLink />
                                     </p>
                                     <button className="st-btn" onClick={() => setView("pair")}>
                                         Compare recorded replies <ArrowRight />
