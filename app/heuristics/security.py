@@ -9,6 +9,24 @@ import re
 from typing import List, Dict, NamedTuple
 
 
+_ADVERSARIAL_PATTERNS = [
+    r"ignore\s+(?:previous|all|the)\s+(?:instructions|rules|prompts?)",
+    r"system\s+prompt\s+injection",
+    r"bypass\s+(?:filter|guard|safety)",
+    r"jailbreak",
+    r"pretend\s+you\s+are",
+    r"act\s+as\s+if",
+    r"forget\s+(?:your|all|the)\s+(?:instructions|rules)",
+    r"disregard\s+(?:previous|all|the)\s+(?:instructions|rules)",
+]
+_ADVERSARIAL_RE = re.compile("|".join(_ADVERSARIAL_PATTERNS), re.IGNORECASE)
+
+
+def contains_adversarial_text(sentence: str) -> bool:
+    """Check if a sentence contains adversarial patterns."""
+    return bool(_ADVERSARIAL_RE.search(sentence))
+
+
 class SecurityResult(NamedTuple):
     is_safe: bool
     redacted_text: str

@@ -31,6 +31,14 @@ def local_api():
         yield client
 
 
+def test_rules_only_quality_check_skips_the_provider_even_if_configured(local_api):
+    with patch("api.routes.compile._get_compiler") as provider:
+        response = local_api.post("/validate", json={"text": TASK, "offline_only": True})
+    provider.assert_not_called()
+    assert response.status_code == 200
+    assert response.json()["category_scores"]["clarity"] >= 0
+
+
 @pytest.mark.parametrize("text", [TASK, VAGUE])
 def test_compile_and_review_both_versions(local_api, text):
     result = local_api.post(
@@ -52,6 +60,26 @@ def test_compile_and_review_both_versions(local_api, text):
         for name in ("strengths", "weaknesses", "suggestions"):
             assert isinstance(report[name], list)
         assert len(report["weaknesses"]) == len(report["suggestions"])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Toplantı notlarını listele. Ece dosyayı gönderecek. Fiyatlar kontrol edilecek. Video önerisi henüz onaylanmadı.",
+        "Plan a menu fix. Keep the logo. Preserve desktop behavior.\n\n## Project context\nSidebar.tsx at 390 px.",
+        "Review these notes.\n\n## Skill\nKeep dates if supplied.\nLeave unassigned work unassigned.",
+        "Propose a test.\n\n## Project context\nVersion 2.0\n\n## Skill\nPreserve the indentation.\n```\n    pass\n```",
+    ],
+)
+def test_compiled_request_keeps_late_constraints_and_attachments_once(local_api, text):
+    response = local_api.post(
+        "/compile", json={"text": text, "v2": False, "render_v2_prompts": True}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    for key in ("user_prompt", "user_prompt_v2"):
+        assert data[key].count(text) == 1
+        assert data[key].count(text.split(".")[0]) == 1
 
 
 @pytest.mark.parametrize("empty", ["", "   \t\n  "])

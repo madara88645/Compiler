@@ -6,6 +6,7 @@ from .models import IR
 from .models_v2 import IRv2, ConstraintV2, StepV2
 from .heuristics import detect_frontend_download_feature
 from .heuristics.handlers.verification import render_verification_block
+from .heuristics.security import contains_adversarial_text
 
 
 def emit_system_prompt(ir: IR) -> str:
@@ -32,25 +33,54 @@ def emit_system_prompt(ir: IR) -> str:
     return "\n".join(parts)
 
 
-def emit_user_prompt(ir: IR) -> str:
-    lines = []
+def _request_lines(ir: IR | IRv2) -> List[str]:
+    # The local analyzer samples up to three sentences for its planning fields.
+    # When both fields are the same summary, later constraints or the entire
+    # skill can be missing. Keep the screened source once, with literal formatting.
+    metadata = ir.metadata or {}
+    source = metadata.get("original_text")
+    scan = metadata.get("security")
+    if (
+        ir.goals
+        and ir.goals == ir.tasks
+        and isinstance(source, str)
+        and source.strip()
+        and metadata.get("heuristic_version")
+        and isinstance(scan, dict)
+        and scan.get("is_safe") is True
+        and scan.get("redacted_text") == source
+        and not contains_adversarial_text(source)
+    ):
+        if "\n" in source or "\r" in source:
+            return [source]
+        return ["Goals:", f"- {source}"]
+
+    lines: List[str] = []
     if ir.goals:
         lines.append("Goals:")
-        for g in ir.goals:
-            lines.append(f"- {g}")
-    if ir.tasks:
+        lines.extend(f"- {goal}" for goal in ir.goals)
+    if ir.tasks and ir.tasks != ir.goals:
         lines.append("Tasks:")
-        for t in ir.tasks:
-            lines.append(f"- {t}")
+        lines.extend(f"- {task}" for task in ir.tasks)
+    return lines
+
+
+def _user_prompt(ir: IR | IRv2, tools: List[str]) -> str:
+    lines = _request_lines(ir)
     if ir.inputs:
         lines.append("Inputs:")
-        for k, v in ir.inputs.items():
-            lines.append(f"- {k}: {v}")
+        lines.extend(f"- {key}: {value}" for key, value in ir.inputs.items())
+    if tools:
+        lines.append("Tools:")
+        lines.extend(f"- {tool}" for tool in tools)
     if ir.examples:
         lines.append("Examples:")
-        for ex in ir.examples:
-            lines.append(f"---\n{ex}\n---")
+        lines.extend(f"---\n{example}\n---" for example in ir.examples)
     return "\n".join(lines)
+
+
+def emit_user_prompt(ir: IR) -> str:
+    return _user_prompt(ir, [])
 
 
 # Decisive, domain-aware follow-up questions. These replace generic filler
@@ -930,28 +960,7 @@ def emit_system_prompt_v2(ir: IRv2) -> str:
 
 
 def emit_user_prompt_v2(ir: IRv2) -> str:
-    lines: List[str] = []
-    if ir.goals:
-        lines.append("Goals:")
-        for g in ir.goals:
-            lines.append(f"- {g}")
-    if ir.tasks:
-        lines.append("Tasks:")
-        for t in ir.tasks:
-            lines.append(f"- {t}")
-    if ir.inputs:
-        lines.append("Inputs:")
-        for k, v in ir.inputs.items():
-            lines.append(f"- {k}: {v}")
-    if ir.tools:
-        lines.append("Tools:")
-        for tool in ir.tools:
-            lines.append(f"- {tool}")
-    if ir.examples:
-        lines.append("Examples:")
-        for ex in ir.examples:
-            lines.append(f"---\n{ex}\n---")
-    return "\n".join(lines)
+    return _user_prompt(ir, ir.tools)
 
 
 def emit_plan_v2(ir: IRv2) -> str:

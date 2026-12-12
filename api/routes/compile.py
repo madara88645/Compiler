@@ -66,6 +66,9 @@ _FAST_WORKER_MAX_ATTEMPTS = 2
 
 
 class ValidateRequest(BaseModel):
+    offline_only: bool = Field(
+        default=False, description="Use server rules without a model request"
+    )
     text: str = Field(default="", max_length=_MAX_PROMPT_CHARS)
     include_suggestions: bool = Field(default=True, description="Include improvement suggestions")
     include_strengths: bool = Field(default=True, description="Include identified strengths")
@@ -722,16 +725,19 @@ def validate_endpoint(
     _: None = Depends(rate_limit_by_ip),
 ):
     try:
-        try:
-            compiler = _get_compiler()
-            report = compiler.worker.analyze_prompt(req.text)
-        except Exception:
-            logger.warning(
-                "validate endpoint falling back to offline analysis",
-                exc_info=True,
-                extra={"text_length": len(req.text)},
-            )
+        if req.offline_only:
             report = _build_offline_quality_report(req)
+        else:
+            try:
+                compiler = _get_compiler()
+                report = compiler.worker.analyze_prompt(req.text)
+            except Exception:
+                logger.warning(
+                    "validate endpoint falling back to offline analysis",
+                    exc_info=True,
+                    extra={"text_length": len(req.text)},
+                )
+                report = _build_offline_quality_report(req)
 
         safety = SafetyHandler()
         pii = safety._scan_pii(req.text)
