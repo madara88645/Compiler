@@ -1,31 +1,33 @@
 /* Core surfaces and semantic colors. Both themes keep the same type scale and spacing. */
+/* Light: a slightly deeper, less blue canvas so white cards separate from it, with neutral
+   lines and a real (but soft) card shadow. The blue accent stays the only saturated color. */
 :root {
     color-scheme: light;
-    --pc-bg: #f5f7fb;
+    --pc-bg: #f1f3f6;
     --pc-panel: #fff;
-    --pc-sidebar: #fff;
-    --pc-fill: #f3f5f9;
-    --pc-hover: #edf0f7;
-    --pc-line: #e0e5ef;
-    --pc-border: #cdd5e3;
-    --pc-text: #141d32;
-    --pc-copy: #3c4960;
-    --pc-quiet: #5d6b82;
-    --pc-link: #274fcf;
-    --pc-primary: #2459db;
-    --pc-primary-hover: #1b46ba;
+    --pc-sidebar: #fafbfc;
+    --pc-fill: #f4f5f8;
+    --pc-hover: #eceef3;
+    --pc-line: #e2e5eb;
+    --pc-border: #cbd1db;
+    --pc-text: #121a2b;
+    --pc-copy: #364256;
+    --pc-quiet: #586579;
+    --pc-link: #2149c8;
+    --pc-primary: #2457d8;
+    --pc-primary-hover: #1c47b8;
     --pc-indigo: #4945d9;
     --pc-on-primary: #fff;
-    --pc-selected: #eaf0ff;
-    --pc-focus: #90adfc;
+    --pc-selected: #ebf0fe;
+    --pc-focus: #8fa9f5;
     --pc-success: #117150;
     --pc-danger: #b73337;
     --pc-warning: #8e5006;
     --pc-series-a: #345fe0;
     --pc-series-b: #758499;
     --pc-series-c: #2b908d;
-    --pc-shadow: 0 1px 2px #1c2e5510;
-    --pc-elevation: 0 1px 2px #152b5106, 0 5px 16px -6px #152b5110;
+    --pc-shadow: 0 1px 2px #1018280f;
+    --pc-elevation: 0 1px 2px #1018280a, 0 4px 14px -6px #10182817;
     --pc-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --pc-field: #fff;
     --pc-overlay: #161e3552;

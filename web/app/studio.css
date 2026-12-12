@@ -203,6 +203,16 @@ main.st {
         0 4px 12px #204db436;
     color: var(--pc-on-primary);
 }
+/* Fading the gradient to 50% turned it lavender on light surfaces. A flat tint keeps the
+   button recognisably primary while it waits for input, in both themes. */
+.st .st-btn.primary:disabled,
+.st fieldset:disabled .st-btn.primary {
+    opacity: 1;
+    background: var(--pc-selected);
+    border-color: color-mix(in srgb, var(--pc-link) 16%, transparent);
+    color: color-mix(in srgb, var(--pc-link) 62%, var(--pc-panel));
+    box-shadow: none;
+}
 .st .st-btn[aria-pressed="true"] {
     background: var(--pc-selected);
     color: var(--pc-link);
@@ -1413,6 +1423,13 @@ main.st {
 .gen-empty {
     container-type: inline-size;
 }
+/* Same inset as the card header, so the guide, examples and legend line up with "Output". */
+.pc-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 24px 21px;
+}
 .pc-guide {
     display: flex;
     align-items: center;
@@ -1457,7 +1474,9 @@ main.st {
 .pc-examples {
     display: grid;
     width: 100%;
-    border-top: 1px solid var(--pc-line);
+    border: 1px solid var(--pc-line);
+    border-radius: 10px;
+    overflow: hidden;
 }
 .pc-examples :is(button, a) {
     display: flex;
@@ -1466,11 +1485,20 @@ main.st {
     color: var(--pc-copy);
     line-height: 1.5;
     font-size: 13px;
-    padding: 12px 7px;
+    padding: 10px 14px 10px 10px;
     text-align: left;
-    border-bottom: 1px solid var(--pc-line);
     font-weight: 480;
     cursor: pointer;
+    transition:
+        background-color 0.16s,
+        color 0.16s;
+}
+.pc-examples :is(button, a) + :is(button, a) {
+    border-top: 1px solid var(--pc-line);
+}
+.pc-examples :is(button, a):focus-visible {
+    outline: 2px solid var(--pc-focus);
+    outline-offset: -2px;
 }
 .pc-examples svg {
     color: var(--pc-quiet);
@@ -1494,6 +1522,14 @@ main.st {
 }
 .pc-examples :is(button, a):hover svg:last-child {
     color: inherit;
+    translate: 2px 0;
+}
+.pc-examples svg:last-child {
+    transition: translate 0.2s var(--pc-ease);
+}
+.st .pc-legend h3 {
+    font-size: 13px;
+    color: var(--pc-copy);
 }
 .pc-empty li {
     display: flex;
@@ -1518,7 +1554,7 @@ main.st {
 .pc-empty ul {
     display: grid;
     gap: 10px;
-    margin-top: 14px;
+    margin-top: 12px;
 }
 
 @media (max-width: 1120px) {
@@ -1530,12 +1566,16 @@ main.st {
         padding: 8px;
     }
     .pc-empty {
-        padding-inline: 18px;
+        padding-inline: 16px;
     }
 }
 @media (max-width: 760px) {
     .pc-compiler-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .pc-empty {
+        gap: 18px;
+        padding-block: 18px;
     }
     .pc-output {
         min-height: 540px;

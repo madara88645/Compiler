@@ -707,7 +707,7 @@ export default function Home() {
                                         <ArrowRight size={14} aria-hidden />
                                     </button>
                                 </div>
-                                <div>
+                                <div className="pc-legend">
                                     <h3>{msg("Readiness checks")}</h3>
                                     <ul>
                                         {READINESS_LEGEND.map(({ verdict, label }) => (
