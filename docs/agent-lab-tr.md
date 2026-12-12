@@ -1,8 +1,20 @@
 # Compiler ile ilk ajan karşılaştırman
 
-[Agent Lab](http://localhost:3000/lab?task=compiler) · [Proje hafızası](http://localhost:3000/workspace) · [PR inceleme](http://localhost:3000/review)
+[Agent Lab](http://localhost:3000/lab?task=compiler) · [Proje hafızası](http://localhost:3000/workspace) · [PR inceleme](http://localhost:3000/review) · [Araştırma ve ölçüm](evaluations/agent-practices-2026-12.md)
 
 Bu bağlantılar kendi bilgisayarında çalışan uygulamayı açar. Sana özel önizlemedeysen aynı sayfalara sol menüden ulaşabilirsin. Ana ekran İngilizce. Agent Lab içinde **Guide → Türkçe** seçeneği var.
+
+## Hazır deneyleri yükle
+
+[Başlangıç dosyasını](evaluations/compiler-starter-tr.json) JSON olarak indir. **Project memory → Saved sessions → Restore backup** ile yükle. Tekrar içe aktarırken aynı kayıtlar ikinci kez eklenmez. Her deneyde **Resume** ile başlayabilirsin. İlk kayıt **Compiler task** ile de açılabilir.
+
+| Kayıt | Değişen girdi | Deneme sayısı |
+| --- | --- | ---: |
+| 01 · Prompt, context ve skill etkisi | Codex ve Claude Code, dört koşul | 8 |
+| 02 · Aynı görevde dört bağlam uzunluğu | İki ajan, yalnızca prompt ve dört farklı uzunluk, her biri skill ile ve skill olmadan | 20 |
+| 03 · Kurulum denetçisiyle ve denetçisiz | Codex, Claude Code ve GitHub Copilot, tek rol dosyası ile ve dosyasız | 6 |
+
+Kurulumlar puansızdır. Model çağrısı veya otomatik ajan çalıştırma içermez. İki deneyin toplamları farklı olabilir. Birbirinden farklı kurulumları birleştirerek tek bir kazanan çıkarma.
 
 ## İlk deneyi kod yazmadan yap
 
@@ -23,7 +35,7 @@ Bu bağlantılar kendi bilgisayarında çalışan uygulamayı açar. Sana özel 
 | `skills` | İlk istek ve proje içindeki `SKILL.md` |
 | `full` | İstek, proje bilgileri ve `SKILL.md` |
 
-İki ajan ve dört koşul sekiz deneme eder. `a0` Codex, `a1` Claude Code içindir. Son rakam tekrar numarasıdır. Codex için `.agents/skills/`, Claude Code için `.claude/skills/` kullanılır. Diğer hedefler için kullandığın sürümün `.agents/skills/` klasörünü tanıyıp tanımadığını kontrol et.
+İki ajan ve dört koşul sekiz deneme eder. `a0` Codex, `a1` Claude Code içindir. Son rakam tekrar numarasıdır. Codex için `.agents/skills/`, Claude Code için `.claude/skills/` kullanılır. GitHub Copilot için `.github/skills/` kullanılır. İstemci sürümünün ilgili proje klasörünü desteklediğini kontrol et.
 
 ## Dosyadan alma ve kör değerlendirme
 
@@ -44,7 +56,9 @@ En az iki yanıt ve bir insan kontrolü olduğunda **Blind review** ile yanıtla
 
 ## Kendi görevin
 
-**New experiment** ile başla. **Prompt** alanında tek bir hedef ver. İstersen bir düzenleme ekle. **Context** altında proje gerçeklerini girip ilk %25, %50 veya %75’lik kısmı da karşılaştır. Kesim kelime sınırında yapılır. Bu deneyde metnin başında hangi bilgilerin olduğu sonucu etkiler.
+**New experiment** ile başla. **Prompt** alanında tek bir hedef ver. İstersen bir düzenleme ekle. **Context** altında proje gerçeklerini girip **Also test shorter context → 25%, 50% and 75%** seçerek üç uzunluğu da tam metinle karşılaştır. Kesim kelime sınırında yapılır. Bu deneyde metnin başında hangi bilgilerin olduğu sonucu etkiler.
+
+**Context length** tablosunda önce her satırın **Alone** sütununa bak. Skor artışı nerede duruyor? **With skills** aynı uzunlukta skill eklenmiş sonucu, **Skill Δ** iki sonuç arasındaki yüzde puan farkını gösterir. Aynı sonucu koruyan en kısa girdiyi bir sonraki görevinde tekrar dene. Daha fazla bağlam eklemek her zaman daha yararlı olmaz. Tablo için birden fazla kısa sürüm gerekir. Boş ve yinelenen kesitler atlanır.
 
 **Skills** altında en fazla üç yöntem tanımla. Metin modunda içerik prompt’a eklenir. **Test project SKILL.md files** seçeneği ile ajanın dosyayı kendisinin bulmasını ölçebilirsin. Çoklu skill deneyinde tek tek ve birlikte test edilirler. Context ile de ayrı ayrı denemek için **Also test each skill with context** seç.
 
@@ -57,6 +71,23 @@ README.md
 ```
 
 **Assistant** mevcut ekranı kullanarak yerel öneriler sunar. Canlı AI açıksa soruyu, gönderilecek veriyi ve modeli inceleyip **Ask AI** seçebilirsin. Önerilen prompt, kontrol listesi, kısa context veya skill taslağını okuyup düzenle. İlgili düğmeye bastığında uygulanır.
+
+## Ajan mı, skill mi?
+
+Aynı yöntemi farklı işlerde tekrarlıyorsan **Skill Generator** ile başla. Bir işi ayrı sorumluluk, araç ve teslim ölçütleriyle devretmek istiyorsan **Agent Generator** kullan. Tek seferlik işlerde çoğu zaman yalnızca prompt ve ilgili proje bilgisi yeterli olur.
+
+1. **Task brief** alanına somut bir çıktı yaz. Örneğin “Kurulum belgesindeki komutları depoya göre doğrula. Çalıştırmadan kontrol et. Yanlış her komut için dosya ve satır ver.”
+2. **Preview workflow** görev metnini, türü, dil ve iş akışı seçimini sunucudaki kurallara gönderir. Model çağrısı yapmaz. Otomatik seçimin gerekçesini oku. **Workflow** ve **Language** seçimlerini gerekirse değiştir. **Scope and acceptance** içinde ne zaman çalışması ve ne zaman devreye girmemesi gerektiğini, kabul ölçütünü ve dosya adını belirt.
+3. **Rules** ile başla. **AI model** seçersen üreticiye gidecek proje ve depo bilgilerini incele. Varsayılan rol salt okunurdur. Dosyaya yazma yetkisini görev gerektiriyorsa aç. **Independent reviewer** ikinci bir doğrulayıcı tanımlar. Codex üst oturumun izinlerini devralır. Her istemcide araç izinlerini kendin kontrol et.
+4. **Install files** içinde hedefi seç. Skill için bir `SKILL.md`, ajan için Codex’te TOML, Claude Code ve Copilot’ta Markdown alırsın. ZIP’i açıp içeriği incele. Yalnızca uygun hedefte ve temiz bir kopyada dene. Eski ayarların üzerine yazma.
+5. **Activation tests** içindeki iki olumlu ve iki benzer olumsuz isteğe kendi örneklerini ekle. Toplam 20 istek, hedef ve istek başına en fazla üç gözlem kaydedebilirsin. Ajanın kendi işlem kaydında doğruladığın kullanımları işaretle. Emin değilsen boş bırak. **Compare hosts** doğru ve gereksiz devreye girme oranlarını ayrı gösterir. **Save cases and observations** tüm hedeflerin sonuçlarını ve dosyalarını içerir. Sayfadan çıkmadan kaydet. **Restore report** yalnızca aynı dosyalarla ve henüz yeni gözlem yoksa çalışır.
+6. **Compare in Agent Lab** ile aynı görevi önce dosyasız, sonra yalnızca o hedefin klasörü eklenmiş olarak çalıştır. Deney dosyalarını farklı temiz kopyalarda tut. Bir dosyanın varlığı o dosyanın okunduğunu göstermez. İşin gerçekten başarıldığını ayrıca kontrol et. **Test as prompt** rol talimatını doğrudan metne ekler. İki yöntemin sonuçlarını ayrı değerlendir.
+
+## Benchmark ve Token Optimizer
+
+- **Benchmark → Recorded replies** ile görev, iki gerçek yanıt ve aynı ölçütleri gir. **Blind review** sıralamayı karıştırır ve adları gizler. Ölçüt veya yanıt değiştiğinde önceki insan kararları silinir. Düzenlenmiş prompt’u da eklersen sonuçları Agent Lab’e taşıyabilirsin.
+- **Model run** açıksa yanıt modeli ve hakem ayrı seçilir. Referans yalnızca hakeme gider. **Check both answer orders** aynı iki yanıtı ters sırayla tekrar değerlendirir. Tercih değişirse insan incelemesi yap. Kural tabanlı yedek puan metin biçimi için bir ipucudur. Doğruluk veya güvenlik onayı vermez.
+- **Token Optimizer → Browser** metni tarayıcıda kısaltır. Değişiklikleri gözden geçir. Sayıların, değişkenlerin, komutların ve kısıtların korunduğunu kontrol et. Önbellek bölümü birebir ortak başlangıcı gösterir. Gerçek indirim ve fatura sağlayıcıya bağlıdır. Tekrar kullanım hesabını beklenen istek sayısıyla karşılaştır ve iki metni aynı ölçütlerle Agent Lab’de dene.
 
 ### Çok sayıda yanıtı içeri aktarmak
 
@@ -79,9 +110,9 @@ Aynı deneyde **Trial files → Import recorded replies** ile `replies.json` se�
 
 Kaydettiğin oturumlar o adreste, o tarayıcıda saklanır. En fazla 50 kayıt tutulur. Tarayıcının alanı daha erken dolabilir. **Back up** ile dışa aktarılan oturumlarda proje notları, dosya içerikleri ve yanıtlar bulunabilir. Özel tut. Şifreleri, anahtarları ve paylaşamayacağın verileri deneylere ekleme.
 
-Varsayılan ayarla ücretli Agent Lab çağrıları kapalıdır. Sunucuda hem `OPENROUTER_API_KEY` hem de `PROMPTC_LAB_ENABLED=true` ayarlıysa **Live models**, AI asistanı ve web Benchmark açılır. Metin modeli ajan araçlarına erişemez. Çağrı sayısını onay ekranında küçültebilirsin. Hata olursa kalan denemeler durur. Tamamlananları kaydet. Durdurulan bir isteğin ücreti yine de yansıyabilir. Sağlayıcı tarafında bütçe sınırı belirle.
+Varsayılan ayarla ücretli Agent Lab çağrıları kapalıdır. Sunucuda hem `OPENROUTER_API_KEY` hem de `PROMPTC_LAB_ENABLED=true` ayarlıysa **Live models**, AI asistanı, üreticilerdeki model seçenekleri, AI ile kısaltma ve web Benchmark açılır. Metin modeli ajan araçlarına erişemez. Çağrı sayısını onay ekranında küçültebilirsin. Hata olursa kalan denemeler durur. Tamamlananları kaydet. Durdurulan bir isteğin ücreti yine de yansıyabilir. Sağlayıcı tarafında bütçe sınırı belirle.
 
-`BENCHMARK_DAILY_RUN_LIMIT` çalışan API süreci başına pozitif bir günlük sınırdır. Örneğin 20 yazarsan bir deneme veya asistan isteği 1, web Benchmark isteği 3 birim kullanır. UTC gün değişimi ve sunucunun yeniden başlatılması sayacı sıfırlar. Sıfır yazmak varsayılan 10.000 sınırını geri getirir. Bu anahtar diğer bulut özelliklerini yönetmez.
+`BENCHMARK_DAILY_RUN_LIMIT` çalışan API süreci başına pozitif bir günlük sınırdır. Canlı bir deneme, üretim veya asistan isteği 1 birim kullanır. AI ile kısaltma 1, ayrıca İngilizce sürüm istersen en fazla 2 birimdir. Web Benchmark 3, iki sıralı kontrol 4 birim ayırır. Örnek bütçe olarak 20 yazabilirsin. UTC gün değişimi ve sunucunun yeniden başlatılması sayacı sıfırlar. Sıfır yazmak varsayılan 10.000 sınırını geri getirir. Bu anahtar diğer bulut özelliklerini yönetmez.
 
 ## Yerelde kurulum
 

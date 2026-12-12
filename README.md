@@ -9,7 +9,9 @@
 
 **Prompt Compiler** turns requests into structured prompts, plans and acceptance criteria. Test how the prompt, project context and skills affect each agent, then compare a pull request with the agreed task.
 
-**Start locally** with [the Compiler experiment](http://localhost:3000/lab?task=compiler) after [starting both servers](#running-the-app). [Türkçe başlangıç rehberi](docs/agent-lab-tr.md)
+**Start locally** with [the Compiler experiment](http://localhost:3000/lab?task=compiler) after [starting both servers](#running-the-app). [Türkçe başlangıç rehberi](docs/agent-lab-tr.md) · [Kaynaklar ve ölçümler](docs/evaluations/agent-practices-2026-12.md)
+
+**Try three unscored setups.** Download the [Turkish starter backup](docs/evaluations/compiler-starter-tr.json) and select **Project memory → Saved sessions → Restore backup**. Resume the eight-trial baseline, the 20-trial context comparison or the six-trial custom agent comparison. These setups use recorded responses and never start an agent automatically.
 
 ![Agent Lab showing an illustrative comparison with two fictional agents](docs/images/agent-lab.jpg)
 
@@ -39,7 +41,7 @@ Try it now at [prcompiler.com](https://prcompiler.com) — or open [PR Safety](h
 
 The core pipeline supports **offline, deterministic compilation** without model credentials. Optional cloud generation uses OpenRouter on the server.
 
-**Measure what helps.** Open `/lab` for an illustrative example or `/lab?task=compiler` for a real, unscored task. Use one to three agents, one to three trials per setup and the same checks across setups. Test revisions, excerpts, individual skills and combinations. Download isolated trial kits, manually record agent replies or import them. Native skill trials distinguish file availability from observed use. Import a single completed Codex exec JSONL or Claude Code JSON response in the browser. Use **Blind review** to rate shuffled replies without showing agent names or prices. Live models run text requests with no tools or repo access.
+**Measure what helps.** Open `/lab` for an illustrative example or `/lab?task=compiler` for a real, unscored task. Use one to three agents, one to three trials per setup and the same checks across setups. Test revisions, excerpts, individual skills and combinations. Download isolated trial kits, manually record agent replies or import them. Native skill and agent trials distinguish file availability from observed use. Compare matched trials at 25%, 50%, 75% and the full context, both with and without skills. Repeated trials show wins, ties, losses and the cost of a full pass when usage data is available. Import a single completed Codex exec JSONL or Claude Code JSON response in the browser. Use **Blind review** to rate shuffled replies without showing agent names or prices. Live models run text requests with no tools or repo access.
 
 **Pick up a project again.** In `/workspace`, record decisions, pin a task version, preview instructions for Codex, Claude Code, Cursor and GitHub Copilot, or review earlier experiments. Snapshots stay in browser storage. Back up important sessions before clearing site data. Treat backups and trial kits as private.
 
@@ -142,14 +144,15 @@ This is not a separate product. It is a new capability inside Prompt Compiler th
 
 ### Agent Generator
 
-Describe a role or autonomous task, and the **Agent Generator** produces a complete, constraint-driven system prompt for an AI agent.
+In `/agentic-coding/agents`, describe the role in Turkish or English. **Preview workflow** checks how the rules interpret the task without looking up references or calling a provider. Override the workflow or language as needed. Set scope, exclusions and a verifiable result. The default is a single read-only role. **Independent reviewer** adds one verifier with an explicit handoff.
 
-- **Single Agent**: generates a focused, single-role agent prompt with boundary conditions
-- **Multi-Agent Swarm**: toggle the multi-agent mode to generate a cooperative swarm-style prompt for specialized workers
+**Install files** exports a Codex `.codex/agents/<name>.toml`, a Claude Code `.claude/agents/<name>.md` or a GitHub Copilot `.github/agents/<name>.agent.md`. Review permissions in the target client. Codex inherits parent session permissions. Writing instructions alone cannot grant or enforce access. Incomplete roles, invalid paths or conflicting instructions can block native installation.
+
+Both generators default to **Rules**. Choose **AI model** explicitly to send the brief and selected context to a server-side OpenRouter model. The initial selection for authoring and judging is `openai/gpt-5.6-luna`. The web comparison respondent defaults to `openai/gpt-oss-20b`. Selection applies to the individual request. No provider credentials are needed for rules. API clients can set `engine: "local"` or `engine: "model"` with an allowlisted `model`. Omitting the engine retains the older API behavior.
 
 #### Export Button
 
-After generating an agent, the **Export** section can turn the output into framework-ready code:
+**Additional export formats** provides framework scaffolds. Review the generated code and dependencies before use.
 
 | Framework | Output |
 |---|---|
@@ -165,14 +168,13 @@ After generating an agent, the **Export** section can turn the output into frame
 
 ### Skill & Tool Generator
 
-Describe a capability in plain English, and the **Skill Generator** translates it into a structured tool definition.
+In `/agentic-coding/skills`, define one reusable procedure and a similar request that should skip it. Review the activation description, instructions and verification checklist. Export a portable `SKILL.md` under `.agents/skills/`, `.claude/skills/` or `.github/skills/`.
 
-- Produces **Input Schema** and **Output Schema** in valid JSON
-- Generates a stringified skill definition ready for LangChain, OpenAI functions, or custom agent frameworks
+For either generator, **Activation tests** starts with two positive and two near-miss requests. Add cases up to 20 and record up to three observations per host and request. Keep unknowns blank. Export and restore the JSON against the exact same installed file contents. **Compare in Agent Lab** measures the effect on the task with and without those files. A client trace is required to claim actual delegation or skill use.
 
 #### Export Button
 
-After generating a skill, the **Export** section can wrap the output in framework-specific code:
+**Additional export formats** offers legacy tool templates. Review schemas and complete missing implementation details before use.
 
 | Format | Output |
 |---|---|
@@ -188,7 +190,7 @@ After generating a skill, the **Export** section can wrap the output in framewor
 
 ### Claude Agent Packs Beta
 
-The **Agent Packs** sidebar turns a short project brief (project type, stack, goal) into a **runnable, repo-ready bundle of Claude assets** — not just a prompt. Pick a pack type, preview the files, copy individual snippets, or download the whole thing as a `.zip`.
+**Agent Packs** renders Claude Code configuration from a short project brief. **Rules** builds all four pack types on the server without a model. Pick a pack type, preview the files, copy individual snippets or download the bundle as a `.zip`.
 
 This feature is currently in **beta**: it is designed to give you a strong starting point quickly, but you should still review every generated file before using it in production.
 
@@ -229,6 +231,7 @@ curl -X POST https://api.example.com/agent-packs/claude \
     "stack": "Python 3.12, FastAPI, PostgreSQL",
     "goal": "Add a Claude-reviewed PR workflow with deny rules for .env",
     "pack_type": "project-pack",
+    "engine": "local",
     "risk_mode": "strict"
   }'
 
@@ -250,7 +253,7 @@ downloaded files match the reviewed preview.
 
 ### Token Optimizer
 
-Compresses your prompt by roughly **20-30%** without losing meaning, logic, or variables. Useful near context-window limits.
+The default **Browser** engine trims repeated prose locally. Review the diff, constraints, token estimates and projected cost per reuse. Compare exact common prefixes without assuming a cache discount. Compression is input-dependent and can change meaning. Check the result in Agent Lab. **AI model** uses the selected model and reports measured usage when available. An extra English variant is opt-in with `include_english: true` for non-English inputs.
 
 The `/optimize` API accepts `provider: "openrouter"` for the server-side cloud path or
 `provider: "local"` for deterministic local optimization. Legacy provider values such
@@ -265,7 +268,7 @@ those requests to `openrouter`.
 
 ### Benchmark
 
-Use `/benchmark` for a single raw-versus-compiled text comparison. The page distinguishes the sample, an AI judge and a heuristic fallback. Inspect clarity, safety and conciseness alongside the actual responses. Ties, negative changes and unavailable relative percentages are explicit. Use Agent Lab for task-specific checks, cost per full pass and repeated comparisons.
+In `/benchmark`, score two recorded responses locally against the same checks and review them blind. The worked example uses fixed sample data. For paid comparisons, select a respondent and judge separately. Only the judge sees any grading reference. **Check both answer orders** repeats scoring with the same responses in reverse order. Inspect disagreements and incomplete judgments before drawing conclusions. The fallback checks format and constraints and cannot verify factual accuracy. Use Agent Lab for task-specific checks, cost per full pass and repeated comparisons.
 
 Authenticated API clients can request `POST /benchmark/run?version=2` for signed improvement and a tie outcome. Version 1 preserves the legacy binary winner and nonnegative improvement. The web page uses the separate opt-in `/benchmark/lab/compare` route.
 
@@ -409,9 +412,9 @@ Notes:
 - Prompt Compiler's cloud path is OpenRouter-only. Groq and legacy OpenAI fallback guidance should be treated as obsolete.
 - If you set `PROMPTC_RAG_ALLOWED_ROOTS`, only files inside those roots can be ingested by path.
 
-**Live calls and limits.** The example, recorded trials, local advisor and project packs work without a provider key. Enabling `PROMPTC_LAB_ENABLED=true` together with a server-side OpenRouter key enables paid lab trials, the assistant and web benchmarks. Keep this disabled on public or untrusted deployments unless access and billing controls are in place. Other cloud compiler features use the provider key independently of this switch.
+**Live calls and limits.** The example, recorded trials, local advisor and project packs work without a provider key. Enabling `PROMPTC_LAB_ENABLED=true` together with a server-side OpenRouter key enables paid lab trials, the assistant, web benchmarks, AI authoring, agent packs and model optimization. Keep this disabled on public or untrusted deployments unless access and billing controls are in place. Other cloud compiler features use the provider key independently of this switch.
 
-Set a positive `BENCHMARK_DAILY_RUN_LIMIT` for one server process. Each assistant request or model trial reserves one unit, a web comparison reserves three, and one legacy authenticated benchmark reserves one. The in-memory counter resets at UTC midnight or process restart. Invalid or nonpositive values restore the default. Requests also share a limit of 30 per minute per IP. Batches run sequentially and pause on error. Failed or stopped calls can incur charges. Set a separate spending limit with your provider.
+Set a positive `BENCHMARK_DAILY_RUN_LIMIT` for one server process. Each assistant request, model trial, AI draft or pack reserves one unit. AI optimization reserves one unit or two with a requested translation. A web comparison reserves three units, or four when checking both orders. One legacy authenticated benchmark reserves one. The in-memory counter resets at UTC midnight or process restart. Invalid or nonpositive values restore the default. Requests also share a limit of 30 per minute per IP. Batches run sequentially and pause on error. Failed or stopped calls can incur charges. Set a separate spending limit with your provider.
 
 ---
 
