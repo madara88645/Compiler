@@ -1,0 +1,398 @@
+{
+  "pulls": [
+    {
+      "number": 780,
+      "title": "⚡ Bolt: Pre-compile regex patterns in LogicAnalyzer",
+      "head": "5c210d8310cefb65f19e82568717a0253dc5aa79",
+      "files": [
+        {
+          "path": ".jules/bolt.md"
+        },
+        {
+          "path": ".jules/palette.md"
+        },
+        {
+          "path": "agents.md"
+        },
+        {
+          "path": "api/routes/generators.py"
+        },
+        {
+          "path": "app/heuristics/logic_analyzer.py"
+        },
+        {
+          "path": "app/llm_engine/client.py",
+          "patch": "@@ -59,220 +59,15 @@\n     re.compile(r\"^- Only include a final `## Swarm Example Code .*?$\\n?\", flags=re.MULTILINE),\n ]\n \n-_SKILL_PLAIN_SECTION_BOUNDARY = r\"(?=^#{1,3} |\\n\\*\\*[^*]+?\\*\\*|\\Z)\"\n-\n-_SKILL_PLAIN_OUTPUT_SECTION_PATTERNS = [\n-    re.compile(\n-        rf\"^## Examples\\b.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\", flags=re.MULTILINE | re.DOTALL\n-    ),\n-    re.compile(\n-        rf\"^### Examples\\b.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\", flags=re.MULTILINE | re.DOTALL\n-    ),\n-    re.compile(\n-        rf\"^Examples:\\s*\\n.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\",\n-        flags=re.MULTILINE | re.DOTALL,\n-    ),\n-    re.compile(\n-        rf\"^\\*\\*Examples:?\\*\\*\\s*\\n.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\",\n-        flags=re.MULTILINE | re.DOTALL,\n-    ),\n-    re.compile(\n-        rf\"^## Implementation Example\\b.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\",\n-        flags=re.MULTILINE | re.DOTALL,\n-    ),\n-    re.compile(\n-        rf\"^\\*\\*Implementation Example:?\\*\\*\\s*\\n.*?{_SKILL_PLAIN_SECTION_BOUNDARY}\",\n-        flags=re.MULTILINE | re.DOTALL,\n-    ),\n-]\n-\n-_SKILL_PLAIN_FENCED_CODE_PATTERN = re.compile(r\"```[\\w-]*\\s*\\r?\\n[\\s\\S]*?```\", flags=re.DOTALL)\n-_SKILL_PLAIN_FENCE_LINE_PATTERN = re.compile(r\"(?m)^[ \\t]*```[\\w-]*[ \\t]*\\r?\\n?\")\n-\n-_SKILL_PLAIN_OUTPUT_LINE_PATTERNS = [\n-    re.compile(r\"^- Input:.*?(?:→|->).*$\", flags=re.MULTILINE),\n-    re.compile(r\"^- (?:Input|Output|Example):\\s*`?\\{.*$\", flags=re.MULTILINE),\n-    re.compile(r\"^- (?:Input|Output|Example):\\s*`?\\[.*$\", flags=re.MULTILINE),\n-]\n-\n-_SKILL_PLAIN_NAME_FENCE_PATTERN = re.compile(\n-    r\"(?im)^(?P<heading>\\s*(?:#{1,3}\\s+Name|Name:|\\*\\*Name:?\\*\\*)\\s*)\\r?\\n\"\n-    r\"[ \\t]*```[^\\r\\n]*\\r?\\n\"\n-    r\"(?P<name>[A-Za-z_][\\w.-]*)\\s*\\r?\\n\"\n-    r\"[ \\t]*```[ \\t]*\\r?\\n?\"\n-)\n-\n-_SKILL_PLAIN_ATX_HEADING_PATTERN = re.compile(r\"^\\s{0,3}#{1,3}\\s+(?P<heading>.+?)\\s*#*\\s*$\")\n-_SKILL_PLAIN_BOLD_HEADING_PATTERN = re.compile(r\"^\\s*\\*\\*(?P<heading>[^*]+?)\\*\\*:?\\s*$\")\n-_SKILL_PLAIN_BRACKET_HEADING_PATTERN = re.compile(r\"^\\s*\\[(?P<heading>[^\\]]+?)\\]\\s*$\")\n-_SKILL_PLAIN_COLON_HEADING_PATTERN = re.compile(\n-    r\"^\\s*(?P<heading>[A-Za-z][A-Za-z0-9 /_-]{0,60}):\\s*$\"\n-)\n-\n-_SKILL_PLAIN_ALLOWED_SECTION_NAMES = {\n-    \"name\",\n-    \"purpose\",\n-    \"input schema\",\n-    \"output schema\",\n-    \"implementation\",\n-    \"error handling\",\n-    \"testing strategy\",\n-    \"test strategy\",\n-    \"notes\",\n-    \"constraints\",\n-    \"notes constraints\",\n-}\n-\n-_SKILL_PLAIN_JSON_SAMPLE_LINE_PATTERN = re.compile(\n-    r\"^\\s*(?:[-*]\\s*)?(?:Input|Output|Example)\\s*:\\s*(?:`?\\s*)?(?:[\\[{]|$)\",\n-    flags=re.IGNORECASE,\n-)\n-_SKILL_PLAIN_JSONISH_LINE_PATTERN = re.compile(\n-    r\"^\\s*(?:[-*]\\s*)?(?:`?\\s*)?[\\[{\\]}]\", flags=re.IGNORECASE\n-)\n-_SKILL_PLAIN_JSON_FIELD_LINE_PATTERN = re.compile(\n-    r'^\\s*(?:[-*]\\s*)?\"[^\"]+\"\\s*:', flags=re.IGNORECASE\n-)\n-\n _SKILL_PATTERNS = [\n     re.compile(\n         r\"\\n## OPTIONAL IMPLEMENTATION EXAMPLE SECTION.*?(?=\\n## INPUT HANDLING)\",\n         flags=re.DOTALL,\n     ),\n     re.compile(r\"^- Only include an implementation example section.*\\n\", flags=re.MULTILINE),\n-    re.compile(\n-        r\"\\n## Examples\\n\\[At least one and at most three concrete invocations.*?\\n- Input:.*?\\n- Input:.*?\\n\",\n-        flags=re.DOTALL,\n-    ),\n-    re.compile(\n-        r\"^- The skill must be idempotent and the Examples section must use inputs/outputs.*\\n\",\n-        flags=re.MULTILINE,\n-    ),\n-    re.compile(\n-        r\"^- For uncertain details, prefer pseudo-code and explicit `TODO` comments over confident-looking guesses\\.\\n\",\n-        flags=re.MULTILINE,\n-    ),\n ]\n \n \n-def _normalize_skill_plain_heading(heading: str) -> str:\n-    normalized = heading.strip().strip(\":\").strip(\"#\").strip(\"[]\").strip()\n-    normalized = normalized.replace(\"&\", \" and \")\n-    normalized = re.sub(r\"[^A-Za-z0-9]+\", \" \", normalized)\n-    return re.sub(r\"\\s+\", \" \", normalized).strip().lower()\n-\n-\n-def _skill_plain_heading_name(line: str) -> str | None:\n-    stripped = line.strip()\n-    if not stripped:\n-        return None\n-\n-    for pattern in (\n-        _SKILL_PLAIN_ATX_HEADING_PATTERN,\n-        _SKILL_PLAIN_BOLD_HEADING_PATTERN,\n-        _SKILL_PLAIN_BRACKET_HEADING_PATTERN,\n-        _SKILL_PLAIN_COLON_HEADING_PATTERN,\n-    ):\n-        match = pattern.match(stripped)\n-        if match:\n-            return _normalize_skill_plain_heading(match.group(\"heading\"))\n-    return None\n-\n-\n-def _strip_skill_plain_fenced_blocks(text: str) -> str:\n-    lines = text.splitlines()\n-    cleaned_lines: list[str] = []\n-    in_fence = False\n-\n-    for line in lines:\n-        if _SKILL_PLAIN_FENCE_LINE_PATTERN.match(line):\n-            in_fence = not in_fence\n-            continue\n-        if in_fence:\n-            if _skill_plain_heading_name(line):\n-                in_fence = False\n-                cleaned_lines.append(line)\n-            continue\n-        cleaned_lines.append(line)\n-\n-    return \"\\n\".join(cleaned_lines)\n-\n-\n-def _is_skill_plain_sample_line(line: str) -> bool:\n-    stripped = line.strip()\n-    if not stripped:\n-        return False\n-    if _SKILL_PLAIN_JSON_SAMPLE_LINE_PATTERN.match(stripped):\n-        return True\n-    if _SKILL_PLAIN_JSONISH_LINE_PATTERN.match(stripped):\n-        return True\n-    if _SKILL_PLAIN_JSON_FIELD_LINE_PATTERN.match(stripped):\n-        return True\n-    if re.search(r\"(?:→|->)\\s*Output\\s*:\", stripped, flags=re.IGNORECASE):\n-        return True\n-    return False\n-\n-\n-def _filter_skill_plain_allowed_sections(text: str) -> str:\n-    cleaned_lines: list[str] = []\n-    current_section_allowed = False\n-\n-    for line in text.splitlines():\n-        heading_name = _skill_plain_heading_name(line)\n-        if heading_name:\n-            if \"example\" in heading_name:\n-                current_section_allowed = False\n-                continue\n-            current_section_allowed = heading_name in _SKILL_PLAIN_ALLOWED_SECTION_NAMES\n-            if current_section_allowed:\n-                cleaned_lines.append(line)\n-            continue\n-\n-        if current_section_allowed and not _is_skill_plain_sample_line(line):\n-            cleaned_lines.append(line)\n-\n-    return \"\\n\".join(cleaned_lines)\n-\n-\n-def _skill_plain_heading_summary(text: str) -> tuple[bool, bool]:\n-    has_allowed = False\n-    has_forbidden = False\n-    for line in text.splitlines():\n-        heading_name = _skill_plain_heading_name(line)\n-        if not heading_name:\n-            continue\n-        has_allowed = has_allowed or heading_name in _SKILL_PLAIN_ALLOWED_SECTION_NAMES\n-        has_forbidden = has_forbidden or \"example\" in heading_name\n-    return has_allowed, has_forbidden\n-\n-\n-def _remove_skill_plain_remaining_fence_lines(text: str) -> str:\n-    return \"\\n\".join(line for line in text.splitlines() if \"```\" not in line)\n-\n-\n-def _sanitize_skill_definition_plain(text: str) -> str:\n-    \"\"\"Strip example/code artifacts from plain skill output when example code is disabled.\"\"\"\n-    if not text:\n-        return text\n-\n-    cleaned = _SKILL_PLAIN_NAME_FENCE_PATTERN.sub(\n-        lambda match: f\"{match.group('heading')}\\n{match.group('name')}\\n\",\n-        text.replace(\"\\r\\n\", \"\\n\").replace(\"\\r\", \"\\n\"),\n-    )\n-    cleaned = _strip_skill_plain_fenced_blocks(cleaned)\n-    has_allowed_heading, has_forbidden_heading = _skill_plain_heading_summary(cleaned)\n-    filtered = _filter_skill_plain_allowed_sections(cleaned)\n-    if filtered.strip() or has_allowed_heading or has_forbidden_heading:\n-        cleaned = filtered\n-    for pattern in _SKILL_PLAIN_OUTPUT_LINE_PATTERNS:\n-        cleaned = pattern.sub(\"\", cleaned)\n-\n-    cleaned = _SKILL_PLAIN_FENCE_LINE_PATTERN.sub(\"\", cleaned)\n-    cleaned = _remove_skill_plain_remaining_fence_lines(cleaned)\n-    cleaned = re.sub(r\"\\n{3,}\", \"\\n\\n\", cleaned)\n-    return cleaned.strip()\n-\n-\n class WorkerClient:\n     def __init__(\n         self,\n@@ -503,12 +298,9 @@ def _skill_prompt(self, include_example_code: bool) -> str:\n         prompt += (\n             \"\\n\\n## EXAMPLE CODE SETTING\\n\"\n             \"- Example code is disabled for this request.\\n\"\n-            \"- Omit `## Implementation Example` entirely from the final markdown.\\n\"\n-            \"- Omit `## Examples` entirely — no input/output JSON samples, arrow-form invocations, \"\n-            \"or illustrative payloads.\\n\"\n-            \"- Keep `## Implementation` as a concise, code-free execution plan in plain language only.\\n\"\n-            \"- Do not include fenced code blocks (```), pseudo-code, or code snippets anywhere in the output.\\n\"\n-            \"- `## Input Schema` and `## Output Schema` must describe fields/types only — no sample JSON values.\"\n+            \"- Omit any `## Implementation Example` section from the final markdown.\\n\"\n+            \"- Keep `## Implementation` as a concise, code-free execution plan.\\n\"\n+            \"- Do not include fenced code blocks or pseudo-code unless the user explicitly asks for raw code.\"\n         )\n         return prompt\n \n@@ -889,25 +681,14 @@ def generate_skill(\n             \"- If implementation details are unknown, provide explicit TODO-oriented steps instead of fake certainty.\\n\"\n             \"- Keep the skill definition practical, modular, and implementation-ready.\"\n         )\n-        if include_example_code:\n-            example_code_note = (\n-                \"Example code is enabled for this request. You MUST include:\\n\"\n-                \"1. A `## Examples` section with at least one `Input: ... → Output: ...` invocation \"\n-                \"that matches the declared schemas.\\n\"\n-                \"2. A `## Implementation Example` section after `## Implementation` with a short fenced \"\n-                \"code skeleton using TODO comments for unknown APIs.\\n\"\n-                \"Keep examples illustrative only — do not invent secrets, endpoints, or dependencies \"\n-                \"not supported by context.\"\n-            )\n-        else:\n-            example_code_note = (\n-                \"Example code is disabled for this request. You MUST NOT include:\\n\"\n-                \"- fenced code blocks (```) or pseudo-code snippets\\n\"\n-                \"- a `## Examples` section or any input/output JSON samples\\n\"\n-                \"- arrow-form invocations such as `Input: {...} → Output: ...`\\n\"\n-                \"- a `## Implementation Example` section\\n\"\n-                \"Keep `## Implementation` code-free and limit schemas to field/type descriptions only.\"\n+        example_code_note = (\n+            \"Include a final `## Implementation Example` section with concise code only when explicitly requested.\"\n+            if include_example_code\n+            else (\n+                \"Do not include any example code snippets, pseudo-code, or fenced code blocks. \"\n+                \"Omit the entire `## Implementation Example` section from the generated output.\"\n             )\n+        )\n         messages.insert(1, {\"role\": \"system\", \"content\": safety_note})\n         messages.insert(2, {\"role\": \"system\", \"content\": example_code_note})\n \n@@ -925,8 +706,6 @@ def generate_skill(\n             future = executor.submit(self._call_api, messages, 3000, json_mode=False)\n             try:\n                 content = future.result(timeout=HARD_TIMEOUT_SECONDS)\n-                if not include_example_code:\n-                    content = _sanitize_skill_definition_plain(content)\n                 return content\n             except FuturesTimeoutError:\n                 future.cancel()"
+        },
+        {
+          "path": "app/rag/simple_index.py"
+        },
+        {
+          "path": "app/routers/jules.py"
+        },
+        {
+          "path": "tests/conftest.py"
+        },
+        {
+          "path": "tests/runtime_bootstrap.py"
+        },
+        {
+          "path": "tests/test_jules_api.py"
+        },
+        {
+          "path": "tests/test_skills_generator.py"
+        },
+        {
+          "path": "tests/test_test_runtime_bootstrap.py"
+        },
+        {
+          "path": "web/app/__tests__/offline-page-error-state.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/components/ExportPanel.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/components/ExportPanel.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/page.tsx"
+        },
+        {
+          "path": "web/app/agent-packs/page.tsx"
+        },
+        {
+          "path": "web/app/benchmark/page.test.tsx"
+        },
+        {
+          "path": "web/app/benchmark/page.tsx"
+        },
+        {
+          "path": "web/app/components/CopyButton.test.tsx"
+        },
+        {
+          "path": "web/app/components/PremiumSelect.tsx"
+        },
+        {
+          "path": "web/app/components/__tests__/ContextSuggestions.test.tsx"
+        },
+        {
+          "path": "web/app/components/__tests__/FileUploadZone.test.tsx"
+        },
+        {
+          "path": "web/app/components/__tests__/PremiumSelect.test.tsx"
+        },
+        {
+          "path": "web/app/components/__tests__/RagSearchPanel.test.tsx"
+        },
+        {
+          "path": "web/app/hooks/useContextManager.test.tsx"
+        },
+        {
+          "path": "web/app/hooks/useContextManager.ts"
+        },
+        {
+          "path": "web/app/offline/page.tsx"
+        },
+        {
+          "path": "web/app/optimizer/page.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/components/ExportPanel.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/page.tsx"
+        },
+        {
+          "path": "web/lib/api/promptc.ts"
+        },
+        {
+          "path": "web/promptc-api.test.mts"
+        }
+      ]
+    },
+    {
+      "number": 807,
+      "title": "fix(skills): restore plain-output sanitizer silently reverted by #780",
+      "head": "1ee8fad3d895fc2012393783891a0579ed77046f",
+      "files": [
+        {
+          "path": "api/routes/generators.py"
+        },
+        {
+          "path": "app/llm_engine/client.py"
+        },
+        {
+          "path": "tests/test_skills_generator.py"
+        }
+      ]
+    },
+    {
+      "number": 806,
+      "title": "[codex] Fix #763 example code determinism and generator timeouts",
+      "head": "f6cd04bc63147a67ad873a094043e0d5f0937980",
+      "files": [
+        {
+          "path": "api/routes/generators.py"
+        },
+        {
+          "path": "app/llm_engine/client.py"
+        },
+        {
+          "path": "app/llm_engine/example_code.py"
+        },
+        {
+          "path": "app/llm_engine/hybrid.py"
+        },
+        {
+          "path": "app/llm_engine/prompts/agent_generator.md"
+        },
+        {
+          "path": "app/llm_engine/prompts/multi_agent_planner.md"
+        },
+        {
+          "path": "app/llm_engine/prompts/skills_generator.md"
+        },
+        {
+          "path": "app/llm_engine/rag.py"
+        },
+        {
+          "path": "tests/test_agent_generator.py"
+        },
+        {
+          "path": "tests/test_context_generation.py"
+        },
+        {
+          "path": "tests/test_hybrid.py"
+        },
+        {
+          "path": "tests/test_multi_agent.py"
+        },
+        {
+          "path": "tests/test_rag.py"
+        },
+        {
+          "path": "tests/test_skills_generator.py"
+        },
+        {
+          "path": "web/app/agent-generator/generate/route.ts"
+        },
+        {
+          "path": "web/app/agent-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/page.tsx"
+        },
+        {
+          "path": "web/app/proxy-routes.test.ts"
+        },
+        {
+          "path": "web/app/skills-generator/generate/route.ts"
+        },
+        {
+          "path": "web/app/skills-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/page.tsx"
+        },
+        {
+          "path": "web/lib/api/types.ts"
+        }
+      ]
+    },
+    {
+      "number": 811,
+      "title": "fix(generators): unwrap example-code section to remove stray fence (#763)",
+      "head": "0045e854095cafcbf43e18b8d9e16284af51191c",
+      "files": [
+        {
+          "path": "app/llm_engine/prompts/agent_generator.md"
+        },
+        {
+          "path": "app/llm_engine/prompts/skills_generator.md"
+        },
+        {
+          "path": "tests/test_agent_generator.py"
+        },
+        {
+          "path": "tests/test_skills_generator.py"
+        }
+      ]
+    },
+    {
+      "number": 1135,
+      "title": "docs: make PyPI prcompiler the primary CLI install path",
+      "head": "b3ab59364d2475a46e8be225ab771b2b3e834f33",
+      "files": [
+        {
+          "path": "README.md"
+        }
+      ]
+    },
+    {
+      "number": 1100,
+      "title": "docs: add a table of contents to the README",
+      "head": "d620b236602189dac3b4e4f22f06dc112b63b719",
+      "files": [
+        {
+          "path": "README.md"
+        }
+      ]
+    },
+    {
+      "number": 1099,
+      "title": "docs: fix 'All rights reserved' vs Apache-2.0 contradiction",
+      "head": "ab826b6d35ffda1a915e31c0ab6ccee9ef19b657",
+      "files": [
+        {
+          "path": "README.md"
+        }
+      ]
+    },
+    {
+      "number": 1161,
+      "title": "fix: require explicit RAG scope before generators use docs",
+      "head": "5146e1eb7196edaeaaaf2fa62fae480738403d42",
+      "files": [
+        {
+          "path": "api/routes/generators.py"
+        },
+        {
+          "path": "app/llm_engine/hybrid.py"
+        },
+        {
+          "path": "tests/test_agent_generator.py"
+        },
+        {
+          "path": "tests/test_context_generation.py"
+        },
+        {
+          "path": "tests/test_generator_rag_opt_in_api.py"
+        },
+        {
+          "path": "tests/test_hybrid.py"
+        },
+        {
+          "path": "tests/test_multi_agent.py"
+        },
+        {
+          "path": "tests/test_skills_generator.py"
+        },
+        {
+          "path": "web/app/__tests__/page-benchmark-cta.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-conservative-toggle.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-download-buttons.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-example-autocompile.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-heuristics-toggle.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-intent-tab.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-optimizer-handoff.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-rag-context-scope.test.tsx"
+        },
+        {
+          "path": "web/app/__tests__/page-result-value-strip.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/agent-generator/page.tsx"
+        },
+        {
+          "path": "web/app/components/ContextManager.tsx"
+        },
+        {
+          "path": "web/app/components/__tests__/ContextManager.test.tsx"
+        },
+        {
+          "path": "web/app/hooks/__tests__/useCompiler.test.tsx"
+        },
+        {
+          "path": "web/app/hooks/useCompiler.ts"
+        },
+        {
+          "path": "web/app/hooks/useContextManager.test.tsx"
+        },
+        {
+          "path": "web/app/hooks/useContextManager.ts"
+        },
+        {
+          "path": "web/app/page.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/page.test.tsx"
+        },
+        {
+          "path": "web/app/skills-generator/page.tsx"
+        },
+        {
+          "path": "web/lib/api/types.ts"
+        }
+      ]
+    },
+    {
+      "number": 1237,
+      "title": "Fix history source filtering and harden regression coverage",
+      "head": "082180773140a092fcd4402f794deb88da283df2",
+      "files": [
+        {
+          "path": "app/history/manager.py",
+          "patch": "@@ -91,6 +91,19 @@ def get_recent(self, limit: int = 20) -> List[HistoryEntry]:\n         \"\"\"Compatibility alias for consumers that call the older query name.\"\"\"\n         return self.list_recent(limit=limit)\n \n+    def list_recent_by_source(self, source: str, limit: int = 20) -> List[HistoryEntry]:\n+        \"\"\"Return the most recent entries for a specific source.\"\"\"\n+        conn = self._connect()\n+        try:\n+            cur = conn.execute(\n+                \"SELECT * FROM history WHERE source = ? ORDER BY timestamp DESC LIMIT ?\",\n+                (source, limit),\n+            )\n+            rows = cur.fetchall()\n+            return [self._row_to_entry(row) for row in rows]\n+        finally:\n+            conn.close()\n+\n     def search(self, query: str, limit: int = 20) -> List[HistoryEntry]:\n         \"\"\"Search prompt text, source, and serialized metadata.\"\"\"\n         escaped_query = query.replace(\"\\\\\", \"\\\\\\\\\").replace(\"%\", \"\\\\%\").replace(\"_\", \"\\\\_\")"
+        },
+        {
+          "path": "cli/commands/analytics.py",
+          "patch": "@@ -485,9 +485,10 @@ def history_list(\n     console = Console()\n     history_mgr = get_history_manager()\n \n-    entries = history_mgr.get_recent(limit=limit)\n     if source:\n-        entries = [entry for entry in entries if entry.source == source]\n+        entries = history_mgr.list_recent_by_source(source, limit=limit)\n+    else:\n+        entries = history_mgr.get_recent(limit=limit)\n \n     if not entries:\n         console.print(\"[yellow]No history entries found[/yellow]\")"
+        },
+        {
+          "path": "tests/test_history_cli.py",
+          "patch": "@@ -1,3 +1,6 @@\n+import json\n+from datetime import datetime, timedelta\n+\n from typer.testing import CliRunner\n \n from app.history import HistoryEntry, HistoryManager\n@@ -45,3 +48,48 @@ def test_history_cli_json_serializes_real_entries(tmp_path, monkeypatch):\n \n     assert result.exit_code == 0, result.exception\n     assert '\"id\": \"json-entry\"' in result.stdout\n+\n+\n+def test_history_cli_source_filter_applies_before_limit(tmp_path, monkeypatch):\n+    manager = HistoryManager(str(tmp_path / \"history.db\"))\n+    base = datetime(2026, 1, 1, 12, 0, 0)\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-oldest\",\n+            prompt_text=\"Planner hint oldest\",\n+            source=\"evolution\",\n+            timestamp=base,\n+        )\n+    )\n+    for i in range(12):\n+        manager.save(\n+            HistoryEntry(\n+                id=f\"user-{i}\",\n+                prompt_text=f\"user prompt {i}\",\n+                source=\"user\",\n+                timestamp=base + timedelta(minutes=i + 1),\n+            )\n+        )\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-middle\",\n+            prompt_text=\"Planner hint middle\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=20),\n+        )\n+    )\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-newest\",\n+            prompt_text=\"Planner hint newest\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=21),\n+        )\n+    )\n+    monkeypatch.setattr(\"cli.commands.analytics.get_history_manager\", lambda: manager)\n+\n+    result = runner.invoke(app, [\"history\", \"list\", \"--source\", \"evolution\", \"--json\", \"--limit\", \"2\"])\n+\n+    assert result.exit_code == 0, result.exception\n+    payload = json.loads(result.stdout)\n+    assert [entry[\"id\"] for entry in payload] == [\"evolution-newest\", \"evolution-middle\"]"
+        },
+        {
+          "path": "tests/test_history_manager.py",
+          "patch": "@@ -1,7 +1,9 @@\n-import pytest\n import sqlite3\n+from datetime import datetime, timedelta\n from pathlib import Path\n \n+import pytest\n+\n from app.history.manager import HistoryManager\n from app.history.models import HistoryEntry\n \n@@ -86,6 +88,47 @@ def test_list_recent(manager):\n     assert len(all_recent) == 5\n \n \n+def test_list_recent_by_source_filters_before_limit(manager):\n+    base = datetime(2026, 1, 1, 12, 0, 0)\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-oldest\",\n+            prompt_text=\"Planner hint oldest\",\n+            source=\"evolution\",\n+            timestamp=base,\n+        )\n+    )\n+    for i in range(12):\n+        manager.save(\n+            HistoryEntry(\n+                id=f\"user-{i}\",\n+                prompt_text=f\"User prompt {i}\",\n+                source=\"user\",\n+                timestamp=base + timedelta(minutes=i + 1),\n+            )\n+        )\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-middle\",\n+            prompt_text=\"Planner hint middle\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=20),\n+        )\n+    )\n+    manager.save(\n+        HistoryEntry(\n+            id=\"evolution-newest\",\n+            prompt_text=\"Planner hint newest\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=21),\n+        )\n+    )\n+\n+    entries = manager.list_recent_by_source(\"evolution\", limit=2)\n+\n+    assert [entry.id for entry in entries] == [\"evolution-newest\", \"evolution-middle\"]\n+\n+\n def test_search_and_stats_use_the_real_sqlite_store(manager):\n     manager.save(\n         HistoryEntry("
+        }
+      ]
+    },
+    {
+      "number": 1244,
+      "title": "test: cover history source filtering before limit",
+      "head": "80083d10ff1d26d984e2d5d53a3b42d2df65dba9",
+      "files": [
+        {
+          "path": "app/history/manager.py",
+          "patch": "@@ -78,18 +78,24 @@ def get_by_id(self, item_id: str) -> Optional[HistoryEntry]:\n         finally:\n             conn.close()\n \n-    def list_recent(self, limit: int = 20) -> List[HistoryEntry]:\n+    def list_recent(self, limit: int = 20, source: Optional[str] = None) -> List[HistoryEntry]:\n         conn = self._connect()\n         try:\n-            cur = conn.execute(\"SELECT * FROM history ORDER BY timestamp DESC LIMIT ?\", (limit,))\n+            if source is None:\n+                cur = conn.execute(\"SELECT * FROM history ORDER BY timestamp DESC LIMIT ?\", (limit,))\n+            else:\n+                cur = conn.execute(\n+                    \"SELECT * FROM history WHERE source = ? ORDER BY timestamp DESC LIMIT ?\",\n+                    (source, limit),\n+                )\n             rows = cur.fetchall()\n             return [self._row_to_entry(row) for row in rows]\n         finally:\n             conn.close()\n \n-    def get_recent(self, limit: int = 20) -> List[HistoryEntry]:\n+    def get_recent(self, limit: int = 20, source: Optional[str] = None) -> List[HistoryEntry]:\n         \"\"\"Compatibility alias for consumers that call the older query name.\"\"\"\n-        return self.list_recent(limit=limit)\n+        return self.list_recent(limit=limit, source=source)\n \n     def search(self, query: str, limit: int = 20) -> List[HistoryEntry]:\n         \"\"\"Search prompt text, source, and serialized metadata.\"\"\""
+        },
+        {
+          "path": "cli/commands/analytics.py",
+          "patch": "@@ -485,9 +485,7 @@ def history_list(\n     console = Console()\n     history_mgr = get_history_manager()\n \n-    entries = history_mgr.get_recent(limit=limit)\n-    if source:\n-        entries = [entry for entry in entries if entry.source == source]\n+    entries = history_mgr.get_recent(limit=limit, source=source)\n \n     if not entries:\n         console.print(\"[yellow]No history entries found[/yellow]\")"
+        },
+        {
+          "path": "tests/test_history_cli.py",
+          "patch": "@@ -1,3 +1,5 @@\n+from datetime import datetime, timedelta\n+\n from typer.testing import CliRunner\n \n from app.history import HistoryEntry, HistoryManager\n@@ -45,3 +47,44 @@ def test_history_cli_json_serializes_real_entries(tmp_path, monkeypatch):\n \n     assert result.exit_code == 0, result.exception\n     assert '\"id\": \"json-entry\"' in result.stdout\n+\n+\n+def test_history_cli_source_filter_applies_before_limit(tmp_path, monkeypatch):\n+    manager = HistoryManager(str(tmp_path / \"history.db\"))\n+    base = datetime(2026, 1, 1, 12, 0, 0)\n+    entries = [\n+        HistoryEntry(\n+            id=\"evolution-old\",\n+            prompt_text=\"Older optimizer entry\",\n+            source=\"evolution\",\n+            timestamp=base,\n+        ),\n+        HistoryEntry(\n+            id=\"evolution-new\",\n+            prompt_text=\"Newer optimizer entry\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=1),\n+        ),\n+        HistoryEntry(\n+            id=\"user-newer\",\n+            prompt_text=\"Newer user entry\",\n+            source=\"user\",\n+            timestamp=base + timedelta(minutes=2),\n+        ),\n+        HistoryEntry(\n+            id=\"user-newest\",\n+            prompt_text=\"Newest user entry\",\n+            source=\"user\",\n+            timestamp=base + timedelta(minutes=3),\n+        ),\n+    ]\n+    for entry in entries:\n+        manager.save(entry)\n+    monkeypatch.setattr(\"cli.commands.analytics.get_history_manager\", lambda: manager)\n+\n+    result = runner.invoke(app, [\"history\", \"list\", \"--limit\", \"2\", \"--source\", \"evolution\", \"--json\"])\n+\n+    assert result.exit_code == 0, result.exception\n+    assert '\"id\": \"evolution-new\"' in result.stdout\n+    assert '\"id\": \"evolution-old\"' in result.stdout\n+    assert '\"id\": \"user-newest\"' not in result.stdout"
+        },
+        {
+          "path": "tests/test_history_manager.py",
+          "patch": "@@ -1,6 +1,8 @@\n-import pytest\n-import sqlite3\n+from datetime import datetime, timedelta\n from pathlib import Path\n+import sqlite3\n+\n+import pytest\n \n from app.history.manager import HistoryManager\n from app.history.models import HistoryEntry\n@@ -86,6 +88,42 @@ def test_list_recent(manager):\n     assert len(all_recent) == 5\n \n \n+def test_list_recent_filters_by_source_before_limit(manager):\n+    base = datetime(2026, 1, 1, 12, 0, 0)\n+    entries = [\n+        HistoryEntry(\n+            id=\"evolution-old\",\n+            prompt_text=\"Older optimizer entry\",\n+            source=\"evolution\",\n+            timestamp=base,\n+        ),\n+        HistoryEntry(\n+            id=\"evolution-new\",\n+            prompt_text=\"Newer optimizer entry\",\n+            source=\"evolution\",\n+            timestamp=base + timedelta(minutes=1),\n+        ),\n+        HistoryEntry(\n+            id=\"user-newer\",\n+            prompt_text=\"Newer user entry\",\n+            source=\"user\",\n+            timestamp=base + timedelta(minutes=2),\n+        ),\n+        HistoryEntry(\n+            id=\"user-newest\",\n+            prompt_text=\"Newest user entry\",\n+            source=\"user\",\n+            timestamp=base + timedelta(minutes=3),\n+        ),\n+    ]\n+    for entry in entries:\n+        manager.save(entry)\n+\n+    recent = manager.list_recent(limit=2, source=\"evolution\")\n+\n+    assert [entry.id for entry in recent] == [\"evolution-new\", \"evolution-old\"]\n+\n+\n def test_search_and_stats_use_the_real_sqlite_store(manager):\n     manager.save(\n         HistoryEntry("
+        }
+      ]
+    }
+  ]
+}

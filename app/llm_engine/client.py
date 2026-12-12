@@ -18,7 +18,11 @@ from openai import OpenAI, APIError
 from .schemas import WorkerResponse, QualityReport, LLMFixResponse
 from .skill_output_fidelity import build_output_fidelity_guidance
 from app.heuristics.security import scan_text
-from app.llm.openrouter_models import is_openrouter_url, prepare_openrouter_model
+from app.llm.openrouter_models import (
+    has_openrouter_key,
+    is_openrouter_url,
+    prepare_openrouter_model,
+)
 
 OPENROUTER_DEFAULT_MODEL = "openai/gpt-oss-20b"
 OPENROUTER_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
@@ -296,7 +300,9 @@ class WorkerClient:
         base_url: Optional[str] = None,
         model: Optional[str] = None,
     ):
-        self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY") or "missing_key"
+        self.api_key = (
+            api_key or os.environ.get("OPENROUTER_API_KEY") or ""
+        ).strip() or "missing_key"
         self.base_url = base_url or os.environ.get("OPENROUTER_BASE_URL") or DEFAULT_BASE_URL
         self.model = model or os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
         default_headers = self._build_default_headers()
@@ -401,6 +407,10 @@ class WorkerClient:
         # Conservative by default. If the conservative file is missing, fall back to worker_v1.md
         return self.system_prompt_conservative or self.system_prompt
 
+    @property
+    def is_configured(self) -> bool:
+        return has_openrouter_key(self.api_key)
+
     def _call_api(
         self,
         messages: list,
@@ -419,6 +429,9 @@ class WorkerClient:
         into that dict in place, giving each caller its own request-scoped copy
         instead of mutating shared worker state.
         """
+        # Critic, query expansion, and generator callers share this final check.
+        if not self.is_configured:
+            raise RuntimeError("OpenRouter access is not configured.")
         logger.debug("Connecting to LLM service at %s", self.base_url)
 
         kwargs = {
@@ -500,9 +513,12 @@ class WorkerClient:
         if isinstance(repo_context, dict):
             repo_context_block = self._render_repo_context_block(repo_context) + "\n\n"
 
+        serialized = json.dumps(runtime_payload, ensure_ascii=False, indent=2).replace(
+            "]]>", "]]]]><![CDATA[>"
+        )
         return (
             f"{repo_context_block}<runtime_context>\n"
-            f"<context_json><![CDATA[\n{json.dumps(runtime_payload, ensure_ascii=False, indent=2)}\n]]></context_json>\n"
+            f"<context_json><![CDATA[\n{serialized}\n]]></context_json>\n"
             "</runtime_context>"
         )
 
@@ -620,7 +636,7 @@ class WorkerClient:
         mode: Optional[str] = None,
     ) -> WorkerResponse:
         """Compile user text into structured prompt components."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         resolved_mode = self._resolve_mode(mode)
@@ -692,7 +708,7 @@ class WorkerClient:
 
     def analyze_prompt(self, user_text: str) -> QualityReport:
         """Analyze prompt quality and return score/feedback."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.coach_prompt:
@@ -724,7 +740,7 @@ class WorkerClient:
         Returns ``(optimized_text, usage_dict_or_none)``; usage is request-scoped
         so concurrent callers never see each other's token counts.
         """
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.optimizer_prompt:
@@ -765,7 +781,7 @@ class WorkerClient:
 
     def fix_prompt(self, user_text: str) -> LLMFixResponse:
         """Auto-fix prompt using LLM Editor."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.editor_prompt:
@@ -796,7 +812,7 @@ class WorkerClient:
 
         Returns ``(english_text, usage_dict_or_none)``.
         """
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         sys_prompt = (
@@ -845,7 +861,7 @@ class WorkerClient:
 
     def expand_query_intent(self, user_text: str) -> Dict[str, Any]:
         """Expand user query into semantic search terms."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             return {"queries": [user_text]}
 
         prompt_path = PROMPTS_DIR / "query_expansion.md"
@@ -881,7 +897,7 @@ class WorkerClient:
         include_example_code: bool = False,
     ) -> str:
         """Generate a comprehensive AI Agent system prompt."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if multi_agent:
@@ -981,7 +997,7 @@ class WorkerClient:
         include_example_code: bool = False,
     ) -> str:
         """Generate a comprehensive AI Skill definition."""
-        if self.api_key == "missing_key":
+        if not self.is_configured:
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
         system_prompt = self._skill_prompt(include_example_code)
 

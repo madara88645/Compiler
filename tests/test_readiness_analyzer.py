@@ -1,3 +1,6 @@
+import pytest
+
+from app.compiler import compile_text
 from app.models_v2 import IRv2, PolicyV2
 from app.readiness.analyzer import _is_noise, analyze_readiness
 
@@ -11,7 +14,48 @@ def test_acmecloud_is_clarify_with_unverifiable_signal():
 def test_vague_request_is_clarify_with_questions():
     report = analyze_readiness("make my app faster")
     assert report.verdict == "clarify"
+    assert report.questions
     assert any(s.kind == "vagueness" for s in report.signals)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Speed up search under 200 ms.",
+        "Make the first page load 15% faster.",
+        "Aramayı hızlandır, yanıt süresini 200 ms altına indir.",
+        "Sayfa yüklemeyi %20 hızlandır.",
+        "Build a FastAPI endpoint for breakfast menus.",
+        "Fix HTTP 403 in /search.",
+    ],
+)
+def test_specific_requests_do_not_prompt_for_a_speed_target(prompt):
+    assert not compile_text(prompt).metadata.get("ambiguous_terms")
+    assert analyze_readiness(prompt).verdict == "ready"
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Speed up checkout. Current latency is 700 ms.",
+        "Listeyi hızlandır, şu an 700 ms sürüyor.",
+        "Improve the UI and make search faster, under 200 ms.",
+        "Fix search.",
+        "Aramayı düzelt.",
+    ],
+)
+def test_missing_details_get_an_actionable_question(prompt):
+    report = analyze_readiness(prompt)
+    assert report.verdict == "clarify"
+    assert len(report.questions) == 1
+
+
+def test_turkish_optimization_question_is_not_duplicated():
+    prompt = "Listeyi optimize et."
+    report = analyze_readiness(prompt)
+    assert report.questions == compile_text(prompt).metadata["clarify_questions"]
+    assert len(report.questions) == 1
+    assert report.questions[0].startswith("Hangi")
 
 
 def test_gibberish_is_noise():

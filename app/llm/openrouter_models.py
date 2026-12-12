@@ -1,4 +1,4 @@
-"""Exact model ids from OpenRouter's 2026-10-19 retirement notice.
+"""Shared OpenRouter configuration checks and exact model retirement ids.
 
 This policy applies only to OpenRouter requests, including BYOK. It says
 nothing about the availability of a model on a direct OpenAI endpoint.
@@ -29,6 +29,14 @@ _RETIRING_SHORT_IDS = {model.removeprefix("openai/"): model for model in RETIRIN
 
 def is_openrouter_url(base_url: str) -> bool:
     return urlparse(str(base_url)).hostname == "openrouter.ai"
+
+
+def has_openrouter_key(value: str | None) -> bool:
+    """Treat empty values and placeholders from older setup guides as unconfigured."""
+    key = (value or "").strip()
+    return key not in {"", "missing_key", "sk-or-v1-your-actual-key"} and not key.startswith(
+        "sk-or-v1-xxxxxxxx"
+    )
 
 
 def retiring_model_id(model: str) -> str | None:

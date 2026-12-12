@@ -411,7 +411,7 @@ export async function searchContext(request: RagSearchRequest): Promise<RagSearc
   return normalizeRagSearchResults(response);
 }
 
-export async function fetchRagStats(): Promise<RagStats> {
-  const response = await apiJson<unknown>("/rag/stats");
+export async function fetchRagStats(signal?: AbortSignal): Promise<RagStats> {
+  const response = await apiJson<unknown>("/rag/stats", { signal });
   return normalizeRagStats(response);
 }

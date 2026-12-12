@@ -9,6 +9,7 @@ Integrates the LogicAnalyzer for advanced constraint extraction:
 """
 
 import hashlib
+import re
 from typing import List
 from .base import BaseHandler
 from app.models import IR
@@ -92,6 +93,18 @@ class ConstraintHandler(BaseHandler):
             # Add negation constraints
             neg_constraints = self.detect_negations(analysis)
             c_v2.extend(neg_constraints)
+            # Keep explicit Turkish prohibitions verbatim, including the affected resource.
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+", original_text):
+                if re.search(
+                    r"\b(?:dokunma|değiştirme|silme|ekleme|kaldırma)[.!]?\s*$", sentence, re.I
+                ):
+                    rule = sentence.strip()
+                    if not any(c.text == rule for c in c_v2):
+                        c_v2.append(
+                            ConstraintV2(
+                                id=self._mk_id(rule), text=rule, origin="restriction", priority=85
+                            )
+                        )
 
             # Add dependency constraints
             dep_constraints = self.detect_dependencies(analysis)

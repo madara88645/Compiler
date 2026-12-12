@@ -6,7 +6,7 @@ import { Sparkles } from "lucide-react";
 import { apiJson, describeRequestError } from "@/config";
 import { showError } from "../lib/showError";
 import { copyToClipboard } from "../lib/copyToClipboard";
-import { BENCHMARK_MODELS } from "../benchmark/modelCatalog";
+import { BENCHMARK_MODELS, DEFAULT_WEB_MODEL } from "../benchmark/modelCatalog";
 
 import InfoButton from "../components/InfoButton";
 
@@ -47,7 +47,7 @@ type OptimizeResponse = {
 };
 
 const DEFAULT_OPTIMIZER_PROVIDER = "openrouter";
-const DEFAULT_OPTIMIZER_MODEL = "openai/gpt-oss-20b";
+const DEFAULT_OPTIMIZER_MODEL = DEFAULT_WEB_MODEL;
 const DEFAULT_TOKENIZER_METHOD = "tiktoken:o200k_base:estimated";
 
 function toFiniteNumber(value: unknown, fallback = 0): number {
@@ -382,8 +382,8 @@ export default function OptimizerPage() {
                         </select>
                     </div>
                     <p className="max-w-[14rem] text-[10px] leading-relaxed text-zinc-500">
-                        Cloud prices and tokenizer labels are reviewed from OpenRouter on 2026-09-12. They are estimates;
-                        the server&apos;s configured cloud model performs the call and reports actual usage when available.
+                        {provider === "local" ? "Offline mode uses local rules." : (<>Estimated using OpenRouter rates from {BENCHMARK_MODELS.find(item => item.id === model)?.verifiedAt ?? "the saved catalog"}.
+                            The server reports usage from its configured model when available.</>)}
                     </p>
 
                     <div className="flex min-w-40 flex-col gap-1">

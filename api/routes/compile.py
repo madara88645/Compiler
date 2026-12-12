@@ -466,50 +466,55 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
         enable_context_retrieval=req.enable_context_retrieval,
     )
 
-    # The heuristic v2 pipeline runs the SafetyHandler (injection / secret-exfiltration
-    # scan). The LLM worker path below rebuilds ir2 and does NOT run that scan, so capture
-    # the safety verdict here and re-apply it after the worker overwrites ir2 (see #719).
-    heuristic_security = dict(ir2.metadata.get("security") or {}) if ir2 else {}
-    heuristic_unsafe = heuristic_security.get("is_safe") is False
-    heuristic_risk_domains = list(ir2.policy.risk_domains) if (ir2 and heuristic_unsafe) else []
-
+    # Scan locally first. A flagged request must not reach the worker or critic.
+    heuristic_unsafe = bool(ir2 and (ir2.metadata.get("security") or {}).get("is_safe") is False)
     sys_v2 = user_v2 = plan_v2 = exp_v2 = None
     mode = resolve_mode(req.mode, request)
     used_fallback = False
 
-    if req.v2:
+    if heuristic_unsafe and ir2 is not None:
+        ir2.policy.risk_level = "high"
+        ir2.policy.data_sensitivity = "sensitive"
+        if "security" not in ir2.policy.risk_domains:
+            ir2.policy.risk_domains.append("security")
+    elif req.v2:
         try:
             compiler = _get_compiler()
-            worker_res = compiler.compile(
-                req.text, mode=mode, enable_context_retrieval=req.enable_context_retrieval
-            )
-            ir2, used_fallback = _coerce_fast_ir(req.text, worker_res)
-
-            # Re-apply the heuristic safety verdict — the worker IR does not run the
-            # SafetyHandler, so without this an unsafe prompt would lose its
-            # is_safe=False flag and skip the safety refusal (#719).
-            if heuristic_unsafe and ir2 is not None:
-                sec = ir2.metadata.setdefault(
-                    "security", {"is_safe": True, "findings": [], "redacted_text": req.text}
+            if getattr(getattr(compiler, "worker", None), "is_configured", True) is False:
+                used_fallback = True
+                ir2.diagnostics.append(_warning_for_fast_fallback("OpenRouter is not configured"))
+            else:
+                snippets = ir2.metadata.get("context_snippets") or []
+                worker_res = (
+                    compiler.compile(
+                        req.text,
+                        mode=mode,
+                        enable_context_retrieval=True,
+                        retrieved_snippets=snippets,
+                    )
+                    if req.enable_context_retrieval
+                    else compiler.compile(req.text, mode=mode)
                 )
-                sec["is_safe"] = False
-                if heuristic_security.get("findings"):
-                    sec["findings"] = heuristic_security["findings"]
-                ir2.policy.risk_level = "high"
-                ir2.policy.data_sensitivity = "sensitive"
-                for dom in ("security", *heuristic_risk_domains):
-                    if dom not in ir2.policy.risk_domains:
-                        ir2.policy.risk_domains.append(dom)
-            if used_fallback:
-                logger.warning(
-                    "LLM compile returned unusable IR; falling back to local v2 heuristics",
-                    extra={"mode": mode, "text_length": len(req.text), "request_id": rid},
-                )
+                if getattr(worker_res, "_local_fallback", False) is True:
+                    used_fallback = True
+                    ir2.diagnostics.append(_warning_for_fast_fallback("Model unavailable"))
+                else:
+                    ir2, used_fallback = _coerce_fast_ir(req.text, worker_res)
+                    # Never take a source citation from the model or mutate a cached IR.
+                    ir2 = ir2.model_copy(deep=True)
+                    ir2.metadata.pop("context_snippets", None)
+                    if req.enable_context_retrieval:
+                        ir2.metadata["context_snippets"] = snippets
+                if used_fallback:
+                    logger.warning(
+                        "LLM compile returned unusable IR; falling back to local v2 heuristics",
+                        extra={"mode": mode, "text_length": len(req.text), "request_id": rid},
+                    )
 
-            sys_v2 = _safe_worker_text(worker_res, "system_prompt") or sys_v2
-            user_v2 = _safe_worker_text(worker_res, "user_prompt") or user_v2
-            plan_v2 = _safe_worker_text(worker_res, "plan") or plan_v2
-            exp_v2 = _safe_worker_text(worker_res, "optimized_content") or exp_v2
+                sys_v2 = _safe_worker_text(worker_res, "system_prompt") or sys_v2
+                user_v2 = _safe_worker_text(worker_res, "user_prompt") or user_v2
+                plan_v2 = _safe_worker_text(worker_res, "plan") or plan_v2
+                exp_v2 = _safe_worker_text(worker_res, "optimized_content") or exp_v2
         except Exception as exc:
             used_fallback = True
             logger.warning(
@@ -547,7 +552,7 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
         exp_v2 = emit_expanded_prompt_v2(ir2, diagnostics=req.diagnostics)
 
     critique_result = None
-    if sys_v2:
+    if sys_v2 and req.v2 and not used_fallback and not heuristic_unsafe:
         try:
             critic = CriticAgent()
             context_str = ""
@@ -592,7 +597,7 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
     if security_meta.get("is_safe") is False:
         logger.warning(
             "Unsafe input blocked - returning safety refusal payload",
-            extra={"request_id": rid, "security": security_meta},
+            extra={"request_id": rid},
         )
         return CompileResponse(
             ir=ir.model_dump(),

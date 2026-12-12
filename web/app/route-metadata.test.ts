@@ -8,17 +8,20 @@ import { metadata as offlineMetadata } from "./offline/layout";
 import { metadata as optimizerMetadata } from "./optimizer/layout";
 import { metadata as prSafetyMetadata } from "./pr-safety/layout";
 import { metadata as skillsGeneratorMetadata } from "./skills-generator/layout";
+import { metadata as labMetadata } from "./lab/layout";
+import { metadata as workspaceMetadata } from "./workspace/layout";
+import { metadata as reviewMetadata } from "./review/layout";
 
 type RouteMetadataCase = {
   descriptionFragment: string;
-  metadata: {
-    description?: string | null;
-    title?: string | null;
-  };
+  metadata: typeof rootMetadata;
   title: string;
 };
 
 const ROUTE_CASES: RouteMetadataCase[] = [
+  {title: "Agent Lab — Prompt Compiler", metadata: labMetadata, descriptionFragment: "reusable skills"},
+  {title: "Project memory — Prompt Compiler", metadata: workspaceMetadata, descriptionFragment: "agent instructions"},
+  {title: "Review center — Prompt Compiler", metadata: reviewMetadata, descriptionFragment: "pull requests"},
   {
     title: "Agent Generator — Prompt Compiler",
     metadata: agentGeneratorMetadata,
@@ -62,10 +65,10 @@ describe("route metadata", () => {
     expect(rootMetadata.description).toBe("Catch weak prompts before you spend an agent run");
     expect(rootMetadata.openGraph?.title).toBe("Prompt Compiler");
     expect(rootMetadata.openGraph?.description).toBe("Catch weak prompts before you spend an agent run");
-    expect(rootMetadata.openGraph?.type).toBe("website");
+    expect(rootMetadata.openGraph).toHaveProperty("type", "website");
     expect(rootMetadata.twitter?.title).toBe("Prompt Compiler");
     expect(rootMetadata.twitter?.description).toBe("Catch weak prompts before you spend an agent run");
-    expect(rootMetadata.twitter?.card).toBe("summary_large_image");
+    expect(rootMetadata.twitter).toHaveProperty("card", "summary_large_image");
   });
 
   it.each(ROUTE_CASES)(

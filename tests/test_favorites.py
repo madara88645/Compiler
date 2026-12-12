@@ -15,3 +15,14 @@ def test_favorites_manager_get_by_id():
     manager = FavoritesManager()
     result = manager.get_by_id("test_id_123")
     assert result is None
+
+
+def test_existing_favorites_are_available_to_diff_and_quick_actions():
+    from types import SimpleNamespace
+
+    manager = FavoritesManager()
+    entry = SimpleNamespace(id="saved-1", prompt_text="Task")
+    manager.entries.append(entry)
+    assert manager.get_by_id("saved-1") is entry
+    manager.get_all().clear()
+    assert manager.entries == [entry]

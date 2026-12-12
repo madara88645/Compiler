@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from api.auth import APIKey, verify_api_key
 from app.integrations.jules_client import JulesClient
+from app.llm.openrouter_models import has_openrouter_key
 from app.llm_engine.client import WorkerClient
 
 router = APIRouter(prefix="/jules", tags=["jules"])
@@ -96,7 +97,7 @@ def generate_jules_reply(
     if instruction_text:
         fallback = f"{instruction_text}\n\n{fallback}".strip()
 
-    if not os.getenv("OPENROUTER_API_KEY"):
+    if not has_openrouter_key(os.getenv("OPENROUTER_API_KEY")):
         return fallback[:2000]
 
     worker = WorkerClient()

@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import ProjectContextPicker, { withProjectContext } from "../components/ProjectContextPicker";
 import type { ProjectBrief } from "@/lib/projects";
 import ReactMarkdown from "react-markdown";
-import { Zap } from "lucide-react";
+import { FlaskConical, Zap } from "lucide-react";
+import { blank } from "@/lib/lab/experiment";
+import { handOff } from "@/lib/lab/records";
+import { toast } from "sonner";
 import { apiJson, buildGeneratorApiHeaders } from "@/config";
 import type { GitHubRepoContextPayload, SkillGeneratorResponse } from "@/lib/api/types";
 import { assertUsableGeneratorArtifact } from "@/lib/generatorErrorArtifact";
@@ -426,6 +429,15 @@ export default function SkillsGenerator() {
                       </div>
                     ) : null}
                     <ReactMarkdown>{result.content}</ReactMarkdown>
+                    <button type="button" className="my-4 inline-flex items-center gap-2 rounded-lg bg-emerald-300 px-4 py-2 text-sm font-semibold text-zinc-950"
+                      onClick={()=>{
+                        try{
+                          const input={...blank(), project:projectContext?.id??"",prompt:projectContext?.goal??"",
+                            context:[projectContext?.name,projectContext?.stack,projectContext?.rules].filter(Boolean).join("\n"),
+                            skills:[{name:"Generated skill",text:result.content}]};
+                          window.location.assign(handOff({to:"lab",input}));
+                        } catch {toast.error("Unable to open the experiment. Check tab storage.")}
+                      }}><FlaskConical size={16}/>Test in Agent Lab</button>
                     <SkillExportPanel skillDefinition={result.content} />
                   </div>
 

@@ -290,6 +290,8 @@ def test_benchmark_run_succeeds_when_judge_response_is_malformed(client):
     assert data["raw_output"] == "raw output"
     assert data["compiled_output"] == "compiled output"
     assert data["winner"] in ("compiled", "raw")
+    assert data["tied"] and data["version"] == 1
+    assert data["judge_method"] == "heuristic"
 
 
 def test_benchmark_models_are_loaded_from_shared_manifest():

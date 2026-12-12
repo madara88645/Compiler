@@ -63,9 +63,7 @@ def get_db():
         db.close()
 
 
-# In-memory rate limiter: {api_key: [timestamp1, timestamp2, ...]}
-# Simple sliding window or fixed window?
-# Let's do a simple fixed window or just a list of timestamps with cleanup.
+# In-memory request history for each rate-limit bucket.
 RATE_LIMIT_STORE: Dict[str, list] = {}
 RATE_LIMIT_LOCK = Lock()
 RATE_LIMIT_WINDOW = 60  # seconds
@@ -73,9 +71,7 @@ RATE_LIMIT_MAX_REQUESTS = 10
 HEAVY_RATE_LIMIT_MAX_REQUESTS = 2
 PUBLIC_HEAVY_RATE_LIMIT = 20
 PUBLIC_DEFAULT_RATE_LIMIT = 60
-# Benchmark gets its own generous per-IP bucket (no human reaches it; it only
-# stops a single IP from draining the global daily pool), decoupled from the
-# shared "heavy" bucket so heavy /compile use never blocks benchmarking.
+# Keep live batches and benchmarks independent of the compilation bucket.
 PUBLIC_BENCHMARK_RATE_LIMIT = 30
 
 _rate_limit_cleanup_counter = 0
@@ -91,6 +87,8 @@ def _get_route_group(path: str) -> str:
         "/agent-generator",
         "/skills-generator",
         "/repo-context",
+        "/review/github",
+        "/review/activity",
     ]
     for r in heavy_routes:
         if path.startswith(r):
@@ -114,13 +112,8 @@ def _public_rate_limit_for(group: str) -> int:
     return PUBLIC_DEFAULT_RATE_LIMIT
 
 
-# --- Benchmark Denial-of-Wallet backstop -----------------------------------
-# /benchmark/run is public (no API key) but triggers server-side LLM calls.
-# Per-IP rate limiting can be bypassed by rotating IPs, so we add a global
-# daily cap on the total number of benchmark runs across all callers. This is a
-# catastrophic backstop, not a normal-traffic limiter: set high enough that a
-# legitimate visitor essentially never hits it, while still bounding worst-case
-# spend from large-scale abuse. Tunable via BENCHMARK_DAILY_RUN_LIMIT.
+# Authenticated benchmarks and opt-in lab requests share this per-process
+# counter. Process restarts clear it. Set billing limits at the provider too.
 DEFAULT_BENCHMARK_DAILY_RUN_LIMIT = 10000
 _BENCHMARK_DAILY_LOCK = Lock()
 _BENCHMARK_DAILY_STATE = {
@@ -147,21 +140,23 @@ def reset_benchmark_daily_state() -> None:
         _BENCHMARK_DAILY_STATE["count"] = 0
 
 
-def enforce_benchmark_daily_cap() -> None:
-    """Raise HTTP 429 once the global daily benchmark-run budget is exhausted."""
+def enforce_benchmark_daily_cap(units: int = 1) -> None:
+    """Reserve the entire request before it can incur any provider charges."""
+    if units < 1:
+        raise ValueError("A request must reserve at least one unit.")
     today = datetime.now(timezone.utc).date().isoformat()
     with _BENCHMARK_DAILY_LOCK:
         if _BENCHMARK_DAILY_STATE["date"] != today:
             _BENCHMARK_DAILY_STATE["date"] = today
             _BENCHMARK_DAILY_STATE["count"] = 0
 
-        if _BENCHMARK_DAILY_STATE["count"] >= _benchmark_daily_limit():
+        if _BENCHMARK_DAILY_STATE["count"] + units > _benchmark_daily_limit():
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Daily benchmark limit reached. Please try again tomorrow.",
             )
 
-        _BENCHMARK_DAILY_STATE["count"] += 1
+        _BENCHMARK_DAILY_STATE["count"] += units
 
 
 def _is_plausible_ip(value: str) -> bool:

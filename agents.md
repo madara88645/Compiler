@@ -12,7 +12,7 @@ Run these steps once at the start of any Cloud agent session before touching cod
 
 ```bash
 # 1. Install backend (source of truth: pyproject.toml)
-pip install -e .[dev,docs]
+python -m pip install -e ".[dev,docs]"
 
 # 2. Install frontend
 cd web && npm ci && cd ..
@@ -27,13 +27,16 @@ You do **not** need to commit `.env`. It is gitignored and only needed for local
 
 ## 2. Environment Variables
 
-`.env.example` is the canonical list. Copy it and fill in secrets before starting the app.
+`.env.example` is the canonical list. Leave keys blank for offline compilation and recorded experiments.
 
 | Variable | Required for | Default / Notes |
 |---|---|---|
 | `OPENROUTER_API_KEY` | LLM compile, optimize, benchmark | No default — must be set for cloud LLM paths |
 | `OPENROUTER_BASE_URL` | LLM provider URL | `https://openrouter.ai/api/v1` |
 | `OPENROUTER_MODEL` | Default cloud model slug | `openai/gpt-oss-20b` |
+| `PROMPTC_LAB_ENABLED` | Optional live trials, assistant and web benchmarks | `false` by default. Requires a server-side provider key |
+| `BENCHMARK_DAILY_RUN_LIMIT` | Shared, per-process UTC limit | `10000` by default. One request unit per trial, assistant response or authenticated benchmark. Three per web comparison |
+| `INTERNAL_API_URL` | Next.js server proxy | Preferred over `NEXT_PUBLIC_API_URL`. Only needed when the API runs elsewhere |
 | `LLM_GENERATOR_TIMEOUT` | Agent/swarm/skill generation deadline | `90` seconds; valid range `1..120`. Separate from the compiler's `LLM_TIMEOUT`; generator proxies allow 150 seconds |
 | `PROMPT_COMPILER_MODE` | Compiler aggressiveness | `conservative` (default) or `default` |
 | `PROMPTC_INSTRUCTION_REVIEW_MAX_FILES` | Instruction review bound | Optional; default/cap `12` |
@@ -345,13 +348,18 @@ cd web && npm run build
 | Agent Generator | http://localhost:3000/agent-generator |
 | Skill Generator | http://localhost:3000/skills-generator |
 | Benchmark | http://localhost:3000/benchmark |
+| Agent Lab | http://localhost:3000/lab?task=compiler |
+| Project memory | http://localhost:3000/workspace |
+| Review center | http://localhost:3000/review |
 | Token Optimizer | http://localhost:3000/optimizer |
 
 Agentic Coding briefs are browser-local under `promptc_projects_v1`; they do not require backend persistence. New generator routes reuse the existing pages; the legacy URLs remain supported. Project URL selection requires explicit attachment before affecting generation. Verify context preservation and detachment with `cd web && npx vitest run app/components/ProjectContextPicker.test.tsx app/agentic-coding/generatorProjectContext.test.tsx`.
 
 Instruction review accepts pasted/uploaded text at `POST /instruction-review/analyze`; file names are relative labels, never paths to read on the server. The deterministic review does not use an LLM or write repository files. An optional complete repository file list enables reference checks. Keep code fences and separately scoped rules intact; only conservative duplicate removals can appear in suggested output. Frontend downloads default to the original unless the user explicitly selects the suggestion. Validate with `pytest tests/test_instruction_review.py tests/test_instruction_review_api.py -q` and `cd web && npx vitest run app/agentic-coding/instructions/page.test.tsx`.
 
-`/offline` redirects to `/` (main Compiler). Use the **Heuristics only (no LLM)** toggle on the main page instead of a separate offline surface.
+`/offline` redirects to `/`. Use the heuristics toggle on the main page.
+
+From the repository root, `make dev` starts both services, `make check-server` probes the running API without a model, and `make check` runs the static checks. For Agent Lab changes use `python -m pytest -q tests/test_agent_lab.py tests/test_collect_agent_trials.py tests/test_review_queue.py` and `cd web && npm test -- lib/lab app/lab`. Keep example replies separate from recorded agents and live text models. Do not infer skill activation from a file path. See [the Turkish walkthrough](docs/agent-lab-tr.md) for the trial kit workflow.
 
 ---
 

@@ -1,29 +1,28 @@
-# Use official lightweight Python image
-FROM python:3.10-slim
-
-# Set working directory
-WORKDIR /app
-
-# Install system dependencies (needed for some python packages)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
+# Build on the same Python release used by the primary CI job.
+FROM python:3.12-slim AS build
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 
-# Copy requirements first to leverage Docker cache
 COPY requirements.txt .
-COPY pyproject.toml .
+# An optional build-only CA bundle supports package mirrors behind TLS proxies.
+RUN --mount=type=secret,id=build_ca,target=/etc/ssl/certs/ca-certificates.crt \
+    python -m pip install --no-cache-dir -r requirements.txt
 
-# Install python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir .
+# Build the actual package, including prompts, schemas and the shared model list.
+COPY pyproject.toml LICENSE NOTICE README.md ./
+COPY api/ ./api/
+COPY app/ ./app/
+COPY cli/ ./cli/
+COPY web/app/benchmark/models.json ./web/app/benchmark/models.json
+RUN --mount=type=secret,id=build_ca,target=/etc/ssl/certs/ca-certificates.crt \
+    python -m pip install --no-cache-dir --no-deps . && python -m pip check
 
-# Copy the rest of the application code
-COPY . .
-
-# Expose the port (Railway typically sets PORT env var, defaulting to 8000 here)
-ENV PORT=8000
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" PORT=8000 PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8000
-
-# Command to run the application
-# We use the shell form to allow variable expansion for $PORT
-CMD uvicorn api.main:app --host 0.0.0.0 --port $PORT
+CMD ["sh", "-c", "exec python -m uvicorn api.main:app --host 0.0.0.0 --port \"$PORT\""]

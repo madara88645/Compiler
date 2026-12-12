@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { downloadFile } from "./downloadFile";
 
 describe("downloadFile", () => {
-  const createObjectURL = vi.fn(() => "blob:mock-url");
+  const createObjectURL = vi.fn<(object: Blob | MediaSource) => string>(() => "blob:mock-url");
   const revokeObjectURL = vi.fn();
   const originalCreateElement = document.createElement.bind(document);
-  let clickSpy: ReturnType<typeof vi.fn>;
+  let clickSpy: ReturnType<typeof vi.fn<() => void>>;
   let lastAnchor: HTMLAnchorElement | null;
 
   beforeEach(() => {
@@ -16,7 +16,7 @@ describe("downloadFile", () => {
     URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL;
     URL.revokeObjectURL = revokeObjectURL as unknown as typeof URL.revokeObjectURL;
 
-    clickSpy = vi.fn();
+    clickSpy = vi.fn<() => void>();
     lastAnchor = null;
     vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
       const element = originalCreateElement(tagName);

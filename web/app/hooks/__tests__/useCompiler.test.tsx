@@ -54,7 +54,7 @@ describe("useCompiler", () => {
   });
 
   it("enters loading state while a compile request is in flight", async () => {
-    let resolveCompile: ((value: CompileResponse) => void) | null = null;
+    let resolveCompile!: (value: CompileResponse) => void;
     compilePromptMock.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -75,7 +75,7 @@ describe("useCompiler", () => {
     expect(result.current.status).toBe("AI Thinking...");
     expect(result.current.result).toBeNull();
 
-    resolveCompile?.(buildSuccessResponse());
+    resolveCompile(buildSuccessResponse());
     await act(async () => {
       await compilePromise;
     });
@@ -254,7 +254,7 @@ describe("useCompiler", () => {
 
   it("ignores abort errors from superseded requests and keeps the latest result", async () => {
     const abortError = new DOMException("The operation was aborted.", "AbortError");
-    let rejectFirst: ((error: unknown) => void) | null = null;
+    let rejectFirst!: (error: unknown) => void;
 
     compilePromptMock
       .mockImplementationOnce(
@@ -280,7 +280,7 @@ describe("useCompiler", () => {
       await result.current.runCompile("Second prompt text.", "default", true);
     });
 
-    rejectFirst?.(abortError);
+    rejectFirst(abortError);
     await act(async () => {
       await firstCompile;
     });

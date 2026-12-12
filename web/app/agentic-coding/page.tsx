@@ -196,6 +196,10 @@ function ProjectCard({
 
         <div className="mt-auto pt-5">
           <div className="flex flex-wrap gap-2 border-t border-white/8 pt-4">
+            <Link href={projectLink("/workspace", project.id)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/20 bg-emerald-300/5 px-3 py-2 text-xs font-medium text-emerald-200">
+              Project memory <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
             <Link
               href={projectLink("/agentic-coding/agents", project.id)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-cyan-300/30 hover:bg-cyan-300/10 hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"

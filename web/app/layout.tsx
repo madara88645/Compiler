@@ -29,12 +29,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased" suppressHydrationWarning>
         <ToastProvider />
-        <div className="flex h-screen bg-[#050505] text-zinc-300 overflow-hidden">
+        <div className="pc-shell">
           {/* Sidebar Navigation */}
           <Sidebar />
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-auto relative">
+          <div className="pc-content">
             {children}
           </div>
         </div>

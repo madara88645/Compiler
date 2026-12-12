@@ -1,35 +1,34 @@
-import sys
-import os
+"""Create an internal API key for a named owner. Run from the repository root."""
 
-# Add project root to path
-sys.path.append(os.getcwd())
-
-from api.auth import SessionLocal, APIKey  # noqa: E402
-import uuid  # noqa: E402
-import time  # noqa: E402
+import argparse
+import secrets
 
 
-def create_key(owner: str):
-    db = SessionLocal()
-    try:
-        # Check existing
-        existing = db.query(APIKey).filter(APIKey.owner == owner).first()
-        if existing:
-            print(f"User '{owner}' already has a key: {existing.key}")
-            return existing.key
+def create_key(owner: str) -> str | None:
+    from api.auth import APIKey, SessionLocal
 
-        new_key = "sk-" + uuid.uuid4().hex
-        db_obj = APIKey(key=new_key, owner=owner, is_active=True, created_at=time.time())
-        db.add(db_obj)
+    with SessionLocal() as db:
+        if db.query(APIKey).filter(APIKey.owner == owner).first():
+            return None
+        key = "sk-" + secrets.token_hex(24)
+        db.add(APIKey(key=key, owner=owner, is_active=True))
         db.commit()
-        print(f"Created new key for '{owner}': {new_key}")
-        return new_key
-    except Exception as e:
-        print(f"Error: {e}")
-    finally:
-        db.close()
+        return key
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("owner", help="Internal owner name")
+    owner = parser.parse_args().owner.strip()
+    if not owner:
+        parser.error("Supply a non-empty owner name.")
+    key = create_key(owner)
+    if key is None:
+        print("A key already exists for this owner. No changes made.")
+        return
+    print("New key. Store it securely. It will not be shown again.")
+    print(key)
 
 
 if __name__ == "__main__":
-    owner_name = sys.argv[1] if len(sys.argv) > 1 else "tester"
-    create_key(owner_name)
+    main()

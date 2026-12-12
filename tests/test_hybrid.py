@@ -139,8 +139,7 @@ def test_compile_success(mock_detect_risk_flags, compiler):
     compiler.worker.process.assert_called_once_with(
         text, context="Mock context", mode="conservative"
     )
-    # Verify cached
-    assert compiler.cache[(text, "conservative")] is mock_res
+    assert (text, "conservative") not in compiler.cache
 
 
 @patch("app.llm_engine.hybrid.detect_risk_flags")
@@ -318,3 +317,16 @@ def test_generate_skill_failure(compiler):
     res = compiler.generate_skill(text)
 
     assert "Failed to generate skill: Skill Gen Error" in res
+
+
+def test_rag_bypasses_plain_cached_results_in_both_directions(compiler):
+    plain, contextual, refreshed = (_worker_response() for _ in range(3))
+    compiler.worker.process.side_effect = [plain, contextual, refreshed]
+    compiler.context_strategist.process.side_effect = ["snapshot one", "snapshot two"]
+    text = "Compare tests"
+    assert compiler.compile(text) is plain
+    assert compiler.compile(text, enable_context_retrieval=True) is contextual
+    assert compiler.compile(text) is plain
+    assert compiler.compile(text, enable_context_retrieval=True) is refreshed
+    assert compiler.worker.process.call_count == 3
+    assert compiler.context_strategist.process.call_count == 2

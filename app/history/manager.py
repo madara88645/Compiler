@@ -78,18 +78,27 @@ class HistoryManager:
         finally:
             conn.close()
 
-    def list_recent(self, limit: int = 20) -> List[HistoryEntry]:
+    def list_recent(self, limit: int = 20, *, source: str | None = None) -> List[HistoryEntry]:
         conn = self._connect()
         try:
-            cur = conn.execute("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", (limit,))
+            # Filter first. A busy source must not crowd older matching runs out of a page.
+            if source is None:
+                cur = conn.execute(
+                    "SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", (limit,)
+                )
+            else:
+                cur = conn.execute(
+                    "SELECT * FROM history WHERE source = ? ORDER BY timestamp DESC LIMIT ?",
+                    (source, limit),
+                )
             rows = cur.fetchall()
             return [self._row_to_entry(row) for row in rows]
         finally:
             conn.close()
 
-    def get_recent(self, limit: int = 20) -> List[HistoryEntry]:
+    def get_recent(self, limit: int = 20, *, source: str | None = None) -> List[HistoryEntry]:
         """Compatibility alias for consumers that call the older query name."""
-        return self.list_recent(limit=limit)
+        return self.list_recent(limit=limit, source=source)
 
     def search(self, query: str, limit: int = 20) -> List[HistoryEntry]:
         """Search prompt text, source, and serialized metadata."""

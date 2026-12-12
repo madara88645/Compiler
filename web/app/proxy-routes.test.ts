@@ -9,6 +9,12 @@ import { POST as agentPacksClaudeDownloadRoute } from "./agent-packs/claude/down
 import { POST as agentGenerateRoute } from "./agent-generator/generate/route";
 import { POST as agentExportRoute } from "./agent-generator/export/route";
 import { POST as benchmarkRunRoute } from "./benchmark/run/route";
+import { GET as labStatus } from "./benchmark/lab/status/route";
+import { POST as labGenerate } from "./benchmark/lab/generate/route";
+import { POST as labCompare } from "./benchmark/lab/compare/route";
+import { POST as reviewQueue } from "./review/queue/route";
+import { POST as reviewGithub } from "./review/github/route";
+import { POST as reviewActivity } from "./review/activity/route";
 import { GET as optimizeGetRoute, POST as optimizeRoute } from "./optimize/route";
 import { POST as ragSearchRoute } from "./rag/search/route";
 import { GET as ragStatsRoute } from "./rag/stats/route";
@@ -315,11 +321,18 @@ describe("Next backend proxy route wiring", () => {
     await expect(response.json()).resolves.toEqual({ ok: true });
   });
 
-  it("does not retry a benchmark run after a transient backend connection failure", async () => {
+  it.each([
+    ["/benchmark/run?version=2", benchmarkRunRoute],
+    ["/benchmark/lab/generate", labGenerate],
+    ["/benchmark/lab/compare", labCompare],
+    ["/review/github", reviewGithub],
+    ["/review/queue", reviewQueue],
+    ["/review/activity", reviewActivity],
+  ] as const)("does not retry %s after a transient backend connection failure", async (path, handler) => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
 
-    const response = await benchmarkRunRoute(
-      new Request("http://localhost:3000/benchmark/run", {
+    const response = await handler(
+      new Request("http://localhost:3000" + path, {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -330,8 +343,17 @@ describe("Next backend proxy route wiring", () => {
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8080/benchmark/run");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8080" + path);
     expect(response.status).toBe(502);
+  });
+
+  it("reads lab availability on the internal API without adding a backend secret", async () => {
+    process.env.INTERNAL_API_URL = "http://backend:8080";
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({enabled:false}));
+    const response = await labStatus(new Request("http://localhost:3000/benchmark/lab/status"));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://backend:8080/benchmark/lab/status");
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("x-api-key")).toBe(false);
+    await expect(response.json()).resolves.toEqual({enabled:false});
   });
 
   it.each<RouteCase>([

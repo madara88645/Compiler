@@ -169,7 +169,11 @@ class QuickEditor:
                     if hasattr(entry, "notes"):
                         entry.notes = prompt_dict.get("notes", entry.notes)
                     break
-            self.favorites_manager._save()
+            # The built-in favorites manager stores entries in memory. External
+            # persistent stores may also expose the older save hook.
+            save = getattr(self.favorites_manager, "_save", None)
+            if callable(save):
+                save()
 
         console.print("\n[green]✅ Changes saved successfully![/green]\n")
         return True

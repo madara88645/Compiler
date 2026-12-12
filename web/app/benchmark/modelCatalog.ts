@@ -19,6 +19,7 @@ export type BenchmarkModelDefinition = {
 };
 
 export const BENCHMARK_MODELS = benchmarkModelsData as BenchmarkModelDefinition[];
+export const DEFAULT_WEB_MODEL = "openai/gpt-oss-20b";
 
 export const BENCHMARK_MODEL_GROUPS = [
   { label: "Cheap", options: BENCHMARK_MODELS.filter((model) => model.group === "Cheap") },

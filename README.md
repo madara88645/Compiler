@@ -7,13 +7,18 @@
   <img src="docs/images/cover.jpg" alt="Prompt Compiler Cover" width="100%">
 </p>
 
-**Prompt Compiler** turns vague requests into structured prompts, execution plans, and policy-checked workflows — so you can go from idea to safe, usable AI output in seconds.
+**Prompt Compiler** turns requests into structured prompts, plans and acceptance criteria. Test how the prompt, project context and skills affect each agent, then compare a pull request with the agreed task.
 
-It also ships a **PR Safety / Merge Readiness Layer**: paste an AI-agent PR and get a clear verdict — **merge, hold, split, or rebase** — before you merge it.
+**Start locally** with [the Compiler experiment](http://localhost:3000/lab?task=compiler) after [starting both servers](#running-the-app). [Türkçe başlangıç rehberi](docs/agent-lab-tr.md)
 
-<p align="center">
-  <img src="docs/images/demo.gif" alt="Animated tour: a vague request is compiled into an expanded prompt, execution plan, and readiness check, ending with a PR Safety verdict" width="100%">
-</p>
+![Agent Lab showing an illustrative comparison with two fictional agents](docs/images/agent-lab.jpg)
+
+<details>
+<summary>Earlier interface tour with PR Safety</summary>
+
+![Compilation, readiness and PR Safety in an earlier release](docs/images/demo.gif)
+
+</details>
 
 Try it now at [prcompiler.com](https://prcompiler.com) — or open [PR Safety](https://prcompiler.com/pr-safety) ([guide](docs/pr-safety.md)) · [VS Code extension](integrations/vscode-extension) · [GitHub artifacts](docs/pattern-library.md)
 
@@ -32,7 +37,13 @@ Try it now at [prcompiler.com](https://prcompiler.com) — or open [PR Safety](h
 - **Policy Layer** — risk level, allowed tools, execution mode, data sensitivity
 - **Readiness Check** — a self-describing traffic light that tells you whether the compiled prompt is ready to run, honoring the compiled safety policy
 
-The core pipeline is **offline and deterministic** — compilation needs no API key and no network — and is locked in place by a 1,700+ test suite with QA regression gates. Cloud features (optional) run server-side through OpenRouter only.
+The core pipeline supports **offline, deterministic compilation** without model credentials. Optional cloud generation uses OpenRouter on the server.
+
+**Measure what helps.** Open `/lab` for an illustrative example or `/lab?task=compiler` for a real, unscored task. Use one to three agents, one to three trials per setup and the same checks across setups. Test revisions, excerpts, individual skills and combinations. Download isolated trial kits, manually record agent replies or import them. Native skill trials distinguish file availability from observed use. Import a single completed Codex exec JSONL or Claude Code JSON response in the browser. Use **Blind review** to rate shuffled replies without showing agent names or prices. Live models run text requests with no tools or repo access.
+
+**Pick up a project again.** In `/workspace`, record decisions, pin a task version, preview instructions for Codex, Claude Code, Cursor and GitHub Copilot, or review earlier experiments. Snapshots stay in browser storage. Back up important sessions before clearing site data. Treat backups and trial kits as private.
+
+**Compare changes.** In `/review`, inspect imported PRs or explicitly fetch public GitHub metadata and changed files. Check shared paths, matching edits, scope and missing evidence. The queue compares the loaded set only. [Try the historical PR sets](docs/evaluations/review-center.md). It never runs PR code, comments on GitHub or merges a branch.
 
 **Check a pull request.** Paste an AI-agent PR's title, description, and changed files into **PR Safety** and get a deterministic merge-readiness report:
 
@@ -59,7 +70,7 @@ The engine analyzes your intent and produces the core output layers:
 Switch between the output tabs in the UI to inspect each layer, and copy any result with one click.
 
 <p align="center">
-  <img src="docs/images/comp1.PNG" alt="Prompt Compiler - Main View" width="100%">
+  <img src="docs/images/compiler.jpg" alt="Prompt, context and skill editor" width="100%">
 </p>
 
 ---
@@ -112,10 +123,6 @@ The **Conservative** toggle controls how aggressively the compiler interprets yo
 | **OFF** | Expands more aggressively, fills gaps, and leans into richer prompt optimization. |
 
 The toggle is available in both the **web app** and the **browser extension**, and its state is persisted locally.
-
-<p align="center">
-  <img src="docs/images/comp3offlineheuristics.PNG" alt="Offline Compiler - Heuristics Mode" width="80%">
-</p>
 
 ---
 
@@ -256,17 +263,11 @@ those requests to `openrouter`.
 
 ---
 
-### Benchmark Playground
+### Benchmark
 
-A/B test raw prompts against compiled versions:
+Use `/benchmark` for a single raw-versus-compiled text comparison. The page distinguishes the sample, an AI judge and a heuristic fallback. Inspect clarity, safety and conciseness alongside the actual responses. Ties, negative changes and unavailable relative percentages are explicit. Use Agent Lab for task-specific checks, cost per full pass and repeated comparisons.
 
-- **Raw vs. Compiled** side-by-side comparison
-- **Auto-Judge** scoring for relevance, quality, and clarity
-- **Visual Metrics** including improvement percentages
-
-<p align="center">
-  <img src="docs/images/comp4benchmark.PNG" alt="Benchmark Playground Interface" width="80%">
-</p>
+Authenticated API clients can request `POST /benchmark/run?version=2` for signed improvement and a tie outcome. Version 1 preserves the legacy binary winner and nonnegative improvement. The web page uses the separate opt-in `/benchmark/lab/compare` route.
 
 ---
 
@@ -362,7 +363,7 @@ git clone https://github.com/madara88645/Compiler.git
 cd Compiler
 
 # Backend: pyproject.toml is the source of truth
-python -m pip install -e .[dev,docs]
+python -m pip install -e ".[dev,docs]"
 
 # Frontend
 cd web
@@ -370,26 +371,30 @@ npm ci
 cd ..
 ```
 
+Only the browser extension icon scripts require the optional `icons` extra. Install it with `python -m pip install -e ".[icons]"` when regenerating the existing PNGs.
+
 ### Environment Setup
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 Core variables:
 
 ```env
-OPENROUTER_API_KEY=sk-or-v1-your-actual-key
+OPENROUTER_API_KEY=
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_MODEL=openai/gpt-oss-20b
 OPENROUTER_HTTP_REFERER=
 OPENROUTER_TITLE=Prompt Compiler
+PROMPTC_LAB_ENABLED=false
+BENCHMARK_DAILY_RUN_LIMIT=10000
 
 # Prompt compiler mode: conservative (default) or default
 PROMPT_COMPILER_MODE=conservative
 
 # Optional internal auth hardening (public app routes do not ask visitors for Prompt Compiler API keys)
-ADMIN_API_KEY=replace-me
+ADMIN_API_KEY=
 PROMPTC_REQUIRE_API_KEY_FOR_ALL=false
 
 # Optional RAG storage controls
@@ -404,11 +409,15 @@ Notes:
 - Prompt Compiler's cloud path is OpenRouter-only. Groq and legacy OpenAI fallback guidance should be treated as obsolete.
 - If you set `PROMPTC_RAG_ALLOWED_ROOTS`, only files inside those roots can be ingested by path.
 
+**Live calls and limits.** The example, recorded trials, local advisor and project packs work without a provider key. Enabling `PROMPTC_LAB_ENABLED=true` together with a server-side OpenRouter key enables paid lab trials, the assistant and web benchmarks. Keep this disabled on public or untrusted deployments unless access and billing controls are in place. Other cloud compiler features use the provider key independently of this switch.
+
+Set a positive `BENCHMARK_DAILY_RUN_LIMIT` for one server process. Each assistant request or model trial reserves one unit, a web comparison reserves three, and one legacy authenticated benchmark reserves one. The in-memory counter resets at UTC midnight or process restart. Invalid or nonpositive values restore the default. Requests also share a limit of 30 per minute per IP. Batches run sequentially and pause on error. Failed or stopped calls can incur charges. Set a separate spending limit with your provider.
+
 ---
 
 ## Running the App
 
-**Windows (one-click):** double-click `start_app.bat`
+With the source dependencies installed, run `make dev` from the project root, or use the two terminals below. On Windows, use `start_app.bat`.
 
 **Manual:**
 
@@ -421,19 +430,19 @@ cd web
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). In a separate terminal, `make check-server` checks the API and a deterministic compile. `make check` runs Ruff, TypeScript and ESLint. `make test` runs backend tests excluding live providers, web tests and contract tests.
 
 ---
 
 ## How To Use
 
 1. Type your idea, prompt, task, or workflow request into the input box.
-2. Click **Generate**.
+2. Add the project **Context** and **Skill** if needed, then click **Compile Prompt**.
 3. Check the **readiness banner** on the result — it tells you whether the compiled prompt is ready to run and why.
 4. Review the output tabs: `Intent`, `System`, `User`, `Plan`, `Expanded`, `JSON`, `Quality`.
 5. Use **Conservative** mode when you want grounded output.
 6. If the task is sensitive, inspect the policy layer before using the result downstream.
-7. Use Agent, Skill, Optimizer, Benchmark, and RAG surfaces as needed.
+7. Send the task to Agent Lab, set checks and compare it with a baseline. Save useful results in Project memory.
 
 To check a pull request instead, open **PR Safety** in the sidebar, paste the PR's title, description, and changed files, then **Analyze PR** and read the verdict — copy the Markdown report into the PR if it's useful.
 
@@ -460,7 +469,10 @@ web/
     agent-packs/                Claude Agent Packs generator + install checklist
     agent-generator/            Agent Generator page
     skills-generator/           Skill Generator page
-    benchmark/                  Benchmark Playground
+    lab/                        Agent experiments and measured comparisons
+    workspace/                  Project memory, task versions and agent files
+    review/                     Read-only PR queue and evidence
+    benchmark/                  Single raw versus compiled comparison
     optimizer/                  Token Optimizer
     components/                 Shared UI components
 cli/            CLI entrypoints

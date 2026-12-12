@@ -1,5 +1,5 @@
 from typing import List, Literal, Optional, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 from pydantic.config import ConfigDict
 from app.models_v2 import IRv2, DiagnosticItem
 
@@ -10,6 +10,8 @@ class WorkerResponse(BaseModel):
     Includes IR structure AND direct prompt outputs.
     """
 
+    # Set only by the local compiler. Provider-supplied fields cannot set this flag.
+    _local_fallback: bool = PrivateAttr(default=False)
     ir: IRv2 = Field(..., description="Structured IR of the prompt")
     diagnostics: List[DiagnosticItem] = Field(default_factory=list)
     thought_process: str = Field(default="", description="Chain-of-thought reasoning")

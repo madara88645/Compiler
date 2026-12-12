@@ -16,6 +16,7 @@ function makeResult(overrides: Partial<CompileResponse> = {}): CompileResponse {
     processing_ms: 1,
     request_id: "req_test",
     heuristic_version: "v1",
+    readiness_markdown: "",
     ...overrides,
   };
 }
