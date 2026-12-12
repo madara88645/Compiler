@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from api.auth import rate_limit_by_ip
 from api.live import check_input, reserve_model_calls
-from app.routers.benchmark import SUPPORTED_BENCHMARK_MODELS
+from app.llm.connections import supported_model
 
 from api.shared import _get_compiler, logger
 from pydantic import BaseModel
@@ -27,9 +27,9 @@ router = APIRouter(tags=["agent-packs"])
 async def _build_manifest(req: AgentPackRequest) -> AgentPackManifest:
     brief = "\n".join((req.project_type, req.stack, req.detected_stack or "", req.goal))
     if req.engine == "model":
-        if req.model not in SUPPORTED_BENCHMARK_MODELS:
+        if not supported_model(req.model):
             raise HTTPException(422, "Select an available model.")
-        reserve_model_calls(brief)
+        reserve_model_calls(brief, models=(req.model,))
     elif req.model is not None:
         raise HTTPException(422, "A model requires the model engine.")
     elif req.engine == "local":

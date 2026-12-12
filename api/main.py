@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import os
+import secrets
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import get_build_info
 from app.github_repo_context import close_github_http_client
@@ -81,6 +83,16 @@ async def add_security_headers(request, call_next):
 
 @app.middleware("http")
 async def log_requests(request, call_next):
+    secret = getattr(request.app.state, "studio_secret", None)
+    if secret:
+        supplied = request.headers.get("x-promptc-studio", "")
+        if (
+            not request.client
+            or request.client.host != "127.0.0.1"
+            or not supplied.isascii()
+            or not secrets.compare_digest(secret, supplied)
+        ):
+            return JSONResponse({"detail": "Use the local studio."}, status_code=403)
     started_at = time.perf_counter()
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
@@ -118,6 +130,7 @@ async def log_requests(request, call_next):
     return response
 
 
+from api.routes.connections import router as connections_router  # noqa: E402
 from api.routes.compile import router as compile_router  # noqa: E402
 from api.routes.agent_packs import router as agent_packs_router  # noqa: E402
 from api.routes.export import router as export_router  # noqa: E402
@@ -132,6 +145,7 @@ from app.routers.benchmark import router as benchmark_router  # noqa: E402
 from app.routers.jules import router as jules_router  # noqa: E402
 
 app.include_router(meta_router)
+app.include_router(connections_router)
 app.include_router(compile_router)
 app.include_router(agent_packs_router)
 app.include_router(generators_router)

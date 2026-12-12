@@ -13,7 +13,7 @@ from cli.main import app as main_app
 _runner = CliRunner()
 
 # The complete set of top-level commands registered on the core Typer app.
-# The split must preserve this set byte-for-byte.
+# Update this set only when an end-user command is deliberately added or removed.
 EXPECTED_TOP_LEVEL_COMMANDS = {
     "batch",
     "compare",
@@ -24,6 +24,7 @@ EXPECTED_TOP_LEVEL_COMMANDS = {
     "json-path",
     "pack",
     "pr-safety",
+    "studio",
     "validate",
     "version",
 }
@@ -38,6 +39,13 @@ def test_top_level_command_surface_invariant():
         ci.name or ci.callback.__name__.replace("_", "-") for ci in core_app.registered_commands
     }
     assert names == EXPECTED_TOP_LEVEL_COMMANDS
+
+
+def test_studio_requires_a_local_build(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = _runner.invoke(main_app, ["studio"])
+    assert result.exit_code == 1
+    assert "npm --prefix web run build" in result.output
 
 
 def test_fix_command_runs():

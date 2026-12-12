@@ -12,7 +12,7 @@ from api.auth import rate_limit_by_ip, verify_api_key_if_required
 from api.live import reserve_model_calls, check_input
 from app.authoring.plan import Kind, compact, make_plan
 from app.authoring.render import model_brief, render, report
-from app.routers.benchmark import SUPPORTED_BENCHMARK_MODELS
+from app.llm.connections import supported_model
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from api.shared import _get_compiler, logger
@@ -159,7 +159,7 @@ class AuthorRequest(WorkflowRequest):
     @model_validator(mode="after")
     def validate_authoring(self):
         if self.engine == "model":
-            if self.model not in SUPPORTED_BENCHMARK_MODELS:
+            if not supported_model(self.model):
                 raise ValueError("Select an available model.")
         elif self.model is not None:
             raise ValueError("A model requires the model engine.")
@@ -315,7 +315,7 @@ def _generate(req: AuthorRequest, kind: Kind) -> dict:
             check_input(all_text)
             content = render(plan, team=team, example=req.include_example_code, references=refs)
         else:
-            reserve_model_calls(all_text)
+            reserve_model_calls(all_text, models=(req.model,))
             worker = _get_compiler().worker
             usage: dict = {}
             try:

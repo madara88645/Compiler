@@ -1,4 +1,4 @@
-"""Small, explicitly enabled OpenRouter calls. The browser owns the experiment."""
+"""Small, explicitly enabled model calls. The browser owns the experiment."""
 
 from __future__ import annotations
 
@@ -14,8 +14,9 @@ from api.auth import rate_limit_by_ip, verify_api_key_if_required
 from api.shared import _get_compiler
 from api.live import models_enabled, reserve_model_calls
 from app.llm.openrouter_models import has_openrouter_key
+from app.llm.connections import connections, supported_model
+from app.llm.inference import ModelError
 from app.routers.benchmark import (
-    SUPPORTED_BENCHMARK_MODELS,
     BenchmarkRequest,
     BenchmarkResponse,
     evaluate_benchmark,
@@ -53,7 +54,7 @@ class Generation(BaseModel):
     @field_validator("model")
     @classmethod
     def supported(cls, value: str) -> str:
-        if value not in SUPPORTED_BENCHMARK_MODELS:
+        if not supported_model(value):
             raise ValueError("Choose a supported model")
         return value
 
@@ -62,6 +63,8 @@ class Generation(BaseModel):
 def status():
     return {
         "enabled": models_enabled(),
+        "models": [r.public() for r in connections.routes().values()],
+        "personal": connections.plan is not None,
         "compiler": has_openrouter_key(os.getenv("OPENROUTER_API_KEY")),
     }
 
@@ -80,14 +83,20 @@ _LIVE_DEPENDENCIES = [Depends(verify_api_key_if_required), Depends(rate_limit_by
 @router.post("/compare", dependencies=_LIVE_DEPENDENCIES)
 async def compare(req: BenchmarkRequest) -> BenchmarkResponse:
     """The web comparison is covered by the same opt-in and cap as individual trials."""
-    reserve_model_calls(req.text + "\n" + req.reference, units=4 if req.reverse_order_check else 3)
+    reserve_model_calls(
+        req.text + "\n" + req.reference,
+        units=4 if req.reverse_order_check else 3,
+        models=(req.model, req.judge_model or req.model),
+    )
+    if req.judge_model is None:
+        req = req.model_copy(update={"judge_model": req.model})
     return await evaluate_benchmark(req)
 
 
 @router.post("/generate", dependencies=_LIVE_DEPENDENCIES)
 def generate(req: Generation):
     """One bounded, non-retried request per permitted call. Never store prompt or output."""
-    reserve_model_calls(req.prompt)
+    reserve_model_calls(req.prompt, models=(req.model,))
     start = time.perf_counter()
     usage = {}
     try:
@@ -105,6 +114,8 @@ def generate(req: Generation):
         )
         if not output.strip() or len(output) > 24_000:
             raise ValueError("Incomplete model output")
+    except ModelError as exc:
+        raise HTTPException(502, str(exc)) from None
     except Exception:
         raise HTTPException(
             502, "No complete response. Check model availability and limits."

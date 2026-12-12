@@ -10,6 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from api.auth import rate_limit_by_ip, verify_api_key_if_required
 from api.live import reserve_model_calls
+from app.llm.connections import provider_id, supported_model
+from app.llm.inference import ModelError
 from pydantic import BaseModel, Field, field_validator
 
 from api.shared import (
@@ -66,6 +68,7 @@ _FAST_WORKER_MAX_ATTEMPTS = 2
 
 
 class ValidateRequest(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=120)
     offline_only: bool = Field(
         default=False, description="Use server rules without a model request"
     )
@@ -75,6 +78,7 @@ class ValidateRequest(BaseModel):
 
 
 class CompileRequest(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=120)
     text: str = Field(default="", max_length=_MAX_PROMPT_CHARS)
     diagnostics: bool = False
     trace: bool = False
@@ -134,7 +138,7 @@ class OptimizeRequest(BaseModel):
     max_chars: Optional[int] = Field(default=None, ge=1, le=_MAX_PROMPT_CHARS)
     max_tokens: Optional[int] = Field(default=None, ge=1, le=8_000)
     token_ratio: float = Field(default=4.0, gt=0, le=20.0)
-    provider: Literal["openrouter", "local"] = DEFAULT_PROVIDER
+    provider: Literal["openrouter", "local", "connected"] = DEFAULT_PROVIDER
     model: Optional[str] = Field(default=None, max_length=120)
     include_english: bool = False
     # Setting this separately from the planning target opts in to a metered call
@@ -462,15 +466,29 @@ def _build_offline_quality_report(req: ValidateRequest) -> QualityReport:
     )
 
 
+def _selected_model_error(exc: Exception) -> HTTPException:
+    # Avoid logging the provider payload on parse errors or presenting a rules
+    # result as the work of an explicitly selected model.
+    cause = exc.__cause__ or exc
+    detail = (
+        str(cause)
+        if isinstance(cause, ModelError)
+        else "The selected model returned no usable result. Check AI connections or try Rules."
+    )
+    return HTTPException(502, detail)
+
+
 def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
     t0 = time.time()
     rid = uuid.uuid4().hex[:12]
 
+    if req.model is not None and (not req.v2 or not supported_model(req.model)):
+        raise HTTPException(422, "Select an available model with the AI engine.")
     ir = optimize_ir(compile_text(req.text))
     trace_lines = generate_trace(ir) if req.trace else None
     ir2 = compile_text_v2(
         req.text,
-        offline_only=not req.v2,
+        offline_only=not req.v2 or req.model is not None,
         enable_context_retrieval=req.enable_context_retrieval,
     )
 
@@ -486,23 +504,35 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
         if "security" not in ir2.policy.risk_domains:
             ir2.policy.risk_domains.append("security")
     elif req.v2:
+        snippets = ir2.metadata.get("context_snippets") or []
+        if req.model:
+            reserve_model_calls(
+                req.text + "\n" + "\n".join(s["snippet"] for s in snippets), models=(req.model,)
+            )
         try:
             compiler = _get_compiler()
-            if getattr(getattr(compiler, "worker", None), "is_configured", True) is False:
+            if (
+                not req.model
+                and getattr(getattr(compiler, "worker", None), "is_configured", True) is False
+            ):
                 used_fallback = True
                 ir2.diagnostics.append(_warning_for_fast_fallback("OpenRouter is not configured"))
             else:
-                snippets = ir2.metadata.get("context_snippets") or []
-                worker_res = (
-                    compiler.compile(
+                if req.model:
+                    # An explicit choice authorizes one request on this route. No
+                    # query expansion, cached reply, separate critic or retry.
+                    worker = compiler.worker.for_model(req.model)
+                    reference = {"context_snippets": snippets} if snippets else None
+                    worker_res = worker.process(req.text, mode=mode, context=reference)
+                elif req.enable_context_retrieval:
+                    worker_res = compiler.compile(
                         req.text,
                         mode=mode,
                         enable_context_retrieval=True,
                         retrieved_snippets=snippets,
                     )
-                    if req.enable_context_retrieval
-                    else compiler.compile(req.text, mode=mode)
-                )
+                else:
+                    worker_res = compiler.compile(req.text, mode=mode)
                 if getattr(worker_res, "_local_fallback", False) is True:
                     used_fallback = True
                     ir2.diagnostics.append(_warning_for_fast_fallback("Model unavailable"))
@@ -514,6 +544,8 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
                     if req.enable_context_retrieval:
                         ir2.metadata["context_snippets"] = snippets
                 if used_fallback:
+                    if req.model:
+                        raise ValueError("No usable model result")
                     logger.warning(
                         "LLM compile returned unusable IR; falling back to local v2 heuristics",
                         extra={"mode": mode, "text_length": len(req.text), "request_id": rid},
@@ -524,6 +556,8 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
                 plan_v2 = _safe_worker_text(worker_res, "plan") or plan_v2
                 exp_v2 = _safe_worker_text(worker_res, "optimized_content") or exp_v2
         except Exception as exc:
+            if req.model:
+                raise _selected_model_error(exc) from None
             used_fallback = True
             logger.warning(
                 "LLM compile failed; falling back to local v2 heuristics",
@@ -560,7 +594,7 @@ def _compile_response(req: CompileRequest, request: Request) -> CompileResponse:
         exp_v2 = emit_expanded_prompt_v2(ir2, diagnostics=req.diagnostics)
 
     critique_result = None
-    if sys_v2 and req.v2 and not used_fallback and not heuristic_unsafe:
+    if sys_v2 and req.v2 and not req.model and not used_fallback and not heuristic_unsafe:
         try:
             critic = CriticAgent()
             context_str = ""
@@ -684,6 +718,8 @@ async def compile_fast(
     _: None = Depends(rate_limit_by_ip),
 ):
     start = time.time()
+    if req.model:
+        return await anyio.to_thread.run_sync(_compile_response, req, request)
     rid = "fast_" + uuid.uuid4().hex[:12]
     response.headers["X-Request-Id"] = rid
     compiler = _get_compiler()
@@ -724,14 +760,21 @@ def validate_endpoint(
     req: ValidateRequest,
     _: None = Depends(rate_limit_by_ip),
 ):
+    if req.model:
+        if req.offline_only or not supported_model(req.model):
+            raise HTTPException(422, "Select an available model with the AI engine.")
+        reserve_model_calls(req.text, models=(req.model,))
     try:
         if req.offline_only:
             report = _build_offline_quality_report(req)
         else:
             try:
                 compiler = _get_compiler()
-                report = compiler.worker.analyze_prompt(req.text)
-            except Exception:
+                worker = compiler.worker.for_model(req.model) if req.model else compiler.worker
+                report = worker.analyze_prompt(req.text)
+            except Exception as exc:
+                if req.model:
+                    raise _selected_model_error(exc) from None
                 logger.warning(
                     "validate endpoint falling back to offline analysis",
                     exc_info=True,
@@ -776,6 +819,8 @@ def validate_endpoint(
             report.suggestions = []
 
         return report
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("validate endpoint failed")
         raise HTTPException(status_code=500, detail="An internal error occurred.") from exc
@@ -791,13 +836,16 @@ async def optimize_endpoint(
     if not req.text.strip():
         raise HTTPException(422, "Enter a prompt to optimize.")
     call_options = {}
+    if req.provider == "connected" and not req.optimizer_model:
+        raise HTTPException(422, "Select an optimizer model.")
     if req.optimizer_model is not None:
-        from app.routers.benchmark import SUPPORTED_BENCHMARK_MODELS
-
-        if req.provider != "openrouter" or req.optimizer_model not in SUPPORTED_BENCHMARK_MODELS:
+        expected = "connected" if "::" in req.optimizer_model else "openrouter"
+        if req.provider != expected or not supported_model(req.optimizer_model):
             raise HTTPException(422, "Choose an available model for optimization.")
         reserve_model_calls(
-            req.text, units=2 if req.include_english and detect_language(req.text) != "en" else 1
+            req.text,
+            units=2 if req.include_english and detect_language(req.text) != "en" else 1,
+            models=(req.optimizer_model,),
         )
         call_options["model_override"] = req.optimizer_model
     compiler = _get_compiler() if req.provider != "local" else None
@@ -835,10 +883,9 @@ async def optimize_endpoint(
                     max_tokens=req.max_tokens,
                 )
             )
-            # WorkerClient is the repo's OpenRouter-only cloud path.  Keep this
-            # separate from ``provider`` so a local estimate cannot imply a free
-            # cloud request (or vice versa).
-            optimizer_provider = "openrouter"
+            optimizer_provider = provider_id(optimizer_model)
+            if provider == "connected":
+                provider = provider_id(model)
         result = raw_result if optimizer_provider == "local" else strip_wrapper_labels(raw_result)
         result, fidelity_warnings = apply_fidelity_guard(req.text, result)
         source_cost = estimate_prompt_cost(

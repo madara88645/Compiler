@@ -1,4 +1,5 @@
 import os
+from copy import copy
 import json
 import logging
 import re
@@ -18,6 +19,8 @@ from openai import OpenAI, APIError
 from .schemas import WorkerResponse, QualityReport, LLMFixResponse
 from .skill_output_fidelity import build_output_fidelity_guidance
 from app.heuristics.security import scan_text
+from app.llm.connections import connections
+from app.llm.inference import generate_text
 from app.llm.openrouter_models import (
     has_openrouter_key,
     is_openrouter_url,
@@ -392,7 +395,7 @@ class WorkerClient:
             executor.shutdown(wait=not timed_out, cancel_futures=timed_out)
 
     def _is_openrouter_request(self) -> bool:
-        return "openrouter.ai" in (self.base_url or "").lower()
+        return is_openrouter_url(self.base_url or "")
 
     def _supports_swarm_reasoning_control(self, model: Optional[str] = None) -> bool:
         """Return whether the configured model has a verified swarm effort control."""
@@ -407,9 +410,21 @@ class WorkerClient:
         # Conservative by default. If the conservative file is missing, fall back to worker_v1.md
         return self.system_prompt_conservative or self.system_prompt
 
+    def _configured_for(self, model: str | None) -> bool:
+        if "::" in (model or self.model):
+            return (model or self.model) in connections.routes()
+        return has_openrouter_key(self.api_key)
+
     @property
     def is_configured(self) -> bool:
-        return has_openrouter_key(self.api_key)
+        return self._configured_for(self.model)
+
+    def for_model(self, identifier: str) -> "WorkerClient":
+        """Bind a single request without changing the process-wide compiler."""
+        connections.resolve(identifier)
+        worker = copy(self)
+        worker.model = identifier
+        return worker
 
     def _call_api(
         self,
@@ -429,8 +444,18 @@ class WorkerClient:
         into that dict in place, giving each caller its own request-scoped copy
         instead of mutating shared worker state.
         """
-        # Critic, query expansion, and generator callers share this final check.
-        if not self.is_configured:
+        # Resolve again at send time in case a local connection was removed.
+        identifier = model_override or self.model
+        if "::" in identifier:
+            return generate_text(
+                connections.resolve(identifier),
+                messages,
+                max_tokens=max_tokens,
+                json_mode=json_mode,
+                timeout=request_timeout_seconds or HARD_TIMEOUT_SECONDS,
+                usage=usage_sink,
+            )
+        if not self._configured_for(identifier):
             raise RuntimeError("OpenRouter access is not configured.")
         logger.debug("Connecting to LLM service at %s", self.base_url)
 
@@ -493,8 +518,8 @@ class WorkerClient:
                 raise ValueError("Empty response from LLM Service")
             return content
         except Exception as e:
-            logger.debug("LLM API call failed: %s", e)
-            raise e
+            logger.debug("LLM API call failed: %s", type(e).__name__)
+            raise
 
     def _tagged_block(self, tag: str, content: str) -> str:
         safe_content = content.replace("]]>", "]]]]><![CDATA[>")
@@ -745,7 +770,7 @@ class WorkerClient:
         Returns ``(optimized_text, usage_dict_or_none)``; usage is request-scoped
         so concurrent callers never see each other's token counts.
         """
-        if not self.is_configured:
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if not self.optimizer_prompt:
@@ -824,7 +849,7 @@ class WorkerClient:
 
         Returns ``(english_text, usage_dict_or_none)``.
         """
-        if not self.is_configured:
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         sys_prompt = (
@@ -913,7 +938,7 @@ class WorkerClient:
     ) -> str:
         """Send one bounded brief. The legacy function/schema prompts are separate."""
         system = self._load_prompt(PROMPTS_DIR / "authoring.md")
-        if not system or not self.is_configured:
+        if not system or not self._configured_for(model):
             raise RuntimeError("Instruction authoring is not configured.")
         request = self._tagged_block("generator_request", brief)
         if references:
@@ -939,7 +964,7 @@ class WorkerClient:
         model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Agent system prompt."""
-        if not self.is_configured:
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
 
         if multi_agent:
@@ -1041,7 +1066,7 @@ class WorkerClient:
         model_override: Optional[str] = None,
     ) -> str:
         """Generate a comprehensive AI Skill definition."""
-        if not self.is_configured:
+        if not self._configured_for(model_override):
             raise RuntimeError("API Key is missing. Please set OPENROUTER_API_KEY.")
         system_prompt = self._skill_prompt(include_example_code)
 

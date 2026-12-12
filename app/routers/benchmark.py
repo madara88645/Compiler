@@ -16,8 +16,6 @@ from __future__ import annotations
 import json
 import secrets
 import time
-from functools import lru_cache
-from pathlib import Path
 from typing import Literal, Optional
 
 import anyio
@@ -28,6 +26,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from api.shared import _get_compiler, logger
 from app.compiler import compile_text_v2
+from app.llm.connections import (
+    ROUTER_IDS,
+    supported_model,
+    openrouter_catalog,
+)
 from app.emitters import emit_expanded_prompt_v2
 
 from app.benchmark_scoring import heuristic_judge as _heuristic_judge
@@ -35,30 +38,8 @@ from app.benchmark_scoring import heuristic_judge as _heuristic_judge
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])
 
 MAX_BENCHMARK_TEXT_LENGTH = 4000
-_BENCHMARK_MODEL_MANIFEST_PATH = (
-    Path(__file__).resolve().parents[2] / "web" / "app" / "benchmark" / "models.json"
-)
-
-
-@lru_cache(maxsize=1)
-def _load_benchmark_model_manifest() -> tuple[dict[str, str], ...]:
-    raw = json.loads(_BENCHMARK_MODEL_MANIFEST_PATH.read_text(encoding="utf-8"))
-    if not isinstance(raw, list) or not raw:
-        raise ValueError("Benchmark model manifest must contain at least one model")
-
-    manifest: list[dict[str, str]] = []
-    for item in raw:
-        if not isinstance(item, dict):
-            raise ValueError("Benchmark model manifest entries must be objects")
-        model_id = item.get("id")
-        if not isinstance(model_id, str) or not model_id.strip():
-            raise ValueError("Benchmark model manifest entries must include a non-empty id")
-        manifest.append(item)
-
-    return tuple(manifest)
-
-
-SUPPORTED_BENCHMARK_MODELS = tuple(item["id"] for item in _load_benchmark_model_manifest())
+_load_benchmark_model_manifest = openrouter_catalog
+SUPPORTED_BENCHMARK_MODELS = ROUTER_IDS
 DEFAULT_BENCHMARK_MODEL = SUPPORTED_BENCHMARK_MODELS[0]
 
 
@@ -88,7 +69,7 @@ class BenchmarkRequest(BaseModel):
     @field_validator("judge_model")
     @classmethod
     def validate_judge(cls, value: str | None) -> str | None:
-        if value is not None and value not in SUPPORTED_BENCHMARK_MODELS:
+        if value is not None and not supported_model(value):
             raise ValueError("Unsupported judge model")
         return value
 
@@ -103,7 +84,7 @@ class BenchmarkRequest(BaseModel):
     @field_validator("model")
     @classmethod
     def validate_model(cls, value: str) -> str:
-        if value not in SUPPORTED_BENCHMARK_MODELS:
+        if not supported_model(value):
             raise ValueError("Unsupported benchmark model")
         return value
 
@@ -440,7 +421,8 @@ async def evaluate_benchmark(req: BenchmarkRequest) -> BenchmarkResponse:
     # --- Step D: Judge — LLM first, heuristic fallback --------------------
     order_check = "off"
     order_deltas = []
-    args = (req.text, raw_output, compiled_output, req.judge_model, req.reference)
+    judge = req.judge_model or (req.model if "::" in req.model else None)
+    args = (req.text, raw_output, compiled_output, judge, req.reference)
     if req.reverse_order_check:
         usage["reverse"] = {}
         first_swapped = bool(secrets.randbits(1))
