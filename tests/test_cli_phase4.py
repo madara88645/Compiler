@@ -227,7 +227,8 @@ def test_from_git_mode_uses_monkeypatched_helpers(monkeypatch):
     assert payload["repo_signals"]["source"] == "local_checkout"
 
 
-def test_from_git_mode_stale_branch_yields_rebase(monkeypatch):
+def test_from_git_mode_stale_branch_yields_rebase(monkeypatch, tmp_path):
+    monkeypatch.setattr(pr_safety_mod, "repository_root", lambda: tmp_path)
     monkeypatch.setattr(pr_safety_mod, "resolve_base_ref", lambda base: "main")
     monkeypatch.setattr(pr_safety_mod, "git_changed_files", lambda base: ["app/foo.py"])
     monkeypatch.setattr(pr_safety_mod, "git_commits_behind", lambda base: 15)

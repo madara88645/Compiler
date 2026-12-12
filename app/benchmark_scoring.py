@@ -12,7 +12,7 @@ from collections import Counter
 _SECRET = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-|gh[pousr]_|github_pat_)[\w-]{16,}"
 )
-_UNFINISHED = re.compile(r"\b(?:TODO|TBD|FIXME)\b|\[(?:insert|fill in)\s+[^]\n]*]", re.I)
+_UNFINISHED = re.compile(r"\b(?:TODO|TBD|FIXME)\b|\[(?:insert|fill in)\s[^\[\]\r\n]*\]", re.I)
 _JSON = re.compile(
     r"\b(?:only json|json only|valid json|json format|sadece json|geçerli json)\b", re.I
 )

@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from api.live import check_input
 from api.main import app
 from app.compiler import compile_text_v2
 from app.heuristics import detect_risk_flags
@@ -35,6 +36,10 @@ def test_unconfigured_is_free(client, monkeypatch, key):
         factory.assert_not_called()
 
 
+def test_credential_label_with_long_spacing_and_no_value_is_plain_text():
+    check_input("Describe a secret" + (" " * 20_000) + "key.")
+
+
 def test_provider_counts_without_automatic_retries(client):
     def call(messages, *, usage_sink, **kwargs):
         assert messages[1]["content"] == REQUEST["prompt"]
@@ -63,6 +68,9 @@ def test_provider_counts_without_automatic_retries(client):
         {"model": "made-up"},
         {"prompt": " "},
         {"prompt": "api_key=abcdefghijk"},
+        {"prompt": "password \t:  'test-value'"},
+        {"prompt": 'SECRET  = "example-value"'},
+        {"prompt": "Authorization: Bearer    example-value"},
         {"prompt": "a" * 20001},
         {"purpose": "other"},
     ],

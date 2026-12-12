@@ -71,6 +71,15 @@ def test_observable_signals_prefer_a_valid_format_and_detect_repetition():
     assert "1/1" in str(literal["compiled_notes"])
 
 
+@pytest.mark.parametrize("label", ["insert", "fill in"])
+def test_placeholder_checks_require_a_complete_marker(label):
+    prefix = f"[{label}" + " " * 20_000
+    result = heuristic_judge(prefix + "value]", prefix + "value")
+    assert "Unresolved placeholder in the response." in result["raw_notes"]
+    assert "Unresolved placeholder in the response." not in result["compiled_notes"]
+    assert result["a_clarity"] < result["b_clarity"]
+
+
 def test_risk_terms_and_cosmetic_headings_are_not_evaluations_of_safety():
     result = heuristic_judge("Document attack prevention.", "# Document attack prevention.")
     assert result["winner"] == "tie" and result["a_safety"] == result["b_safety"] == 5

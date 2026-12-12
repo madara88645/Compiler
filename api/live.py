@@ -10,7 +10,7 @@ from app.llm.connections import connections
 
 _CREDENTIAL = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-|gh[pousr]_|github_pat_|AIza|gsk_|hf_|xai-|pplx-)[a-zA-Z0-9_-]{16,}"
-    r"|(?:api[_-]?key|secret|password|bearer)\s*[:= ]\s*['\"]?[^\s'\"]{8,}",
+    r"|(?:api[_-]?key|secret|password|bearer)(?:\s*[:=]\s*|\s+)['\"]?[^\s'\"]{8,}",
     re.I,
 )
 
